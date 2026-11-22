@@ -10,3 +10,9 @@ import PtpLean.Main
 /-! What the main theorem rests on: Lean's three standard axioms, plus `sorryAx` while the
 formalization is unfinished. -/
 #print axioms PtpLean.orderlyFriedman_density_one_base5
+
+/-! The finished steps: these should show no `sorryAx`. -/
+#print axioms PtpLean.TowerCert.exists_values
+#print axioms PtpLean.count_mul_le
+#print axioms PtpLean.piece_zero_mul
+#print axioms PtpLean.count5_900
