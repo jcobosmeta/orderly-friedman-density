@@ -782,4 +782,149 @@ theorem nestG_le_card (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCo
 
 end NestCert
 
+/-! ### Every level above `Ls` at once: a renewal count -/
+
+/-- The counts of a renewal family: values of every level above `Ls`, built on level `Ls + 1`,
+with `Y` nested from the levels up to `Ls` only. `T` is a table of lower bounds for the level
+counts (`T ≤ nestG`, checked by the kernel). In the form `Slots.slotCount` takes, so the growth
+lemma `dpCount_growth` applies as it is. -/
+def renewK (Ls : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) : SlotCounts where
+  base h L1 L := if L1 = 1 then T (Ls + 1) h (L + 1) else 0
+  w := K.w
+  yc g Ly := if Ly = 0 then 1 else K.yc g Ly + 2 * ∑ j ∈ Finset.range (Ls + 1), T j g Ly
+
+/-- The sum of the level counts from level `Ls + 1` to `Ls + N`. -/
+def nestS (P Ls : ℕ) (K : NestCounts) (N h n : ℕ) : ℕ :=
+  ∑ d ∈ Finset.range N, nestG P K (Ls + 1 + d) h n
+
+theorem nestS_mono (P Ls : ℕ) (K : NestCounts) {N N' : ℕ} (hN : N ≤ N') (h n : ℕ) :
+    nestS P Ls K N h n ≤ nestS P Ls K N' h n :=
+  Finset.sum_le_sum_of_subset_of_nonneg
+    (fun _ hx => Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hx) hN))
+    (fun _ _ _ => Nat.zero_le _)
+
+/-- One level up, summed over the steps: the renewal coefficients are at most the level ones. -/
+theorem renew_step (P Ls : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ)
+    (hT : ∀ ℓ h n, T ℓ h n ≤ nestG P K ℓ h n) (d h n : ℕ) :
+    ∑ t ∈ Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n),
+      (if t.1 + 1 + t.2.1 + t.2.2 < n then
+        K.w h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % P) t.2.1 *
+          (renewK Ls K T).yc ((h + (n - t.2.2)) % P) t.2.2 *
+          nestG P K (Ls + 1 + d) ((h + (t.1 + 1)) % P) (n - (t.1 + 1 + t.2.1 + t.2.2))
+      else 0) ≤ nestG P K (Ls + 1 + d + 1) h n := by
+  rw [show Ls + 1 + d + 1 = (Ls + d) + 2 by omega, nestG]
+  apply Finset.sum_le_sum
+  intro t _
+  by_cases hlt : t.1 + 1 + t.2.1 + t.2.2 < n
+  · simp only [hlt, ↓reduceIte, ↓reduceDIte]
+    rw [show Ls + 1 + d = Ls + d + 1 by omega, mul_assoc]
+    apply Nat.mul_le_mul_left
+    rw [mul_comm]
+    apply Nat.mul_le_mul_left
+    simp only [renewK]
+    by_cases h0 : t.2.2 = 0
+    · simp [h0]
+    · simp only [h0, ↓reduceIte]
+      apply Nat.add_le_add_left
+      apply Nat.mul_le_mul_left
+      rw [Finset.sum_attach (Finset.range (Ls + d + 2)) (fun j => nestG P K j _ _)]
+      calc ∑ j ∈ Finset.range (Ls + 1), T j _ _
+          ≤ ∑ j ∈ Finset.range (Ls + 1), nestG P K j _ _ := Finset.sum_le_sum fun j _ => hT _ _ _
+        _ ≤ ∑ j ∈ Finset.range (Ls + d + 2), nestG P K j _ _ :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (fun x hx => Finset.mem_range.mpr (by have := Finset.mem_range.mp hx; omega))
+            (fun _ _ _ => Nat.zero_le _)
+  · simp [hlt]
+
+/-- **The renewal count is at most the sum of the level counts** from `Ls + 1` on. -/
+theorem slotCount_renew_le (P Ls : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ)
+    (hT : ∀ ℓ h n, T ℓ h n ≤ nestG P K ℓ h n) (n : ℕ) :
+    ∀ h, slotCount P (renewK Ls K T) h n ≤ nestS P Ls K (n + 1) h n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro h
+  have hS : nestS P Ls K (n + 1) h n =
+      nestG P K (Ls + 1) h n + ∑ d ∈ Finset.range n, nestG P K (Ls + 1 + (d + 1)) h n := by
+    rw [nestS, Finset.sum_range_succ', add_comm, Nat.add_zero]
+  rw [slotCount, hS]
+  apply add_le_add
+  · -- level Ls + 1: the base
+    rcases n with _ | n
+    · simp
+    · rw [Finset.sum_range_succ']
+      have hrest : ∑ i ∈ Finset.range n, (renewK Ls K T).base h (i + 1 + 1) (n + 1 - (i + 1 + 1))
+          = 0 := Finset.sum_eq_zero fun i _ => by simp [renewK]
+      rw [hrest, zero_add]
+      simp only [renewK, ↓reduceIte, Nat.zero_add]
+      rw [show n + 1 - 1 + 1 = n + 1 by omega]
+      exact hT _ _ _
+  · -- the steps: each sub-count is at most the level sums, then one level up
+    calc ∑ t ∈ Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n),
+          (if _hlt : t.1 + 1 + t.2.1 + t.2.2 < n then
+            (renewK Ls K T).w h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % P) t.2.1 *
+              (renewK Ls K T).yc ((h + (n - t.2.2)) % P) t.2.2 *
+              slotCount P (renewK Ls K T) ((h + (t.1 + 1)) % P) (n - (t.1 + 1 + t.2.1 + t.2.2))
+          else 0)
+        ≤ ∑ t ∈ Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n),
+          (if t.1 + 1 + t.2.1 + t.2.2 < n then
+            K.w h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % P) t.2.1 *
+              (renewK Ls K T).yc ((h + (n - t.2.2)) % P) t.2.2 *
+              ∑ d ∈ Finset.range n,
+                nestG P K (Ls + 1 + d) ((h + (t.1 + 1)) % P) (n - (t.1 + 1 + t.2.1 + t.2.2))
+          else 0) := by
+          apply Finset.sum_le_sum
+          intro t _
+          by_cases hlt : t.1 + 1 + t.2.1 + t.2.2 < n
+          · simp only [hlt, ↓reduceIte, ↓reduceDIte]
+            apply Nat.mul_le_mul_left
+            refine le_trans (ih _ (by omega) _) ?_
+            exact nestS_mono P Ls K (by omega) _ _
+          · simp [hlt]
+      _ = ∑ d ∈ Finset.range n, ∑ t ∈ Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n),
+          (if t.1 + 1 + t.2.1 + t.2.2 < n then
+            K.w h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % P) t.2.1 *
+              (renewK Ls K T).yc ((h + (n - t.2.2)) % P) t.2.2 *
+              nestG P K (Ls + 1 + d) ((h + (t.1 + 1)) % P) (n - (t.1 + 1 + t.2.1 + t.2.2))
+          else 0) := by
+          rw [Finset.sum_comm]
+          apply Finset.sum_congr rfl
+          intro t _
+          split_ifs
+          · rw [Finset.mul_sum]
+          · simp
+      _ ≤ ∑ d ∈ Finset.range n, nestG P K (Ls + 1 + (d + 1)) h n := by
+          apply Finset.sum_le_sum
+          intro d _
+          exact renew_step P Ls K T hT d h n
+
+namespace NestCert
+
+variable {b : ℕ} {p : List ℕ} {C : NestCert b p}
+
+/-- The values of every level from `Ls + 1` to `Ls + N`, of `n` digits from phase `h`. -/
+def highVals (C : NestCert b p) (Ls N h n : ℕ) : Finset ℕ :=
+  (Finset.range N).biUnion fun d => C.lv (Ls + 1 + d) h n
+
+/-- **They number at least the sum of the level counts.** -/
+theorem nestS_le_card (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCounts)
+    (hbase : ∀ h L1 L, K.base h L1 L ≤ (C.X h L1).card * (C.Z ((h + L1) % p.length) L).card)
+    (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.W h L1 g Lu).card)
+    (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card) (Ls N h n : ℕ) :
+    nestS p.length Ls K N h n ≤ (C.highVals Ls N h n).card := by
+  rw [highVals, Finset.card_biUnion]
+  · exact Finset.sum_le_sum fun d _ => nestG_le_card hL D K hbase hw hy n _ h
+  · intro d _ d' _ hdd
+    rw [Function.onFun, Finset.disjoint_left]
+    intro v hv hv'
+    exact hdd (by have := (C.lv_unique hL D n _ _ h n v hv hv').1; omega)
+
+/-- Every such value is made by the `n` digits from phase `h`. -/
+theorem highVals_makes (hL : C.LevelsOk) {Ls N h n v : ℕ} (hv : v ∈ C.highVals Ls N h n) :
+    Makes b (piece p h n) v ∧ 2 ^ C.zmin ≤ v := by
+  simp only [highVals, Finset.mem_biUnion] at hv
+  obtain ⟨d, -, hv⟩ := hv
+  exact ⟨(C.lv_spec hL n _ h v hv).2.1, C.two_pow_le_of_mem_lv hL hv⟩
+
+end NestCert
+
 end PtpLean
