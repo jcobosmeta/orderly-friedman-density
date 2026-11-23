@@ -1,12 +1,21 @@
-# ptp_lean
+# lean-parker-power-towers
 
-A Lean 4 formalization (with Mathlib) of the density proofs for orderly Friedman numbers
-(OEIS A080035's rules). **Base 5 is done:** the orderly Friedman numbers have natural density 1
-in base 5 (PtpLean.orderlyFriedman_density_one_base5), proved with no sorry and no
+The Lean 4 home (with Mathlib) of the power-tower-parker project: formal proofs of the
+project's results, one result per part, each released with the paper or note that uses it.
+A paper cites a tagged release, so the version it relies on stays fixed while the repository
+grows.
 
-ative_decide. The paper's proof for base 10 is the goal; base 5 is the pilot. It uses the
-same definitions and the same three steps (infix, positions, counting), and it needs neither
-Matveev's theorem nor heavy computation.
+## Results
+
+- **Orderly Friedman numbers (OEIS A080035's rules) have natural density 1 in base 5**
+  (`PtpLean.orderlyFriedman_density_one_base5`), proved with no `sorry` and no
+  `native_decide`. This is the pilot for the paper's base-10 proof. It uses the same
+  definitions and the same three steps (infix, positions, counting), and it needs neither
+  Matveev's theorem nor heavy computation.
+
+When a second result arrives, the files move into one folder per result (`PtpLean/A080035/`,
+…); the shared groundwork (expressions, what a digit string makes, density 1 from digit
+windows) stays at the top.
 
 ## Checking it
 
