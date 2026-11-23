@@ -96,6 +96,9 @@ its users over, and delete the old one (fewer files, no repetition):
 - `NestSlots.lean` has `slotTable3`, `dpCount3` and `dpCount3_growth`: `Slots`' kernel count and growth
   lemma with separate bounds for the `x`, `u` and `y` slots (one bound `M` is the case
   `Mx = Mu = My`). Keep the general ones and move bases 6 and 7 over.
+- `NestCheck.lean` repeats `SlotCheck`'s step check with separate bounds (`StepOk3`,
+  `hstep3_of_stepOk3`) and its growth wrapper (`nest_growth_of_checks`); once bases 6 and 7 use
+  `NestCert`, keep these and drop `StepOk`, `hstep_of_stepOk` and `growth_of_checks`.
 
 ## Two differences from the paper
 
