@@ -12,10 +12,18 @@ import PtpLean.Decoding
 import PtpLean.Matveev
 import PtpLean.Slots
 import PtpLean.Threshold
+import PtpLean.SlotCheck
+import PtpLean.Cert6
+import PtpLean.Main6
+import PtpLean.Cert7
+import PtpLean.Main7
 
-/-! What the main theorem rests on. It should be Lean's three standard axioms only:
-`propext`, `Classical.choice` and `Quot.sound`. -/
+/-! What the main theorems rest on. It should be Lean's three standard axioms only:
+`propext`, `Classical.choice` and `Quot.sound`. Bases 6 and 7 also take Matveev's theorem, as the
+hypothesis `MatveevRational` of the statement (not an axiom). -/
 #print axioms PtpLean.orderlyFriedman_density_one_base5
+#print axioms PtpLean.orderlyFriedman_density_one_base6
+#print axioms PtpLean.orderlyFriedman_density_one_base7
 
 /-! The steps, one by one. -/
 #print axioms PtpLean.TowerCert.exists_values
@@ -46,3 +54,13 @@ never appears among the axioms. -/
 /-! The explicit threshold: Matveev's theorem gives the decoder for values below `2^64`. -/
 #print axioms PtpLean.matveev_threshold
 #print axioms PtpLean.decoder64
+
+/-! The base-6 certificate and its growth. -/
+#print axioms PtpLean.cert6
+#print axioms PtpLean.growth6
+#print axioms PtpLean.base6_windows
+
+/-! The base-7 certificate and its growth. -/
+#print axioms PtpLean.cert7
+#print axioms PtpLean.growth7
+#print axioms PtpLean.base7_windows
