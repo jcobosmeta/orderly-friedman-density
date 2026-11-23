@@ -13,6 +13,7 @@ import PtpLean.Matveev
 import PtpLean.Slots
 import PtpLean.Threshold
 import PtpLean.ThresholdSharp
+import PtpLean.Levels
 import PtpLean.SlotCheck
 import PtpLean.Cert6
 import PtpLean.Main6
@@ -56,6 +57,9 @@ never appears among the axioms. -/
 #print axioms PtpLean.matveev_threshold
 #print axioms PtpLean.decoder64
 #print axioms PtpLean.matveev_threshold_4096
+#print axioms PtpLean.decode_sums_T
+#print axioms PtpLean.matveev_threshold_half
+#print axioms PtpLean.level_step
 
 /-! The base-6 certificate and its growth. -/
 #print axioms PtpLean.cert6
