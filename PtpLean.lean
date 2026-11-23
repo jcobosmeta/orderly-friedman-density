@@ -16,3 +16,4 @@ formalization is unfinished. -/
 #print axioms PtpLean.count_mul_le
 #print axioms PtpLean.piece_zero_mul
 #print axioms PtpLean.count5_900
+#print axioms PtpLean.orderlyFriedman_infix

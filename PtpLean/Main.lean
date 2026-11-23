@@ -17,14 +17,6 @@ import PtpLean.Positions
 
 namespace PtpLean
 
-theorem length_rep (S : List ℕ) (c : ℕ) : (rep S c).length = S.length * c := by
-  simp [rep, List.length_flatten, List.map_replicate, List.sum_replicate, mul_comm]
-
-theorem mem_rep {S : List ℕ} {c d : ℕ} (h : d ∈ rep S c) : d ∈ S := by
-  simp only [rep, List.mem_flatten, List.mem_replicate] at h
-  obtain ⟨l, ⟨_, rfl⟩, hl⟩ := h
-  exact hl
-
 /-- The growth step: `count5_900` and `count_mul_le` give at least `(1.8 · 5^900)^⌊c/300⌋`
 layouts for `3c` digits, and with `r = 69^(69 j)` copies in the window this beats
 `m · 5^(m+1) / ε` for `j` large enough. -/

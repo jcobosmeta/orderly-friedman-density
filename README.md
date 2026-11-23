@@ -31,7 +31,7 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Sanity.lean` | known terms and rules | done |
 | `Makes.lean` | joining strings combines values; any string makes its own value | done |
 | `Towers.lean` | Brand's towers: distinct integers from a run of the pattern; the count's recursion; layouts concatenate | done |
-| `Infix.lean` | the infix: a window that makes a term whatever follows it | statement only |
+| `Infix.lean` | the infix: a window that makes a term whatever follows it; the value of a run of copies; constants from copies | done |
 | `Positions.lean` | many positions give density 1 | statement only |
 | `Base5.lean` | the count for `234…`: 900 digits give more than `5^900` layouts | **checked by the kernel**; the certificate's sets are still to come |
 | `Main.lean` | the theorem, from the pieces | done, except the asymptotic step |
