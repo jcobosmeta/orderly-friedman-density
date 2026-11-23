@@ -574,6 +574,144 @@ theorem lv_unique (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (n : ℕ) :
       exact C.ly_eq hL hY hY' (fun j j' w hw hw' => (ih Ly (by omega) j j' _ Ly' w hw hw').2)
     omega
 
+/-! ### Counting the layouts of one level -/
+
+/-- A value of a level `j ≥ 1` is at least `2^zmin`. -/
+theorem two_pow_le_of_mem_lv (hL : C.LevelsOk) {j g L w : ℕ} (hw : w ∈ C.lv j g L) :
+    2 ^ C.zmin ≤ w := by
+  obtain ⟨hj1, -, hwlo, -⟩ := C.lv_spec hL L j g w hw
+  exact le_trans (by simpa [lo] using C.lo_mono j 1 le_rfl hj1) hwlo
+
+/-- The `Y` options are at least as many as the piece values plus twice the nested values. -/
+theorem card_yN_ge (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) {k g Ly : ℕ} (h0 : Ly ≠ 0) :
+    (C.Y g Ly).card + 2 * ∑ j ∈ Finset.range (k + 2), (C.lv j g Ly).card ≤
+      (C.yN (k + 1) g Ly).card := by
+  have hBz : (2 : ℤ) ^ C.B ≤ 2 ^ C.zmin := pow_le_pow_right₀ (by norm_num) hL.hBz
+  have hpos : ∀ {j w}, w ∈ C.lv j g Ly → (2 : ℤ) ^ C.zmin ≤ (w : ℤ) := by
+    intro j w hw; exact_mod_cast C.two_pow_le_of_mem_lv hL hw
+  unfold yN
+  simp only [h0, ↓reduceIte]
+  rw [Finset.card_union_of_disjoint, Finset.card_biUnion]
+  · apply le_of_eq
+    congr 1
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [Finset.card_union_of_disjoint, Finset.card_image_of_injective _ (fun a b h => by
+      exact_mod_cast h), Finset.card_image_of_injective _ (fun a b h => by simpa using h)]
+    · ring
+    · rw [Finset.disjoint_left]
+      intro a ha ha'
+      simp only [Finset.mem_image] at ha ha'
+      obtain ⟨w, hw, rfl⟩ := ha
+      obtain ⟨w', hw', hww⟩ := ha'
+      have := hpos hw; have := hpos hw'
+      have : (0 : ℤ) < 2 ^ C.zmin := by positivity
+      omega
+  · intro j _ j' _ hjj
+    rw [Function.onFun, Finset.disjoint_left]
+    intro a ha ha'
+    simp only [Finset.mem_union, Finset.mem_image] at ha ha'
+    have hsame : ∀ {w w' : ℕ}, w ∈ C.lv j g Ly → w' ∈ C.lv j' g Ly →
+        ((w : ℤ) = w' ∨ (w : ℤ) = -(w' : ℤ)) → False := by
+      intro w w' hw hw' hcase
+      have h1 := hpos hw; have h2 := hpos hw'
+      have : (0 : ℤ) < 2 ^ C.zmin := by positivity
+      have hww : w = w' := by rcases hcase with h | h <;> omega
+      subst hww
+      exact hjj (C.lv_unique hL D Ly j j' g Ly w hw hw').1
+    rcases ha with ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩ <;> rcases ha' with ⟨w', hw', hww⟩ | ⟨w', hw', hww⟩
+    · exact hsame hw hw' (Or.inl hww.symm)
+    · exact hsame hw hw' (Or.inr (by linarith))
+    · exact hsame hw hw' (Or.inr (by linarith))
+    · exact hsame hw hw' (Or.inl (by linarith))
+  · rw [Finset.disjoint_left]
+    intro a ha ha'
+    have hlt := C.y_lt g Ly a ha
+    simp only [Finset.mem_biUnion, Finset.mem_union, Finset.mem_image] at ha'
+    obtain ⟨j, -, ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩⟩ := ha'
+    · have := hpos hw
+      rw [abs_of_nonneg (by positivity)] at hlt
+      linarith
+    · have := hpos hw
+      rw [abs_neg, abs_of_nonneg (by positivity)] at hlt
+      linarith
+
+/-- The slot lengths `(i, Lu, Ly)` (the `x` piece has length `i + 1`) that leave room for `E`. -/
+def tri (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
+  (Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n)).filter
+    fun t => t.1 + 1 + t.2.1 + t.2.2 < n
+
+/-- **Level 1**: at least `Σ |X| |Z|` values. -/
+theorem card_lv_one_ge (hL : C.LevelsOk) (h n : ℕ) :
+    ∑ i ∈ Finset.range n,
+      (C.X h (i + 1)).card * (C.Z ((h + (i + 1)) % p.length) (n - (i + 1))).card ≤
+      (C.lv 1 h n).card := by
+  set Sb := (Finset.range n).sigma fun i =>
+    C.X h (i + 1) ×ˢ C.Z ((h + (i + 1)) % p.length) (n - (i + 1)) with hSbdef
+  have hSb : Sb.card = ∑ i ∈ Finset.range n,
+      (C.X h (i + 1)).card * (C.Z ((h + (i + 1)) % p.length) (n - (i + 1))).card := by
+    simp [hSbdef, Finset.card_sigma, Finset.card_product]
+  rw [← hSb, lv_one]
+  apply Finset.card_le_card_of_injOn (fun q => q.2.1 ^ q.2.2)
+  · rintro ⟨i, x, z⟩ hq
+    simp only [Finset.mem_coe, hSbdef, Finset.mem_sigma, Finset.mem_range,
+      Finset.mem_product] at hq
+    exact C.mem_baseVals.mpr ⟨i, hq.1, x, hq.2.1, z, hq.2.2, rfl⟩
+  · rintro ⟨i, x, z⟩ hq ⟨i', x', z'⟩ hq' heq
+    simp only [Finset.mem_coe, hSbdef, Finset.mem_sigma, Finset.mem_range,
+      Finset.mem_product] at hq hq'
+    have hz1 : 1 ≤ z := le_trans (le_trans hL.hB hL.hBz) (C.z_ge _ _ z hq.2.2)
+    have hz1' : 1 ≤ z' := le_trans (le_trans hL.hB hL.hBz) (C.z_ge _ _ z' hq'.2.2)
+    obtain ⟨rfl, rfl⟩ := pow_inj_of_not_pow (C.x_notpow _ _ x hq.2.1)
+      (C.x_notpow _ _ x' hq'.2.1) hz1 hz1' heq
+    have hii : i + 1 = i' + 1 := C.x_disj h _ _ x hq.2.1 hq'.2.1
+    obtain rfl : i = i' := by omega
+    rfl
+
+/-- **Level `k + 2`**: at least `Σ |W| |level k+1| |Y options|` values. -/
+theorem card_lv_succ_ge (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (k h n : ℕ) :
+    ∑ t ∈ tri n,
+      (C.W h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % p.length) t.2.1).card *
+      ((C.lv (k + 1) ((h + (t.1 + 1)) % p.length) (n - (t.1 + 1 + t.2.1 + t.2.2))).card *
+        (C.yN (k + 1) ((h + (n - t.2.2)) % p.length) t.2.2).card) ≤
+      (C.lv (k + 2) h n).card := by
+  set S := (tri n).sigma fun t =>
+    C.W h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % p.length) t.2.1 ×ˢ
+      (C.lv (k + 1) ((h + (t.1 + 1)) % p.length) (n - (t.1 + 1 + t.2.1 + t.2.2)) ×ˢ
+        C.yN (k + 1) ((h + (n - t.2.2)) % p.length) t.2.2) with hSdef
+  have hS : S.card = ∑ t ∈ tri n,
+      (C.W h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % p.length) t.2.1).card *
+      ((C.lv (k + 1) ((h + (t.1 + 1)) % p.length) (n - (t.1 + 1 + t.2.1 + t.2.2))).card *
+        (C.yN (k + 1) ((h + (n - t.2.2)) % p.length) t.2.2).card) := by
+    simp [hSdef, Finset.card_sigma, Finset.card_product]
+  rw [← hS]
+  apply Finset.card_le_card_of_injOn (fun s => stepV s.2.1.2 s.2.1.1 s.2.2.1 s.2.2.2)
+  · rintro ⟨⟨i, Lu, Ly⟩, q, E, Y⟩ hs
+    simp only [Finset.mem_coe, hSdef, Finset.mem_sigma, tri, Finset.mem_filter,
+      Finset.mem_product, Finset.mem_range] at hs
+    obtain ⟨⟨-, hlt⟩, hq, hE, hY⟩ := hs
+    exact C.mem_lv_succ.mpr ⟨i, Lu, Ly, hlt, q, hq, E, hE, Y, hY, rfl⟩
+  · rintro ⟨⟨i, Lu, Ly⟩, q, E, Y⟩ hs ⟨⟨i', Lu', Ly'⟩, q', E', Y'⟩ hs' heq
+    simp only [Finset.mem_coe, hSdef, Finset.mem_sigma, tri, Finset.mem_filter,
+      Finset.mem_product, Finset.mem_range] at hs hs'
+    obtain ⟨⟨-, hlt⟩, hq, hE, hY⟩ := hs
+    obtain ⟨⟨-, hlt'⟩, hq', hE', hY'⟩ := hs'
+    obtain ⟨rfl, rfl, rfl⟩ := C.step_decode hL D hq hq' hE hE' hY hY' heq
+    have hii := C.x_disj h (i + 1) (i' + 1) q.1 (C.w_x _ _ _ _ q hq) (C.w_x _ _ _ _ q hq')
+    obtain rfl : i = i' := by omega
+    have hm := (C.lv_unique hL D _ (k + 1) (k + 1) _ _ E hE hE').2
+    have hLu : Lu = Lu' := by
+      have hg : (h + (n - (Lu + Ly))) % p.length = (h + (n - (Lu' + Ly'))) % p.length := by
+        congr 1; omega
+      have h2 := C.w_u _ _ _ _ q hq'
+      rw [← hg] at h2
+      exact C.lu_eq (C.w_u _ _ _ _ q hq) h2
+    subst hLu
+    have hLy : Ly = Ly' := by omega
+    subst hLy
+    rfl
+
 end NestCert
 
 end PtpLean
