@@ -1,0 +1,345 @@
+/-
+# Nested slots: layouts by level, with a nested `y`
+
+The slot encoding of `Slots.lean` with the paper's nested sums (Sections 4.4 and 4.5), as bases 8
+to 10 need. A layout of level 1 is `x^z`; a layout of level `ℓ + 1` is `U x^E + Y` with `E` of
+level `ℓ`, a pair `(x, U)` from the certificate's pair sets (absent `u`: `U = 1`; every pair has
+`x ∤ U`, however the certificate proves it), and `Y` either absent, `±` a piece value, or `±` a
+value of any level up to `ℓ`. The digits are in the order `x`, `E`, `u`, `Y`.
+
+The levels are separated by size (`Levels.lean`): level `ℓ` lies in `[lo ℓ, hi ℓ]`, with
+`lo 1 = 2^zmin`, `hi 1 = 2^(B 2^Bz)`, `lo (ℓ+1) = 2^(lo ℓ - 1)`, `hi (ℓ+1) = 2^(B hi ℓ + B + 2)`,
+and `hi ℓ ≤ 2^(lo ℓ / 2)` at every level (`levels_ok`).
+-/
+import PtpLean.Levels
+
+namespace PtpLean
+
+/-- A certificate for nested slots: per phase `h` and length `L`, the values a piece makes used
+as `x`, `u`, `y` and `z`, and per pair of pieces the pairs `(x, U)` (`Lu = 0`: no `u`, `U = 1`),
+each with `x ∤ U`. Values `x`, `u`, `y` are below `2^B`; level-1 exponents lie in
+`[zmin, 2^Bz)`. -/
+structure NestCert (b : ℕ) (p : List ℕ) where
+  B : ℕ
+  Bz : ℕ
+  zmin : ℕ
+  X : ℕ → ℕ → Finset ℕ
+  U : ℕ → ℕ → Finset ℕ
+  Y : ℕ → ℕ → Finset ℤ
+  Z : ℕ → ℕ → Finset ℕ
+  W : ℕ → ℕ → ℕ → ℕ → Finset (ℕ × ℕ)
+  x_makes : ∀ h L, ∀ x ∈ X h L, Makes b (piece p h L) x
+  x_two : ∀ h L, ∀ x ∈ X h L, 2 ≤ x
+  x_lt : ∀ h L, ∀ x ∈ X h L, x < 2 ^ B
+  x_notpow : ∀ h L, ∀ x ∈ X h L, ∀ c k : ℕ, 2 ≤ k → c ^ k ≠ x
+  x_disj : ∀ h L L', ∀ x ∈ X h L, x ∈ X h L' → L = L'
+  u_makes : ∀ h L, ∀ u ∈ U h L, Makes b (piece p h L) u
+  u_two : ∀ h L, ∀ u ∈ U h L, 2 ≤ u
+  u_lt : ∀ h L, ∀ u ∈ U h L, u < 2 ^ B
+  u_disj : ∀ h L L', ∀ u ∈ U h L, u ∈ U h L' → L = L'
+  y_makes : ∀ h L, ∀ y ∈ Y h L, Makes b (piece p h L) y
+  y_ne : ∀ h L, ∀ y ∈ Y h L, y ≠ 0
+  y_lt : ∀ h L, ∀ y ∈ Y h L, |y| < 2 ^ B
+  y_disj : ∀ h L L', ∀ y ∈ Y h L, y ∈ Y h L' → L = L'
+  z_makes : ∀ h L, ∀ z ∈ Z h L, Makes b (piece p h L) z
+  z_ge : ∀ h L, ∀ z ∈ Z h L, zmin ≤ z
+  z_lt : ∀ h L, ∀ z ∈ Z h L, z < 2 ^ Bz
+  z_disj : ∀ h L L', ∀ z ∈ Z h L, z ∈ Z h L' → L = L'
+  w_x : ∀ h L1 g Lu, ∀ q ∈ W h L1 g Lu, q.1 ∈ X h L1
+  w_u : ∀ h L1 g Lu, ∀ q ∈ W h L1 g Lu, q.2 ∈ (if Lu = 0 then {1} else U g Lu)
+  w_ndvd : ∀ h L1 g Lu, ∀ q ∈ W h L1 g Lu, ¬ q.1 ∣ q.2
+
+namespace NestCert
+
+variable {b : ℕ} {p : List ℕ} (C : NestCert b p)
+
+/-- A step value `U x^E + Y` (positive in every use, so taken as a natural number). -/
+def stepV (U x E : ℕ) (Y : ℤ) : ℕ := (((U * x ^ E : ℕ) : ℤ) + Y).toNat
+
+/-- The level-1 values of the `n` digits from phase `h`: `x^z`. -/
+def baseVals (h n : ℕ) : Finset ℕ :=
+  (Finset.range n).biUnion fun i =>
+    (C.X h (i + 1)).biUnion fun x =>
+      (C.Z ((h + (i + 1)) % p.length) (n - (i + 1))).image fun z => x ^ z
+
+/-- The values of level `ℓ` of the `n` digits from phase `h`. At level `ℓ' + 2` the `Y` slot is
+absent (`Ly = 0`), `±` a piece value, or `±` a value of level at most `ℓ' + 1`. -/
+def lv (ℓ h n : ℕ) : Finset ℕ :=
+  match ℓ with
+  | 0 => ∅
+  | 1 => C.baseVals h n
+  | ℓ' + 2 =>
+    (Finset.range n).biUnion fun i =>
+    (Finset.range n).biUnion fun Lu =>
+    (Finset.range n).biUnion fun Ly =>
+      if _hlt : i + 1 + Lu + Ly < n then
+        (C.W h (i + 1) ((h + (n - (Lu + Ly))) % p.length) Lu).biUnion fun q =>
+        (lv (ℓ' + 1) ((h + (i + 1)) % p.length) (n - (i + 1 + Lu + Ly))).biUnion fun E =>
+        (if Ly = 0 then ({0} : Finset ℤ) else
+          C.Y ((h + (n - Ly)) % p.length) Ly ∪
+          (Finset.range (ℓ' + 2)).biUnion fun j =>
+            (lv j ((h + (n - Ly)) % p.length) Ly).image (fun v : ℕ => (v : ℤ)) ∪
+            (lv j ((h + (n - Ly)) % p.length) Ly).image (fun v : ℕ => -(v : ℤ))).image
+          fun Y => stepV q.2 q.1 E Y
+      else ∅
+termination_by n
+decreasing_by all_goals omega
+
+/-- The `Y` options at level `k + 1` (nested from levels `≤ k`), for a `Y` of `Ly` digits at
+phase `g`. -/
+def yN (k g Ly : ℕ) : Finset ℤ :=
+  if Ly = 0 then {0} else
+    C.Y g Ly ∪ (Finset.range (k + 1)).biUnion fun j =>
+      (C.lv j g Ly).image (fun v : ℕ => (v : ℤ)) ∪ (C.lv j g Ly).image (fun v : ℕ => -(v : ℤ))
+
+theorem mem_baseVals {h n v : ℕ} :
+    v ∈ C.baseVals h n ↔ ∃ i < n, ∃ x ∈ C.X h (i + 1),
+      ∃ z ∈ C.Z ((h + (i + 1)) % p.length) (n - (i + 1)), x ^ z = v := by
+  simp [baseVals]
+
+theorem lv_zero (h n : ℕ) : C.lv 0 h n = ∅ := by rw [lv]
+
+theorem lv_one (h n : ℕ) : C.lv 1 h n = C.baseVals h n := by rw [lv]
+
+theorem mem_lv_succ {k h n v : ℕ} :
+    v ∈ C.lv (k + 2) h n ↔
+      ∃ i Lu Ly, i + 1 + Lu + Ly < n ∧
+        ∃ q ∈ C.W h (i + 1) ((h + (n - (Lu + Ly))) % p.length) Lu,
+        ∃ E ∈ C.lv (k + 1) ((h + (i + 1)) % p.length) (n - (i + 1 + Lu + Ly)),
+        ∃ Y ∈ C.yN (k + 1) ((h + (n - Ly)) % p.length) Ly, stepV q.2 q.1 E Y = v := by
+  rw [lv]
+  simp only [Finset.mem_biUnion, Finset.mem_range]
+  constructor
+  · rintro ⟨i, hi, Lu, hLu, Ly, hLy, hmem⟩
+    by_cases hlt : i + 1 + Lu + Ly < n
+    · simp only [hlt, ↓reduceDIte, Finset.mem_biUnion, Finset.mem_image] at hmem
+      obtain ⟨q, hq, E, hE, Y, hY, rfl⟩ := hmem
+      exact ⟨i, Lu, Ly, hlt, q, hq, E, hE, Y, by rw [yN]; exact hY, rfl⟩
+    · simp [hlt] at hmem
+  · rintro ⟨i, Lu, Ly, hlt, q, hq, E, hE, Y, hY, rfl⟩
+    refine ⟨i, by omega, Lu, by omega, Ly, by omega, ?_⟩
+    simp only [hlt, ↓reduceDIte, Finset.mem_biUnion, Finset.mem_image]
+    exact ⟨q, hq, E, hE, Y, by rw [yN] at hY; exact hY, rfl⟩
+
+theorem mem_yN {k g Ly : ℕ} {Y : ℤ} :
+    Y ∈ C.yN k g Ly ↔ (Ly = 0 ∧ Y = 0) ∨ (Ly ≠ 0 ∧ (Y ∈ C.Y g Ly ∨
+      ∃ j ≤ k, ∃ v ∈ C.lv j g Ly, Y = v ∨ Y = -(v : ℤ))) := by
+  unfold yN
+  split_ifs with h0
+  · simp [h0]
+  · simp only [Finset.mem_union, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, h0,
+      false_and, ne_eq, not_false_eq_true, true_and, false_or]
+    constructor
+    · rintro (hY | ⟨j, hj, ⟨v, hv, rfl⟩ | ⟨v, hv, rfl⟩⟩)
+      · exact Or.inl hY
+      · exact Or.inr ⟨j, by omega, v, hv, Or.inl rfl⟩
+      · exact Or.inr ⟨j, by omega, v, hv, Or.inr rfl⟩
+    · rintro (hY | ⟨j, hj, v, hv, rfl | rfl⟩)
+      · exact Or.inl hY
+      · exact Or.inr ⟨j, by omega, Or.inl ⟨v, hv, rfl⟩⟩
+      · exact Or.inr ⟨j, by omega, Or.inr ⟨v, hv, rfl⟩⟩
+
+/-! ### Level bounds -/
+
+/-- The lower end of level `ℓ`. -/
+def lo : ℕ → ℕ
+  | 0 => 0
+  | 1 => 2 ^ C.zmin
+  | ℓ + 2 => 2 ^ (lo (ℓ + 1) - 1)
+
+/-- The upper end of level `ℓ`. -/
+def hi : ℕ → ℕ
+  | 0 => 0
+  | 1 => 2 ^ (C.B * 2 ^ C.Bz)
+  | ℓ + 2 => 2 ^ (C.B * hi (ℓ + 1) + C.B + 2)
+
+/-- What the level bounds need of the certificate: `B ≥ 1`, level 1 well inside its range
+(`B 2^Bz ≤ 2^zmin / 2`), and `2^zmin ≥ 2B + 8`. -/
+structure LevelsOk : Prop where
+  hB : 1 ≤ C.B
+  h1 : C.B * 2 ^ C.Bz ≤ 2 ^ C.zmin / 2
+  hz : 2 * C.B + 8 ≤ 2 ^ C.zmin
+
+/-- `B 2^(a/2) + B + 2 ≤ 2^(a-1) / 2` once `a ≥ 2B + 8`. -/
+theorem big_of_large {B a : ℕ} (ha : 2 * B + 8 ≤ a) :
+    B * 2 ^ (a / 2) + B + 2 ≤ 2 ^ (a - 1) / 2 := by
+  have hB : B < 2 ^ B := Nat.lt_two_pow_self
+  have h1 : B * 2 ^ (a / 2) ≤ 2 ^ (B + a / 2) := by
+    rw [pow_add]; exact Nat.mul_le_mul_right _ hB.le
+  have h2 : 2 ^ (B + a / 2) ≤ 2 ^ (a - 3) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have h3 : B + 2 ≤ 2 ^ (a - 3) := by
+    have : B + 2 < 2 ^ (B + 2) := Nat.lt_two_pow_self
+    exact le_trans this.le (Nat.pow_le_pow_right (by norm_num) (by omega))
+  have h4 : 2 ^ (a - 1) / 2 = 2 ^ (a - 3) + 2 ^ (a - 3) := by
+    have : 2 ^ (a - 1) = 2 ^ (a - 3) * 2 * 2 := by rw [← pow_succ, ← pow_succ]; congr 1; omega
+    rw [this]; omega
+  omega
+
+/-- **The levels are separated**: at every level `ℓ ≥ 1`, `2^zmin ≤ lo ℓ`, `2B + 8 ≤ lo ℓ`, and
+`hi ℓ ≤ 2^(lo ℓ / 2)`. -/
+theorem levels_ok (hL : C.LevelsOk) :
+    ∀ ℓ, 1 ≤ ℓ → 2 ^ C.zmin ≤ C.lo ℓ ∧ 2 * C.B + 8 ≤ C.lo ℓ ∧ C.hi ℓ ≤ 2 ^ (C.lo ℓ / 2)
+  | 0, h => absurd h (by norm_num)
+  | 1, _ => by
+    refine ⟨by simp [lo], by simpa [lo] using hL.hz, ?_⟩
+    simp only [hi, lo]
+    exact Nat.pow_le_pow_right (by norm_num) hL.h1
+  | ℓ + 2, _ => by
+    obtain ⟨hz, ha, hh⟩ := levels_ok hL (ℓ + 1) (by omega)
+    have hlo : C.lo (ℓ + 2) = 2 ^ (C.lo (ℓ + 1) - 1) := by simp [lo]
+    have hhi : C.hi (ℓ + 2) = 2 ^ (C.B * C.hi (ℓ + 1) + C.B + 2) := by simp [hi]
+    have hgrow : C.lo (ℓ + 1) ≤ 2 ^ (C.lo (ℓ + 1) - 1) := by
+      have := Nat.lt_two_pow_self (n := C.lo (ℓ + 1) - 1); omega
+    refine ⟨by rw [hlo]; omega, by rw [hlo]; omega, ?_⟩
+    rw [hhi, hlo]
+    apply Nat.pow_le_pow_right (by norm_num)
+    have := level_sep (B := C.B) hh (big_of_large ha)
+    exact this
+
+/-- Level bounds are increasing: `hi j ≤ hi k` for `1 ≤ j ≤ k`. -/
+theorem hi_mono (hL : C.LevelsOk) : ∀ k j, 1 ≤ j → j ≤ k → C.hi j ≤ C.hi k
+  | 0, j, h1, h2 => absurd h1 (by omega)
+  | k + 1, j, h1, h2 => by
+    rcases Nat.eq_or_lt_of_le h2 with rfl | hlt
+    · exact le_rfl
+    · have ih := hi_mono hL k j h1 (by omega)
+      refine le_trans ih ?_
+      rcases k with _ | k
+      · omega
+      · have : C.hi (k + 2) = 2 ^ (C.B * C.hi (k + 1) + C.B + 2) := by simp [hi]
+        rw [this]
+        have hB := hL.hB
+        have h3 : C.hi (k + 1) < 2 ^ C.hi (k + 1) := Nat.lt_two_pow_self
+        exact le_trans h3.le (Nat.pow_le_pow_right (by norm_num) (by nlinarith))
+
+/-! ### What the values are -/
+
+theorem piece_zero_len' (p : List ℕ) (g : ℕ) : piece p g 0 = [] := by simp [piece]
+
+/-- The `u` slot multiplies (absent: by 1, no digits). -/
+theorem makes_mul_opt {s : List ℕ} {a : ℚ} (hs : Makes b s a) {g Lu U : ℕ}
+    (hU : U ∈ (if Lu = 0 then ({1} : Finset ℕ) else C.U g Lu)) :
+    Makes b (s ++ piece p g Lu) (a * U) := by
+  split_ifs at hU with h0
+  · rw [Finset.mem_singleton] at hU
+    subst hU; subst h0
+    simpa [piece_zero_len'] using hs
+  · exact hs.mul (C.u_makes g Lu U hU)
+
+theorem one_le_of_mem_u {g Lu U : ℕ}
+    (hU : U ∈ (if Lu = 0 then ({1} : Finset ℕ) else C.U g Lu)) : 1 ≤ U ∧ U < 2 ^ C.B ∨ U = 1 := by
+  split_ifs at hU
+  · simp at hU; exact Or.inr hU
+  · exact Or.inl ⟨by have := C.u_two g Lu U hU; omega, C.u_lt g Lu U hU⟩
+
+/-- **What the values are**: a value of level `ℓ` of the `n` digits from phase `h` is made by
+those digits and lies in `[lo ℓ, hi ℓ]` (and `ℓ ≥ 1`). -/
+theorem lv_spec (hL : C.LevelsOk) (n : ℕ) :
+    ∀ ℓ h, ∀ v ∈ C.lv ℓ h n,
+      1 ≤ ℓ ∧ Makes b (piece p h n) v ∧ C.lo ℓ ≤ v ∧ v ≤ C.hi ℓ := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro ℓ h v hv
+  have hB := hL.hB
+  rcases ℓ with _ | _ | k
+  · rw [lv_zero] at hv; simp at hv
+  · -- level 1: x^z
+    rw [lv_one] at hv
+    obtain ⟨i, hin, x, hx, z, hz, rfl⟩ := C.mem_baseVals.mp hv
+    have hx2 := C.x_two h (i + 1) x hx
+    have hxB := C.x_lt h (i + 1) x hx
+    have hzB := C.z_lt _ _ z hz
+    refine ⟨le_rfl, ?_, ?_, ?_⟩
+    · have := (C.x_makes h (i + 1) x hx).pow (C.z_makes _ _ z hz) (Or.inl (by positivity))
+      rw [← piece_add] at this
+      rw [show i + 1 + (n - (i + 1)) = n by omega] at this
+      exact_mod_cast this
+    · simp only [NestCert.lo]
+      exact le_trans (Nat.pow_le_pow_right (by norm_num) (C.z_ge _ _ z hz))
+        (Nat.pow_le_pow_left hx2 z)
+    · simp only [NestCert.hi]
+      calc x ^ z ≤ (2 ^ C.B) ^ z := Nat.pow_le_pow_left hxB.le z
+        _ ≤ (2 ^ C.B) ^ (2 ^ C.Bz) := Nat.pow_le_pow_right (by positivity) hzB.le
+        _ = 2 ^ (C.B * 2 ^ C.Bz) := by rw [← pow_mul]
+  · -- level k + 2: U x^E + Y
+    obtain ⟨i, Lu, Ly, hlt, q, hq, E, hE, Y, hY, rfl⟩ := C.mem_lv_succ.mp hv
+    set m := n - (i + 1 + Lu + Ly) with hm
+    obtain ⟨-, hEm, hElo, hEhi⟩ := ih m (by omega) (k + 1) _ E hE
+    have hx := C.w_x _ _ _ _ q hq
+    have hx2 := C.x_two h (i + 1) q.1 hx
+    have hxB := C.x_lt h (i + 1) q.1 hx
+    have hUmem := C.w_u _ _ _ _ q hq
+    have hU : 1 ≤ q.2 ∧ q.2 < 2 ^ C.B := by
+      rcases C.one_le_of_mem_u hUmem with h1 | h1
+      · exact h1
+      · rw [h1]; exact ⟨le_rfl, Nat.one_lt_two_pow (by omega)⟩
+    obtain ⟨hz, ha, hsep⟩ := C.levels_ok hL (k + 1) (by omega)
+    -- |Y| ≤ hi (k + 1), and Y is made by its digits
+    have hBhi : 2 ^ C.B ≤ C.hi (k + 1) := by
+      have h1 : C.hi 1 ≤ C.hi (k + 1) := C.hi_mono hL (k + 1) 1 le_rfl (by omega)
+      have h2 : 2 ^ C.B ≤ C.hi 1 := by
+        simp only [NestCert.hi]
+        apply Nat.pow_le_pow_right (by norm_num)
+        exact Nat.le_mul_of_pos_right _ (Nat.two_pow_pos _)
+      omega
+    have hYspec : |Y| ≤ C.hi (k + 1) ∧
+        Makes b (piece p ((h + (n - Ly)) % p.length) Ly) Y ∨ (Ly = 0 ∧ Y = 0) := by
+      rcases C.mem_yN.mp hY with ⟨h0, rfl⟩ | ⟨h0, hYp | ⟨j, hj, w, hw, hYw⟩⟩
+      · exact Or.inr ⟨h0, rfl⟩
+      · left
+        refine ⟨?_, C.y_makes _ _ Y hYp⟩
+        have := C.y_lt _ _ Y hYp
+        have : (2 : ℤ) ^ C.B ≤ (C.hi (k + 1) : ℤ) := by exact_mod_cast hBhi
+        linarith
+      · left
+        obtain ⟨hj1, hwm, -, hwhi⟩ := ih Ly (by omega) j _ w hw
+        have hwle : w ≤ C.hi (k + 1) := le_trans hwhi (C.hi_mono hL (k + 1) j hj1 hj)
+        rcases hYw with rfl | rfl
+        · refine ⟨?_, by exact_mod_cast hwm⟩
+          rw [abs_of_nonneg (by positivity)]; exact_mod_cast hwle
+        · refine ⟨?_, by have := hwm.neg; push_cast; exact this⟩
+          rw [abs_neg, abs_of_nonneg (by positivity)]; exact_mod_cast hwle
+    have hYabs : |Y| ≤ C.hi (k + 1) := by
+      rcases hYspec with ⟨h1, -⟩ | ⟨-, rfl⟩
+      · exact h1
+      · simp
+    -- the size bounds
+    have hlo1 : 1 ≤ C.lo (k + 1) := le_trans (Nat.one_le_two_pow) hz
+    have hsep' : C.hi (k + 1) < 2 ^ (C.lo (k + 1) - 1) :=
+      lt_of_le_of_lt hsep (Nat.pow_lt_pow_right (by norm_num) (by omega))
+    obtain ⟨hvlo, hvhi⟩ := level_step hB hlo1 hElo hEhi hU.1 hU.2 hx2 hxB hYabs hsep'
+    have hval : ((stepV q.2 q.1 E Y : ℕ) : ℤ) = ((q.2 * q.1 ^ E : ℕ) : ℤ) + Y := by
+      unfold stepV
+      apply Int.toNat_of_nonneg
+      have : (0 : ℤ) ≤ 2 ^ (C.lo (k + 1) - 1) := by positivity
+      linarith
+    refine ⟨by omega, ?_, ?_, ?_⟩
+    · -- the digits: x, then E's, then u, then Y
+      have h1 := (C.x_makes h (i + 1) q.1 hx).pow hEm (Or.inl (by positivity))
+      rw [← piece_add] at h1
+      have h2 := C.makes_mul_opt h1 hUmem
+      rw [show (h + (n - (Lu + Ly))) % p.length = (h + (i + 1 + m)) % p.length by
+        congr 1; omega, ← piece_add] at h2
+      have hq' : ((stepV q.2 q.1 E Y : ℕ) : ℚ) = (q.1 : ℚ) ^ E * q.2 + Y := by
+        have := congrArg (fun z : ℤ => (z : ℚ)) hval
+        push_cast at this
+        rw [this]; ring
+      rw [hq']
+      rcases hYspec with ⟨-, hYm⟩ | ⟨h0, rfl⟩
+      · have h3 := h2.add hYm
+        rw [show (h + (n - Ly)) % p.length = (h + (i + 1 + m + Lu)) % p.length by
+          congr 1; omega, ← piece_add, show i + 1 + m + Lu + Ly = n by omega] at h3
+        exact h3
+      · subst h0
+        rw [show i + 1 + m + Lu = n by omega] at h2
+        simpa using h2
+    · have : ((C.lo (k + 2) : ℕ) : ℤ) ≤ ((stepV q.2 q.1 E Y : ℕ) : ℤ) := by
+        rw [hval]; simp only [NestCert.lo]; push_cast; exact hvlo
+      exact_mod_cast this
+    · have : ((stepV q.2 q.1 E Y : ℕ) : ℤ) ≤ ((C.hi (k + 2) : ℕ) : ℤ) := by
+        rw [hval]; simp only [NestCert.hi]; push_cast; exact hvhi
+      exact_mod_cast this
+
+end NestCert
+
+end PtpLean
