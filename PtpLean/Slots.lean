@@ -678,6 +678,105 @@ theorem dpCount_le_slotCount {P : ℕ} (M : ℕ) (K : SlotCounts) (n : ℕ) :
       apply Finset.sum_eq_zero; intro Lu _
       apply Finset.sum_eq_zero; intro Ly _
       exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
+
+/-! ### Growth at every length -/
+
+/-- `(a - c) mod P` for `a < P`, without underflow: `(a + P c - c) mod P`. -/
+def subMod (P a c : ℕ) : ℕ := (a + P * c - c) % P
+
+theorem subMod_eq {P a c : ℕ} (hP : 0 < P) (hc : c ≤ a) : (a - c) % P = subMod P (a % P) c := by
+  unfold subMod
+  have hcP : c ≤ P * c := Nat.le_mul_of_pos_left c hP
+  have h1 : (a - c) + P * c = (a % P + P * c - c) + P * (a / P) := by
+    have := Nat.mod_add_div a P
+    omega
+  rw [← Nat.add_mul_mod_self_left (a - c) P c, h1, Nat.add_mul_mod_self_left]
+
+/-- **Growth at every length.** If a positive vector `v` (indexed by start and end phase) passes
+the one-level check at `1/μ` (`hstep`: the paper's operator, applied to `v`, is at least `v`),
+and the count is at least `C₀ μ^n v` on a window of `3M + 1` lengths, then it is at least
+`C₀ μ^n v` at every length from the window on. -/
+theorem dpCount_growth {P M : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ)
+    (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
+    (hstep : ∀ h < P, ∀ e < P, v h e ≤
+      ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
+        (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
+          μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)))
+    (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + 3 * M → ∀ h < P,
+      C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount P M K h n) :
+    ∀ n, n₀ ≤ n → ∀ h < P, C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount P M K h n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro hn h hh
+  by_cases hsmall : n ≤ n₀ + 3 * M
+  · exact hwin n hn hsmall h hh
+  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+  set e := (h + (n' + 1)) % P with he
+  have heP : e < P := Nat.mod_lt _ hP
+  rw [dpCount_succ M K hh]
+  push_cast
+  -- each step term is at least C₀ μ^n (its share of the check)
+  have hterm : ∀ i ∈ Finset.range M, ∀ Lu ∈ Finset.range (M + 1), ∀ Ly ∈ Finset.range (M + 1),
+      C₀ * μ ^ (n' + 1) * ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) *
+        (K.yc (subMod P e Ly) Ly : ℚ) / μ ^ (i + 1 + Lu + Ly) *
+          v ((h + (i + 1)) % P) (subMod P e (Lu + Ly))) ≤
+      (if i + 1 + Lu + Ly < n' + 1 then
+        (K.w h (i + 1) ((h + (n' + 1 - (Lu + Ly))) % P) Lu : ℚ) *
+          (K.yc ((h + (n' + 1 - Ly)) % P) Ly : ℚ) *
+          (dpCount P M K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
+      else 0) := by
+    intro i hi Lu hLu Ly hLy
+    simp only [Finset.mem_range] at hi hLu hLy
+    have hc : i + 1 + Lu + Ly < n' + 1 := by omega
+    simp only [hc, ↓reduceIte]
+    set m := n' + 1 - (i + 1 + Lu + Ly) with hm
+    have hg : (h + (n' + 1 - (Lu + Ly))) % P = subMod P e (Lu + Ly) := by
+      rw [show h + (n' + 1 - (Lu + Ly)) = h + (n' + 1) - (Lu + Ly) by omega, he]
+      exact subMod_eq hP (by omega)
+    have hg' : (h + (n' + 1 - Ly)) % P = subMod P e Ly := by
+      rw [show h + (n' + 1 - Ly) = h + (n' + 1) - Ly by omega, he]
+      exact subMod_eq hP (by omega)
+    rw [hg, hg']
+    have hih := ih m (by omega) (by omega) ((h + (i + 1)) % P) (Nat.mod_lt _ hP)
+    have hphase : ((h + (i + 1)) % P + m) % P = subMod P e (Lu + Ly) := by
+      rw [Nat.mod_add_mod, ← hg]
+      congr 1
+      omega
+    rw [hphase] at hih
+    have hw0 : (0 : ℚ) ≤ (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) *
+        (K.yc (subMod P e Ly) Ly : ℚ) := by positivity
+    have hnk : n' + 1 = m + (i + 1 + Lu + Ly) := by omega
+    have hμk : (0 : ℚ) < μ ^ (i + 1 + Lu + Ly) := pow_pos hμ _
+    calc C₀ * μ ^ (n' + 1) * ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) *
+          (K.yc (subMod P e Ly) Ly : ℚ) / μ ^ (i + 1 + Lu + Ly) *
+            v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)))
+        = ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ)) *
+            (C₀ * μ ^ m * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly))) := by
+          rw [hnk, pow_add]
+          field_simp
+      _ ≤ ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ)) *
+            (dpCount P M K ((h + (i + 1)) % P) m : ℚ) :=
+          mul_le_mul_of_nonneg_left hih hw0
+
+  have hpos : (0 : ℚ) ≤ C₀ * μ ^ (n' + 1) := by positivity
+  calc C₀ * μ ^ (n' + 1) * v h e
+      ≤ C₀ * μ ^ (n' + 1) * ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1),
+          ∑ Ly ∈ Finset.range (M + 1),
+          (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
+            μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) :=
+        mul_le_mul_of_nonneg_left (hstep h hh e heP) hpos
+    _ ≤ ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
+          (if i + 1 + Lu + Ly < n' + 1 then
+            (K.w h (i + 1) ((h + (n' + 1 - (Lu + Ly))) % P) Lu : ℚ) *
+              (K.yc ((h + (n' + 1 - Ly)) % P) Ly : ℚ) *
+              (dpCount P M K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
+          else 0) := by
+        simp only [Finset.mul_sum]
+        exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun Lu hLu =>
+          Finset.sum_le_sum fun Ly hLy => hterm i hi Lu hLu Ly hLy
+    _ ≤ _ := le_add_of_nonneg_left (Finset.sum_nonneg fun i _ => by split_ifs <;> positivity)
+
 end SlotCert
 
 end PtpLean

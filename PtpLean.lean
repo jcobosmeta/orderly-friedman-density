@@ -10,6 +10,7 @@ import PtpLean.Cert5
 import PtpLean.Main
 import PtpLean.Decoding
 import PtpLean.Matveev
+import PtpLean.Slots
 
 /-! What the main theorem rests on. It should be Lean's three standard axioms only:
 `propext`, `Classical.choice` and `Quot.sound`. -/
@@ -35,3 +36,8 @@ which is a hypothesis of the theorem, not an axiom. -/
 never appears among the axioms. -/
 #print axioms PtpLean.linFormBound_of_matveev
 #print axioms PtpLean.exists_threshold_of_matveev
+
+/-! The slot encoding (bases 6 to 10): distinct values from layouts, and growth at every length. -/
+#print axioms PtpLean.SlotCert.count_le_card
+#print axioms PtpLean.SlotCert.dpCount_le_slotCount
+#print axioms PtpLean.SlotCert.dpCount_growth

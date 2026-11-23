@@ -53,6 +53,8 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Cert.lean` | a checker for tower certificates, and its soundness: digits, value, `x ≥ 2`, not a perfect power (integer roots by bisection, checked), distinct values | done |
 | `Cert5.lean`, `Cert5/` | the base-5 certificate: 16,147 witnesses `⟨L, x, e⟩`, the counts of the paper exactly | done (kernel) |
 | `Decoding.lean` | the decoding lemma for bases 6 to 10: `x^E u + y = x'^E' u' + y'` forces equal parts. Products by prime factorizations; sums from an abstract lower bound for linear forms in logarithms (`LinFormBound`, a hypothesis: Matveev's theorem or another bound plugs in later) | done; the level bounds and the counting come next |
+| `Matveev.lean` | Matveev's theorem (rational case) **stated as a hypothesis**, and the bound it gives the decoding lemma | statement to be checked against Matveev's paper |
+| `Slots.lean` | the slot encoding of bases 6 and 7: nested layouts `x^E U + Y` (`y` a single piece, `u < x`), their values are made by the digits and determine the layout (`count_le_card`); a kernel-computable count (`dpCount`); growth at every length from a positive-vector check (`dpCount_growth`) | done; the base-6 certificate comes next |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
 
 ## Two differences from the paper
