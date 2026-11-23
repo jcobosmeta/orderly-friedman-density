@@ -7,10 +7,7 @@ the certificate uses for the piece of phase `h` and length `L`: the counts of th
 
 The layout count then beats `5 ^ n` from about 650 digits on; at 900 digits it is 1.8 times
 `5 ^ 900`. That single comparison is all the computation the base-5 proof needs, besides
-checking the certificate's values.
-
-To do: the sets `X h L` themselves, one witness expression per value (exported from Python,
-checked by Lean), and the proofs of the certificate's properties.
+checking the certificate's values (`Cert5.lean`, which builds `cert5` with these counts).
 -/
 import PtpLean.Towers
 
@@ -25,17 +22,6 @@ def Q5 : ℕ → ℕ → ℕ
   | 1, 1 => 1 | 1, 2 => 3 | 1, 3 => 18 | 1, 4 => 89 | 1, 5 => 676 | 1, 6 => 4727
   | 2, 1 => 0 | 2, 2 => 3 | 2, 3 => 15 | 2, 4 => 83 | 2, 5 => 576 | 2, 6 => 4762
   | _, _ => 0
-
-/-- The certificate (the sets and their proofs are still to come). -/
-def cert5 : TowerCert 5 pat5 where
-  X := sorry
-  Q := Q5
-  maxLen := 6
-  Q_le := sorry
-  makes := sorry
-  two_le := sorry
-  not_pow := sorry
-  disjoint := sorry
 
 /-- The only computation: 900 digits of `234…` have more layouts than `5 ^ 900`. -/
 theorem count5_900 : 5 ^ 900 < count Q5 3 6 0 900 := by

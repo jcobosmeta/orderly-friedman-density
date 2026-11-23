@@ -5,13 +5,15 @@ import PtpLean.Towers
 import PtpLean.Infix
 import PtpLean.Positions
 import PtpLean.Base5
+import PtpLean.Cert
+import PtpLean.Cert5
 import PtpLean.Main
 
-/-! What the main theorem rests on: Lean's three standard axioms, plus `sorryAx` while the
-formalization is unfinished. -/
+/-! What the main theorem rests on. It should be Lean's three standard axioms only:
+`propext`, `Classical.choice` and `Quot.sound`. -/
 #print axioms PtpLean.orderlyFriedman_density_one_base5
 
-/-! The finished steps: these should show no `sorryAx`. -/
+/-! The steps, one by one. -/
 #print axioms PtpLean.TowerCert.exists_values
 #print axioms PtpLean.count_mul_le
 #print axioms PtpLean.piece_zero_mul
@@ -19,3 +21,4 @@ formalization is unfinished. -/
 #print axioms PtpLean.orderlyFriedman_infix
 #print axioms PtpLean.hasDensityOne_of_windows
 #print axioms PtpLean.base5_windows
+#print axioms PtpLean.cert5

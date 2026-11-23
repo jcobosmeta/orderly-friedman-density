@@ -3,7 +3,8 @@
 
 The pieces fit together like this (paper, Proposition 3.3 and Section 5):
 
-* `Base5`: runs of `234…` make many distinct integers (Brand's towers, `count5_900`);
+* `Base5`, `Cert5`: runs of `234…` make many distinct integers (Brand's towers, `count5_900`,
+  and the kernel-checked witnesses behind `cert5`);
 * `Infix`: a window of copies of `234`, followed by `k` digits, makes a term whenever the last
   copies of the window make `k`;
 * `Positions`: enough such positions `k` give density 1.
@@ -11,7 +12,7 @@ The pieces fit together like this (paper, Proposition 3.3 and Section 5):
 `base5_windows` is the asymptotic step in between: the window can be chosen so that the number
 of positions beats `m · 5^(m+1)` by any factor.
 -/
-import PtpLean.Base5
+import PtpLean.Cert5
 import PtpLean.Infix
 import PtpLean.Positions
 import Mathlib.Analysis.SpecificLimits.Normed
