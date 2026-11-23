@@ -18,6 +18,13 @@ grows.
   the hypothesis `MatveevRational` of both statements, checked against Matveev's paper
   (`Matveev.lean`). Everything else, including the 65,409 witnesses of the two certificates, is
   checked by the kernel.
+- **Base 8, given Matveev's theorem and the counts** (`PtpLean.orderlyFriedman_density_one_base8`).
+  The first base through the nested slot encoding. The value sets are not certified here: the
+  hypothesis `Base8Counts` states that the pieces of `357…` make at least the computed numbers of
+  suitable values (from the main repository's `ptp/orderly_check.py`, pairs by a tag rule). The
+  rest is checked by the kernel: the table of level counts, the growth step at rate
+  `1601/200 > 8`, the window, and everything from there to density 1. This is the shape planned
+  for bases 9 and 10.
 
 When a second result arrives, the files move into one folder per result (`PtpLean/A080035/`,
 …); the shared groundwork (expressions, what a digit string makes, density 1 from digit
@@ -36,7 +43,8 @@ theorem is a hypothesis of the statement, not an axiom). Every computation runs 
 (`decide +kernel`), so the compiler isn't trusted either.
 
 Most of the build is the kernel checking certificates: base 5 about 3.5 minutes; bases 6 and 7
-about 25 minutes more on 8 cores. **Memory:** each certificate file needs 4 to 6.5 GB, so on a
+about 25 minutes more on 8 cores; base 8 about 35 minutes more (31 small check modules, two at a
+time). **Memory:** each certificate file needs 4 to 7 GB, so on a
 16 GB machine build the certificate modules a few at a time (`lake build` runs as many in
 parallel as there are cores, and more than three at once can exhaust memory).
 
@@ -74,6 +82,10 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Cert6.lean`, `Cert6/` | base 6 (`345…`): 25,250 witnesses, growth at rate `13/2 > 6` (`growth6`) | done (kernel) |
 | `Cert7.lean`, `Cert7/` | base 7 (`3456…`): 40,159 witnesses, growth at rate `351/50 > 7` (`growth7`) | done (kernel) |
 | `Main6.lean`, `Main7.lean` | the theorems for bases 6 and 7, given `MatveevRational` | done |
+| `NestSlots.lean` | nested slots (bases 8 to 10): layouts by level with a nested `y`, levels separated by size, decoding by level (`lv_unique`), the paper's count per level, every level above a cutoff counted at once, and growth at every length (`nest_growth`) | done |
+| `NestCheck.lean` | the step check and growth wrapper for nested certificates, and count tables checked entry by entry (`table_le_dpCount3`) | done |
+| `Cert8.lean`, `Cert8/` | base 8 (`357…`): the counts as the hypothesis `Base8Counts`; level table, growth step at `1601/200`, window, each checked in its own small module | done (kernel) |
+| `Main8.lean` | the theorem for base 8, given `MatveevRational` and `Base8Counts` | done |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
 
 ## Cleanup before release

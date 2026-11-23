@@ -14,6 +14,10 @@ import PtpLean.Slots
 import PtpLean.Threshold
 import PtpLean.ThresholdSharp
 import PtpLean.Levels
+import PtpLean.NestSlots
+import PtpLean.NestCheck
+import PtpLean.Cert8
+import PtpLean.Main8
 import PtpLean.SlotCheck
 import PtpLean.Cert6
 import PtpLean.Main6
@@ -21,11 +25,13 @@ import PtpLean.Cert7
 import PtpLean.Main7
 
 /-! What the main theorems rest on. It should be Lean's three standard axioms only:
-`propext`, `Classical.choice` and `Quot.sound`. Bases 6 and 7 also take Matveev's theorem, as the
-hypothesis `MatveevRational` of the statement (not an axiom). -/
+`propext`, `Classical.choice` and `Quot.sound`. Bases 6 to 8 also take Matveev's theorem, as the
+hypothesis `MatveevRational` of the statement (not an axiom); base 8 also takes its counts
+(`Base8Counts`), likewise a hypothesis. -/
 #print axioms PtpLean.orderlyFriedman_density_one_base5
 #print axioms PtpLean.orderlyFriedman_density_one_base6
 #print axioms PtpLean.orderlyFriedman_density_one_base7
+#print axioms PtpLean.orderlyFriedman_density_one_base8
 
 /-! The steps, one by one. -/
 #print axioms PtpLean.TowerCert.exists_values
@@ -70,3 +76,10 @@ never appears among the axioms. -/
 #print axioms PtpLean.cert7
 #print axioms PtpLean.growth7
 #print axioms PtpLean.base7_windows
+
+/-! Nested slots (bases 8 to 10) and the base-8 certificate. -/
+#print axioms PtpLean.NestCert.lv_unique
+#print axioms PtpLean.NestCert.nest_growth
+#print axioms PtpLean.nest_growth_of_checks
+#print axioms PtpLean.growth8
+#print axioms PtpLean.base8_windows

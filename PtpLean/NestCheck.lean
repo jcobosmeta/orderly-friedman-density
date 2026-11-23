@@ -84,12 +84,15 @@ theorem nest_growth_of_checks {b : ℕ} {p : List ℕ} {C : NestCert b p} (hL : 
     (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.W h L1 g Lu).card)
     (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card)
     (Ls Mx Mu My : ℕ) (T : ℕ → ℕ → ℕ → ℕ)
-    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n) (hP : 0 < p.length)
+    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n)
+    (K'' : SlotCounts) (hKb : ∀ h L1 L, K''.base h L1 L ≤ (renewK Ls K T).base h L1 L)
+    (hKw : ∀ h L1 g Lu, K''.w h L1 g Lu ≤ (renewK Ls K T).w h L1 g Lu)
+    (hKy : ∀ g Ly, K''.yc g Ly ≤ (renewK Ls K T).yc g Ly) (hP : 0 < p.length)
     (mn md : ℕ) (hmd : 0 < md) (hμ : md ≤ mn) (vt : List (List ℕ)) (Vmax : ℕ)
     (hV : ∀ h < p.length, ∀ e < p.length, get2 vt h e ≤ Vmax)
-    (hS : StepOk3 p.length Mx Mu My (renewK Ls K T) mn md vt)
+    (hS : StepOk3 p.length Mx Mu My K'' mn md vt)
     (n₀ : ℕ) (hwin : ∀ n < Mx + Mu + My + 1, ∀ h < p.length,
-      1 ≤ dpCount3 p.length Mx Mu My (renewK Ls K T) h (n₀ + n)) :
+      1 ≤ dpCount3 p.length Mx Mu My K'' h (n₀ + n)) :
     ∀ n, n₀ ≤ n → ∀ h < p.length,
       1 / (((mn : ℚ) / md) ^ (n₀ + (Mx + Mu + My)) * (Vmax + 1)) * ((mn : ℚ) / md) ^ n *
         (get2 vt h ((h + n) % p.length) : ℚ) ≤ (C.highVals Ls (n + 1) h n).card := by
@@ -99,7 +102,7 @@ theorem nest_growth_of_checks {b : ℕ} {p : List ℕ} {C : NestCert b p} (hL : 
   have hμ1 : 1 ≤ μ := by
     rw [hμdef, le_div_iff₀ (by exact_mod_cast hmd)]; simp; exact_mod_cast hμ
   have hμ0 : 0 < μ := by linarith
-  refine NestCert.nest_growth hL D K hbase hw hy Ls Mx Mu T hloc hP μ
+  refine NestCert.nest_growth hL D K hbase hw hy Ls Mx Mu T hloc K'' hKb hKw hKy hP μ
     (1 / (μ ^ (n₀ + (Mx + Mu + My)) * (Vmax + 1))) (fun h e => (get2 vt h e : ℚ)) n₀ hμ0
     (by positivity) (hstep3_of_stepOk3 hmn hmd hS) ?_ n hn h hh
   intro m hm1 hm2 h' hh'
@@ -116,5 +119,42 @@ theorem nest_growth_of_checks {b : ℕ} {p : List ℕ} {C : NestCert b p} (hL : 
       linarith
     exact mul_le_mul hpow hv' (by positivity) (by positivity)
   exact hle.trans (by exact_mod_cast hd)
+
+
+/-! ### The window from a checked table -/
+
+/-- One step of the kernel's count, evaluated on a table `Dt` (list sums). -/
+def locD (P Mx Mu My : ℕ) (K : SlotCounts) (Dt : ℕ → ℕ → ℕ) (h n : ℕ) : ℕ :=
+  ((List.range Mx).map fun i => if i + 1 ≤ n then K.base h (i + 1) (n - (i + 1)) else 0).sum +
+  ((List.range Mx).map fun i => ((List.range (Mu + 1)).map fun Lu =>
+    ((List.range (My + 1)).map fun Ly =>
+      if i + 1 + Lu + Ly < n then
+        K.w h (i + 1) ((h + (n - (Lu + Ly))) % P) Lu * K.yc ((h + (n - Ly)) % P) Ly *
+          Dt ((h + (i + 1)) % P) (n - (i + 1 + Lu + Ly))
+      else 0).sum).sum).sum
+
+/-- **A table checked one entry at a time is a lower bound for the kernel's count**, up to the
+length checked; so the window can be checked on the table, without evaluating `dpCount3`. -/
+theorem table_le_dpCount3 {P Mx Mu My : ℕ} (K : SlotCounts) (Dt : ℕ → ℕ → ℕ) (N : ℕ)
+    (hloc : ∀ n ≤ N, ∀ h < P, Dt h n ≤ locD P Mx Mu My K Dt h n) :
+    ∀ n ≤ N, ∀ h < P, Dt h n ≤ dpCount3 P Mx Mu My K h n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro hn h hh
+  refine le_trans (hloc n hn h hh) ?_
+  rcases n with _ | n
+  · rw [dpCount3_zero]
+    simp [locD]
+  · rw [dpCount3_succ Mx Mu My K hh, locD, sum_range_list, sum_range_list]
+    apply add_le_add le_rfl
+    apply Finset.sum_le_sum; intro i _
+    rw [sum_range_list]
+    apply Finset.sum_le_sum; intro Lu _
+    rw [sum_range_list]
+    apply Finset.sum_le_sum; intro Ly _
+    split_ifs with hlt
+    · exact Nat.mul_le_mul_left _ (ih _ (by omega) (by omega) _ (Nat.mod_lt _ (by omega)))
+    · exact le_rfl
 
 end PtpLean

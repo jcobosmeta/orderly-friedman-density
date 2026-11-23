@@ -989,6 +989,22 @@ def renewK (Ls : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) : SlotC
   w := K.w
   yc g Ly := if Ly = 0 then 1 else K.yc g Ly + 2 * ∑ j ∈ Finset.range (Ls + 1), T j g Ly
 
+
+/-- The count is monotone in its coefficients. -/
+theorem slotCount_mono (P : ℕ) {K K' : SlotCounts} (hb : ∀ h L1 L, K.base h L1 L ≤ K'.base h L1 L)
+    (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ K'.w h L1 g Lu) (hy : ∀ g Ly, K.yc g Ly ≤ K'.yc g Ly)
+    (n : ℕ) : ∀ h, slotCount P K h n ≤ slotCount P K' h n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro h
+  rw [slotCount, slotCount]
+  apply add_le_add (Finset.sum_le_sum fun i _ => hb _ _ _)
+  apply Finset.sum_le_sum
+  intro t _
+  split_ifs with hlt
+  · exact Nat.mul_le_mul (Nat.mul_le_mul (hw _ _ _ _) (hy _ _)) (ih _ (by omega) _)
+  · exact le_rfl
+
 /-- The sum of the level counts from level `Ls + 1` to `Ls + N`. -/
 def nestS (P Ls : ℕ) (K : NestCounts) (N h n : ℕ) : ℕ :=
   ∑ d ∈ Finset.range N, nestG P K (Ls + 1 + d) h n
@@ -1199,7 +1215,8 @@ namespace NestCert
 variable {b : ℕ} {p : List ℕ} {C : NestCert b p}
 
 /-- **Growth at every length for nested certificates.** With a checked table `T` of level counts,
-the renewal family of every level above `Ls` (`Y` nested from the levels up to `Ls`) passes the
+the renewal family of every level above `Ls` (`Y` nested from the levels up to `Ls`), with any
+coefficients `K''` below its own (precomputed sums are cheaper for the kernel), passes the
 one-level check `hstep` at `1/μ` with a positive vector `v` and has a layout in a window of lengths
 (`hwin`); then the `n` digits from phase `h` make at least `C₀ μ^n v` distinct values of those
 levels, for every `n ≥ n₀`. -/
@@ -1209,25 +1226,29 @@ theorem nest_growth (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCoun
     (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card)
     (Ls Mx Mu : ℕ) (T : ℕ → ℕ → ℕ → ℕ)
     (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n)
+    (K'' : SlotCounts) (hKb : ∀ h L1 L, K''.base h L1 L ≤ (renewK Ls K T).base h L1 L)
+    (hKw : ∀ h L1 g Lu, K''.w h L1 g Lu ≤ (renewK Ls K T).w h L1 g Lu)
+    (hKy : ∀ g Ly, K''.yc g Ly ≤ (renewK Ls K T).yc g Ly)
     {Mx' Mu' My : ℕ} (hP : 0 < p.length) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ) (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
     (hstep : ∀ h < p.length, ∀ e < p.length, v h e ≤
       ∑ i ∈ Finset.range Mx', ∑ Lu ∈ Finset.range (Mu' + 1), ∑ Ly ∈ Finset.range (My + 1),
-        ((renewK Ls K T).w h (i + 1) (SlotCert.subMod p.length e (Lu + Ly)) Lu : ℚ) *
-          ((renewK Ls K T).yc (SlotCert.subMod p.length e Ly) Ly : ℚ) /
+        (K''.w h (i + 1) (SlotCert.subMod p.length e (Lu + Ly)) Lu : ℚ) *
+          (K''.yc (SlotCert.subMod p.length e Ly) Ly : ℚ) /
           μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % p.length) (SlotCert.subMod p.length e (Lu + Ly)))
     (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + (Mx' + Mu' + My) → ∀ h < p.length,
       C₀ * μ ^ n * v h ((h + n) % p.length) ≤
-        SlotCert.dpCount3 p.length Mx' Mu' My (renewK Ls K T) h n) :
+        SlotCert.dpCount3 p.length Mx' Mu' My K'' h n) :
     ∀ n, n₀ ≤ n → ∀ h < p.length,
       C₀ * μ ^ n * v h ((h + n) % p.length) ≤ (C.highVals Ls (n + 1) h n).card := by
   intro n hn h hh
-  have h1 := SlotCert.dpCount3_growth hP (renewK Ls K T) μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
-  have h2 := SlotCert.dpCount3_le_slotCount Mx' Mu' My (renewK Ls K T) n h hh
+  have h1 := SlotCert.dpCount3_growth hP K'' μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
+  have h2 := (SlotCert.dpCount3_le_slotCount Mx' Mu' My K'' n h hh).trans
+    (slotCount_mono p.length hKb hKw hKy n h)
   have h3 := slotCount_renew_le p.length Ls K T
     (fun ℓ h n => table_le_nestG p.length Mx Mu K T hloc n ℓ h) n h
   have h4 := nestS_le_card hL D K hbase hw hy Ls (n + 1) h n
   calc C₀ * μ ^ n * v h ((h + n) % p.length)
-      ≤ (SlotCert.dpCount3 p.length Mx' Mu' My (renewK Ls K T) h n : ℚ) := h1
+      ≤ (SlotCert.dpCount3 p.length Mx' Mu' My K'' h n : ℚ) := h1
     _ ≤ ((C.highVals Ls (n + 1) h n).card : ℚ) := by exact_mod_cast h2.trans (h3.trans h4)
 
 end NestCert
