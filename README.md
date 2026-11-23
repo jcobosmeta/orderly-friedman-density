@@ -52,6 +52,7 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Base5.lean` | the count for `234…`: 900 digits give more than `5^900` layouts | done (kernel) |
 | `Cert.lean` | a checker for tower certificates, and its soundness: digits, value, `x ≥ 2`, not a perfect power (integer roots by bisection, checked), distinct values | done |
 | `Cert5.lean`, `Cert5/` | the base-5 certificate: 16,147 witnesses `⟨L, x, e⟩`, the counts of the paper exactly | done (kernel) |
+| `Decoding.lean` | the decoding lemma for bases 6 to 10: `x^E u + y = x'^E' u' + y'` forces equal parts. Products by prime factorizations; sums from an abstract lower bound for linear forms in logarithms (`LinFormBound`, a hypothesis: Matveev's theorem or another bound plugs in later) | done; the level bounds and the counting come next |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
 
 ## Two differences from the paper

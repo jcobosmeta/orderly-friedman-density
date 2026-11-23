@@ -8,6 +8,7 @@ import PtpLean.Base5
 import PtpLean.Cert
 import PtpLean.Cert5
 import PtpLean.Main
+import PtpLean.Decoding
 
 /-! What the main theorem rests on. It should be Lean's three standard axioms only:
 `propext`, `Classical.choice` and `Quot.sound`. -/
@@ -22,3 +23,9 @@ import PtpLean.Main
 #print axioms PtpLean.hasDensityOne_of_windows
 #print axioms PtpLean.base5_windows
 #print axioms PtpLean.cert5
+
+/-! The decoding lemma (bases 6 to 10): proved from an abstract lower bound `LinFormBound`,
+which is a hypothesis of the theorem, not an axiom. -/
+#print axioms PtpLean.decode_products
+#print axioms PtpLean.decode
+#print axioms PtpLean.exists_threshold
