@@ -9,6 +9,7 @@ import PtpLean.Cert
 import PtpLean.Cert5
 import PtpLean.Main
 import PtpLean.Decoding
+import PtpLean.Matveev
 
 /-! What the main theorem rests on. It should be Lean's three standard axioms only:
 `propext`, `Classical.choice` and `Quot.sound`. -/
@@ -29,3 +30,8 @@ which is a hypothesis of the theorem, not an axiom. -/
 #print axioms PtpLean.decode_products
 #print axioms PtpLean.decode
 #print axioms PtpLean.exists_threshold
+
+/-! Matveev's theorem enters as the hypothesis `MatveevRational` (stated, not proved), so it
+never appears among the axioms. -/
+#print axioms PtpLean.linFormBound_of_matveev
+#print axioms PtpLean.exists_threshold_of_matveev
