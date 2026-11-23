@@ -12,6 +12,7 @@ import PtpLean.Decoding
 import PtpLean.Matveev
 import PtpLean.Slots
 import PtpLean.Threshold
+import PtpLean.ThresholdSharp
 import PtpLean.SlotCheck
 import PtpLean.Cert6
 import PtpLean.Main6
@@ -54,6 +55,7 @@ never appears among the axioms. -/
 /-! The explicit threshold: Matveev's theorem gives the decoder for values below `2^64`. -/
 #print axioms PtpLean.matveev_threshold
 #print axioms PtpLean.decoder64
+#print axioms PtpLean.matveev_threshold_4096
 
 /-! The base-6 certificate and its growth. -/
 #print axioms PtpLean.cert6

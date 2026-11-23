@@ -68,6 +68,7 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Matveev.lean` | Matveev's theorem (rational case, Corollary 2.3) **stated as a hypothesis**, and the bound it gives the decoding lemma | statement checked against Matveev's text; an outside reader should check it too |
 | `Slots.lean` | the slot encoding of bases 6 and 7: nested layouts `x^E U + Y` (`y` a single piece, `u < x`), their values are made by the digits and determine the layout (`count_le_card`); a kernel-computable count (`dpCount`); growth at every length from a positive-vector check (`dpCount_growth`) | done |
 | `Threshold.lean` | the decoding threshold made explicit: past `E > 2 (B + 2 + K (a + k))` the exponential beats Matveev's bound (`K < 2^56` for values below `2^64`), so `decoder64` serves bases 6 and 7 with level-1 exponents `z ≥ 73` | done |
+| `ThresholdSharp.lean` | the threshold for 4096-bit values at the paper's `2^78` (margin 0.86%), from decimal bounds on `log 2` and `3^4.5`: needed for base 10's level-1 slots | done |
 | `SlotCheck.lean` | a slot certificate from checked witnesses (`SlotCert.ofWitnesses`), count tables checked against them (pairs `u < x` by one merge), the growth check in natural numbers, and `growth_of_checks`: at least `C₀ μ^n` distinct values from `n` digits | done |
 | `Cert6.lean`, `Cert6/` | base 6 (`345…`): 25,250 witnesses, growth at rate `13/2 > 6` (`growth6`) | done (kernel) |
 | `Cert7.lean`, `Cert7/` | base 7 (`3456…`): 40,159 witnesses, growth at rate `351/50 > 7` (`growth7`) | done (kernel) |
