@@ -32,7 +32,7 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Makes.lean` | joining strings combines values; any string makes its own value | done |
 | `Towers.lean` | Brand's towers: distinct integers from a run of the pattern; the count's recursion; layouts concatenate | done |
 | `Infix.lean` | the infix: a window that makes a term whatever follows it; the value of a run of copies; constants from copies | done |
-| `Positions.lean` | many positions give density 1 | statement only |
+| `Positions.lean` | many positions give density 1 (a count of digit strings, no probability) | done |
 | `Base5.lean` | the count for `234…`: 900 digits give more than `5^900` layouts | **checked by the kernel**; the certificate's sets are still to come |
 | `Main.lean` | the theorem, from the pieces | done, except the asymptotic step |
 
