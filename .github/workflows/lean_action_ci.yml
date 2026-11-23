@@ -1,10 +1,24 @@
 name: Lean Action CI
 
-# Checks every proof on each push: builds the project, kernel checks included (about 5 min).
+# Checks every proof (a full build, kernel checks included; about 9 min on GitHub's machines).
+# Runs on pull requests and on pushes to main (merges), not on pushes to working branches:
+# work goes in branches, gets checked once in its PR, and is built locally along the way.
+# Changes to Markdown alone don't trigger it. "Run workflow" on the Actions tab starts it by hand.
 on:
-  push:
   pull_request:
+    paths-ignore:
+      - '**.md'
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
+
+# A newer push to the same PR (or to main) cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
