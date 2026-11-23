@@ -714,4 +714,72 @@ theorem card_lv_succ_ge (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (k h n : 
 
 end NestCert
 
+/-! ### The count of layouts by level -/
+
+/-- Plain numbers behind the count: `base h L1 L` for the level-1 pairs `(x, z)`, `w h L1 g Lu`
+for the pairs `(x, U)`, `yc g Ly` for the piece values of the `y` slot. -/
+structure NestCounts where
+  base : ℕ → ℕ → ℕ → ℕ
+  w : ℕ → ℕ → ℕ → ℕ → ℕ
+  yc : ℕ → ℕ → ℕ
+
+/-- The number of layouts of level `ℓ` of `n` digits from phase `h` (the paper's recursion): level
+`k + 2` uses `E` of level `k + 1` and a `Y` that is absent, a piece value, or `±` a value of a
+level up to `k + 1`. -/
+def nestG (P : ℕ) (K : NestCounts) (ℓ h n : ℕ) : ℕ :=
+  match ℓ with
+  | 0 => 0
+  | 1 => ∑ i ∈ Finset.range n, K.base h (i + 1) (n - (i + 1))
+  | k + 2 =>
+    ∑ t ∈ Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n),
+      if _hlt : t.1 + 1 + t.2.1 + t.2.2 < n then
+        K.w h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % P) t.2.1 *
+          (nestG P K (k + 1) ((h + (t.1 + 1)) % P) (n - (t.1 + 1 + t.2.1 + t.2.2)) *
+            (if t.2.2 = 0 then 1 else
+              K.yc ((h + (n - t.2.2)) % P) t.2.2 +
+                2 * ∑ j ∈ (Finset.range (k + 2)).attach,
+                  nestG P K j.1 ((h + (n - t.2.2)) % P) t.2.2))
+      else 0
+termination_by n
+decreasing_by all_goals omega
+
+namespace NestCert
+
+variable {b : ℕ} {p : List ℕ} {C : NestCert b p}
+
+/-- **The count is a lower bound for the number of distinct values of each level.** -/
+theorem nestG_le_card (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCounts)
+    (hbase : ∀ h L1 L, K.base h L1 L ≤ (C.X h L1).card * (C.Z ((h + L1) % p.length) L).card)
+    (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.W h L1 g Lu).card)
+    (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card) (n : ℕ) :
+    ∀ ℓ h, nestG p.length K ℓ h n ≤ (C.lv ℓ h n).card := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro ℓ h
+  rcases ℓ with _ | _ | k
+  · simp [nestG]
+  · rw [nestG]
+    refine le_trans ?_ (C.card_lv_one_ge hL h n)
+    exact Finset.sum_le_sum fun i _ => hbase _ _ _
+  · rw [nestG]
+    refine le_trans ?_ (C.card_lv_succ_ge hL D k h n)
+    rw [tri, Finset.sum_filter]
+    apply Finset.sum_le_sum
+    intro t _
+    by_cases hlt : t.1 + 1 + t.2.1 + t.2.2 < n
+    · simp only [hlt, ↓reduceDIte, ↓reduceIte]
+      apply Nat.mul_le_mul (hw _ _ _ _)
+      apply Nat.mul_le_mul (ih _ (by omega) _ _)
+      by_cases h0 : t.2.2 = 0
+      · simp [yN, h0]
+      · simp only [h0, ↓reduceIte]
+        refine le_trans ?_ (C.card_yN_ge hL D h0)
+        apply add_le_add (hy _ _)
+        apply Nat.mul_le_mul_left
+        rw [Finset.sum_attach (Finset.range (k + 2)) (fun j => nestG p.length K j _ _)]
+        exact Finset.sum_le_sum fun j _ => ih _ (by omega) _ _
+    · simp [hlt]
+
+end NestCert
+
 end PtpLean
