@@ -76,6 +76,24 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Main6.lean`, `Main7.lean` | the theorems for bases 6 and 7, given `MatveevRational` | done |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
 
+## Cleanup before release
+
+Some improved versions were added next to the old ones, in new files, so that the certificates
+already checked would not be rechecked mid-work. Before a release, keep the improved version, move
+its users over, and delete the old one (fewer files, no repetition):
+
+- `ThresholdSharp.lean` into `Threshold.lean`: one threshold lemma (the sharp one carries the
+  crude one's uses; `three_rpow_le` / `matveevK_le` and their `_sharp` twins become one each).
+- `Levels.lean`: `decode_sums_T` and `exp_le_of_close'` generalize `decode_sums` and
+  `exp_le_of_close` (`Decoding.lean`); keep the general ones there. `matveev_threshold_half`
+  and `matveev_threshold` overlap: one lemma with the `y` bound as a parameter.
+- `NestSlots.lean` generalizes `Slots.lean`: `u < x` pairs are one kind of pair set, and a
+  single-piece `y` is nesting with no lower levels. Restate bases 6 and 7 through `NestCert`
+  and drop `Slots`' own values, decoding and counting (`vals`, `vals_unique`, `count_le_card`),
+  keeping only `slotCount`, `dpCount` and `dpCount_growth`, which `NestSlots` uses; with it
+  `SlotCheck.lean` builds a `NestCert`. Small duplicates go too (`piece_zero_len'`,
+  `makes_mul_opt`, `one_le_of_mem_u`).
+
 ## Two differences from the paper
 
 1. **"Other than the single chunk `N`"** isn't quite right as a rule: `-(-N)` is another
