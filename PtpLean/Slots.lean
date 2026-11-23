@@ -551,6 +551,133 @@ theorem count_le_card (D : SlotDecoder C.B C.zmin) (K : SlotCounts)
   rw [Finset.card_disjSum] at hinj
   exact hcount.trans hinj
 
+/-! ### A count the kernel can compute -/
+
+/-- Rows `n, n - 1, …, 0` of a count of layouts with slots of length at most `M` (the `x` piece
+`1..M`), by dynamic programming with structural recursion (so the kernel can evaluate it). -/
+def slotTable (P M : ℕ) (K : SlotCounts) : ℕ → List (List ℕ)
+  | 0 => [List.replicate P 0]
+  | n + 1 =>
+    let T := slotTable P M K n
+    ((List.range P).map fun h =>
+      ((List.range M).map fun i =>
+        if i + 1 ≤ n + 1 then K.base h (i + 1) (n + 1 - (i + 1)) else 0).sum +
+      ((List.range M).map fun i => ((List.range (M + 1)).map fun Lu =>
+        ((List.range (M + 1)).map fun Ly =>
+          if i + 1 + Lu + Ly < n + 1 then
+            K.w h (i + 1) ((h + (n + 1 - (Lu + Ly))) % P) Lu *
+              K.yc ((h + (n + 1 - Ly)) % P) Ly *
+              (T.getD (n - (n + 1 - (i + 1 + Lu + Ly))) []).getD ((h + (i + 1)) % P) 0
+          else 0).sum).sum).sum) :: T
+
+/-- The computable count of layouts of `n` digits from phase `h`. -/
+def dpCount (P M : ℕ) (K : SlotCounts) (h n : ℕ) : ℕ := ((slotTable P M K n).headD []).getD h 0
+
+theorem slotTable_getD (P M : ℕ) (K : SlotCounts) :
+    ∀ n i, i ≤ n → (slotTable P M K n).getD i [] = (slotTable P M K (n - i)).headD []
+  | 0, 0, _ => by simp [slotTable]
+  | n + 1, 0, _ => by simp [slotTable]
+  | n + 1, i + 1, h => by
+    rw [Nat.add_sub_add_right, ← slotTable_getD P M K n i (by omega), slotTable.eq_2]
+    simp
+
+theorem sum_range_list (f : ℕ → ℕ) (m : ℕ) :
+    ((List.range m).map f).sum = ∑ i ∈ Finset.range m, f i := list_sum_range f m
+
+/-- The recursion behind `dpCount`. -/
+theorem dpCount_succ {P : ℕ} (M : ℕ) (K : SlotCounts) {h : ℕ} (hh : h < P) (n : ℕ) :
+    dpCount P M K h (n + 1) =
+      (∑ i ∈ Finset.range M, if i + 1 ≤ n + 1 then K.base h (i + 1) (n + 1 - (i + 1)) else 0) +
+      ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
+        if i + 1 + Lu + Ly < n + 1 then
+          K.w h (i + 1) ((h + (n + 1 - (Lu + Ly))) % P) Lu *
+            K.yc ((h + (n + 1 - Ly)) % P) Ly *
+            dpCount P M K ((h + (i + 1)) % P) (n + 1 - (i + 1 + Lu + Ly))
+        else 0 := by
+  rw [dpCount, slotTable.eq_2]
+  simp only [List.headD_cons, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_range hh, Option.map_some, Option.getD_some]
+  rw [sum_range_list, sum_range_list]
+  congr 1
+  apply Finset.sum_congr rfl; intro i _
+  rw [sum_range_list]
+  apply Finset.sum_congr rfl; intro Lu _
+  rw [sum_range_list]
+  apply Finset.sum_congr rfl; intro Ly _
+  split_ifs with hlt
+  · rw [dpCount, ← List.getD_eq_getElem?_getD (l := slotTable P M K n),
+      slotTable_getD P M K n _ (by omega),
+      show n - (n - (n + 1 - (i + 1 + Lu + Ly))) = n + 1 - (i + 1 + Lu + Ly) by omega]
+    simp only [List.getD_eq_getElem?_getD]
+  · rfl
+
+theorem dpCount_zero (P M : ℕ) (K : SlotCounts) (h : ℕ) : dpCount P M K h 0 = 0 := by
+  simp [dpCount, slotTable, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+  split_ifs <;> rfl
+
+/-- A sum over `range M` is at most one over `range N` when the terms past `N` vanish and the rest
+are smaller. -/
+theorem sum_range_le_sum_range {M N : ℕ} {f g : ℕ → ℕ}
+    (hle : ∀ i, i < M → i < N → f i ≤ g i) (hzero : ∀ i, i < M → N ≤ i → f i = 0) :
+    ∑ i ∈ Finset.range M, f i ≤ ∑ i ∈ Finset.range N, g i := by
+  calc ∑ i ∈ Finset.range M, f i = ∑ i ∈ (Finset.range M).filter (· < N), f i := by
+        rw [Finset.sum_filter]
+        apply Finset.sum_congr rfl
+        intro i hi
+        split_ifs with h0
+        · rfl
+        · exact hzero i (Finset.mem_range.mp hi) (by omega)
+    _ ≤ ∑ i ∈ (Finset.range M).filter (· < N), g i := by
+        apply Finset.sum_le_sum
+        intro i hi
+        simp only [Finset.mem_filter, Finset.mem_range] at hi
+        exact hle i hi.1 hi.2
+    _ ≤ ∑ i ∈ Finset.range N, g i := by
+        apply Finset.sum_le_sum_of_subset_of_nonneg
+        · intro i hi
+          simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢
+          exact hi.2
+        · intros; exact Nat.zero_le _
+
+/-- The computable count is at most the full count (it uses only slots up to `M`). -/
+theorem dpCount_le_slotCount {P : ℕ} (M : ℕ) (K : SlotCounts) (n : ℕ) :
+    ∀ h, h < P → dpCount P M K h n ≤ slotCount P K h n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro h hh
+  rcases n with _ | n
+  · rw [dpCount_zero]; exact Nat.zero_le _
+  rw [dpCount_succ M K hh, slotCount]
+  apply add_le_add
+  · -- the level-1 part: a sub-sum
+    rw [← Finset.sum_filter]
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro i hi
+      simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢
+      omega
+    · intros; exact Nat.zero_le _
+  · -- the steps: a sub-sum of the full one, term by term smaller
+    have hP : 0 < P := by omega
+    simp only [dite_eq_ite, Finset.sum_product]
+    apply sum_range_le_sum_range
+    · intro i hiM hin
+      apply sum_range_le_sum_range
+      · intro Lu hLuM hLun
+        apply sum_range_le_sum_range
+        · intro Ly hLyM hLyn
+          split_ifs with hlt
+          · exact Nat.mul_le_mul_left _ (ih _ (by omega) _ (Nat.mod_lt _ hP))
+          · exact le_rfl
+        · intro Ly _ hLyn
+          exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
+      · intro Lu _ hLun
+        apply Finset.sum_eq_zero
+        intro Ly _
+        exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
+    · intro i _ hin
+      apply Finset.sum_eq_zero; intro Lu _
+      apply Finset.sum_eq_zero; intro Ly _
+      exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
 end SlotCert
 
 end PtpLean
