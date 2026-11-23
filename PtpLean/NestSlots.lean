@@ -927,4 +927,112 @@ theorem highVals_makes (hL : C.LevelsOk) {Ls N h n v : ℕ} (hv : v ∈ C.highVa
 
 end NestCert
 
+/-! ### A table of level counts, checked one entry at a time -/
+
+/-- One step of the level recursion, evaluated on a table `T` instead of `nestG` (list sums, so
+the kernel can compute it): the `x` piece is shorter than `Mx + 1`, the `u` slot at most `Mu`. -/
+def locB (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) (ℓ h n : ℕ) : ℕ :=
+  match ℓ with
+  | 0 => 0
+  | 1 => ((List.range n).map fun i => K.base h (i + 1) (n - (i + 1))).sum
+  | k + 2 =>
+    ((List.range Mx).map fun i => ((List.range (Mu + 1)).map fun Lu =>
+      ((List.range n).map fun Ly =>
+        if i + 1 + Lu + Ly < n then
+          K.w h (i + 1) ((h + (n - (Lu + Ly))) % P) Lu *
+            (T (k + 1) ((h + (i + 1)) % P) (n - (i + 1 + Lu + Ly)) *
+              (if Ly = 0 then 1 else
+                K.yc ((h + (n - Ly)) % P) Ly +
+                  2 * ((List.range (k + 2)).map fun j => T j ((h + (n - Ly)) % P) Ly).sum))
+        else 0).sum).sum).sum
+
+/-- **A checked table is a lower bound for the level counts.** If every entry is at most one step
+of the recursion on the table itself (`hloc`), then `T ≤ nestG` everywhere (the bounded step only
+drops terms). -/
+theorem table_le_nestG (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ)
+    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB P Mx Mu K T ℓ h n) (n : ℕ) :
+    ∀ ℓ h, T ℓ h n ≤ nestG P K ℓ h n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro ℓ h
+  refine le_trans (hloc ℓ h n) ?_
+  rcases ℓ with _ | _ | k
+  · simp [locB, nestG]
+  · rw [locB, nestG, SlotCert.sum_range_list]
+  · rw [locB, nestG]
+    simp only [dite_eq_ite, Finset.sum_product]
+    rw [SlotCert.sum_range_list]
+    apply SlotCert.sum_range_le_sum_range
+    · intro i hiM hin
+      rw [SlotCert.sum_range_list]
+      apply SlotCert.sum_range_le_sum_range
+      · intro Lu hLuM hLun
+        rw [SlotCert.sum_range_list]
+        apply Finset.sum_le_sum
+        intro Ly hLy
+        by_cases hlt : i + 1 + Lu + Ly < n
+        · simp only [hlt, ↓reduceIte]
+          apply Nat.mul_le_mul_left
+          apply Nat.mul_le_mul (ih _ (by omega) _ _)
+          by_cases h0 : Ly = 0
+          · simp [h0]
+          · simp only [h0, ↓reduceIte]
+            apply Nat.add_le_add_left
+            apply Nat.mul_le_mul_left
+            rw [SlotCert.sum_range_list,
+              Finset.sum_attach (Finset.range (k + 2)) (fun j => nestG P K j _ _)]
+            exact Finset.sum_le_sum fun j _ =>
+              ih Ly (by simp only [Finset.mem_range] at hLy; omega) _ _
+        · simp [hlt]
+      · intro Lu _ hLun
+        rw [SlotCert.sum_range_list]
+        apply Finset.sum_eq_zero
+        intro Ly _
+        simp only [ite_eq_right_iff]
+        intro hc; omega
+    · intro i _ hin
+      rw [SlotCert.sum_range_list]
+      apply Finset.sum_eq_zero; intro Lu _
+      rw [SlotCert.sum_range_list]
+      apply Finset.sum_eq_zero; intro Ly _
+      simp only [ite_eq_right_iff]
+      intro hc; omega
+
+namespace NestCert
+
+variable {b : ℕ} {p : List ℕ} {C : NestCert b p}
+
+/-- **Growth at every length for nested certificates.** With a checked table `T` of level counts,
+the renewal family of every level above `Ls` (`Y` nested from the levels up to `Ls`) passes the
+one-level check `hstep` at `1/μ` with a positive vector `v` and has a layout in a window of lengths
+(`hwin`); then the `n` digits from phase `h` make at least `C₀ μ^n v` distinct values of those
+levels, for every `n ≥ n₀`. -/
+theorem nest_growth (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCounts)
+    (hbase : ∀ h L1 L, K.base h L1 L ≤ (C.X h L1).card * (C.Z ((h + L1) % p.length) L).card)
+    (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.W h L1 g Lu).card)
+    (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card)
+    (Ls Mx Mu : ℕ) (T : ℕ → ℕ → ℕ → ℕ)
+    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n)
+    {M : ℕ} (hP : 0 < p.length) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ) (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
+    (hstep : ∀ h < p.length, ∀ e < p.length, v h e ≤
+      ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
+        ((renewK Ls K T).w h (i + 1) (SlotCert.subMod p.length e (Lu + Ly)) Lu : ℚ) *
+          ((renewK Ls K T).yc (SlotCert.subMod p.length e Ly) Ly : ℚ) /
+          μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % p.length) (SlotCert.subMod p.length e (Lu + Ly)))
+    (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + 3 * M → ∀ h < p.length,
+      C₀ * μ ^ n * v h ((h + n) % p.length) ≤ SlotCert.dpCount p.length M (renewK Ls K T) h n) :
+    ∀ n, n₀ ≤ n → ∀ h < p.length,
+      C₀ * μ ^ n * v h ((h + n) % p.length) ≤ (C.highVals Ls (n + 1) h n).card := by
+  intro n hn h hh
+  have h1 := SlotCert.dpCount_growth hP (renewK Ls K T) μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
+  have h2 := SlotCert.dpCount_le_slotCount M (renewK Ls K T) n h hh
+  have h3 := slotCount_renew_le p.length Ls K T
+    (fun ℓ h n => table_le_nestG p.length Mx Mu K T hloc n ℓ h) n h
+  have h4 := nestS_le_card hL D K hbase hw hy Ls (n + 1) h n
+  calc C₀ * μ ^ n * v h ((h + n) % p.length)
+      ≤ (SlotCert.dpCount p.length M (renewK Ls K T) h n : ℚ) := h1
+    _ ≤ ((C.highVals Ls (n + 1) h n).card : ℚ) := by exact_mod_cast h2.trans (h3.trans h4)
+
+end NestCert
+
 end PtpLean
