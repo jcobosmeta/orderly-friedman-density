@@ -18,3 +18,4 @@ formalization is unfinished. -/
 #print axioms PtpLean.count5_900
 #print axioms PtpLean.orderlyFriedman_infix
 #print axioms PtpLean.hasDensityOne_of_windows
+#print axioms PtpLean.base5_windows

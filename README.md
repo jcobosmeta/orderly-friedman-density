@@ -34,7 +34,7 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Infix.lean` | the infix: a window that makes a term whatever follows it; the value of a run of copies; constants from copies | done |
 | `Positions.lean` | many positions give density 1 (a count of digit strings, no probability) | done |
 | `Base5.lean` | the count for `234…`: 900 digits give more than `5^900` layouts | **checked by the kernel**; the certificate's sets are still to come |
-| `Main.lean` | the theorem, from the pieces | done, except the asymptotic step |
+| `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
 
 ## Two differences from the paper
 
