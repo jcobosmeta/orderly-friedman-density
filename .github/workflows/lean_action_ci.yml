@@ -1,21 +1,13 @@
 name: Lean Action CI
 
-# Checks every proof (a full build, kernel checks included; about 9 min on GitHub's machines).
-# Runs on pull requests and on pushes to main (merges), not on pushes to working branches:
-# work goes in branches, gets checked once in its PR, and is built locally along the way.
-# Changes to Markdown alone don't trigger it. "Run workflow" on the Actions tab starts it by hand.
+# Checks every proof (a full build, kernel checks included). Manual only, for now: start it with
+# "Run workflow" on the Actions tab (before publishing, or to show a clean build). Day to day the
+# full build runs locally. With the certificates of bases 6 and 7 a run takes an estimated two to
+# three hours on GitHub's machines.
 on:
-  pull_request:
-    paths-ignore:
-      - '**.md'
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '**.md'
   workflow_dispatch:
 
-# A newer push to the same PR (or to main) cancels the run it supersedes.
+# A newer run on the same branch cancels the run it supersedes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -26,7 +18,28 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
 
     steps:
       - uses: actions/checkout@v7
+      # Lean and the precompiled Mathlib only; the build comes next.
       - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      # Each certificate module needs up to 6.5 GB, and `lake build` would check several at once
+      # (the runner has about 7 GB): build them one at a time, dependencies first.
+      - name: Build the certificates one module at a time
+        run: |
+          set -e
+          for f in PtpLean/Cert5/*.lean PtpLean/Cert5.lean \
+                   PtpLean/Cert6/W*.lean PtpLean/Cert6/Lists.lean PtpLean/Cert6/Tables.lean \
+                   PtpLean/Cert6/P*.lean PtpLean/Cert6.lean \
+                   PtpLean/Cert7/W*.lean PtpLean/Cert7/Lists.lean PtpLean/Cert7/Tables.lean \
+                   PtpLean/Cert7/P*.lean PtpLean/Cert7.lean; do
+            m="${f%.lean}"; m="${m//\//.}"
+            echo "::group::$m"
+            lake build "$m"
+            echo "::endgroup::"
+          done
+      - name: Build everything else and print the axioms
+        run: lake build
