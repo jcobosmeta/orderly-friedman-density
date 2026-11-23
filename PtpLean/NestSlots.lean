@@ -782,6 +782,202 @@ theorem nestG_le_card (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCo
 
 end NestCert
 
+/-! ### The kernel's count with separate slot bounds -/
+
+namespace SlotCert
+
+/-- `Slots.slotTable` with separate bounds: the `x` piece of length `1..Mx`, the `u` slot at most
+`Mu`, the `y` slot at most `My` (a nested `y` is long, the pieces are short). -/
+def slotTable3 (P Mx Mu My : ℕ) (K : SlotCounts) : ℕ → List (List ℕ)
+  | 0 => [List.replicate P 0]
+  | n + 1 =>
+    let T := slotTable3 P Mx Mu My K n
+    ((List.range P).map fun h =>
+      ((List.range Mx).map fun i =>
+        if i + 1 ≤ n + 1 then K.base h (i + 1) (n + 1 - (i + 1)) else 0).sum +
+      ((List.range Mx).map fun i => ((List.range (Mu + 1)).map fun Lu =>
+        ((List.range (My + 1)).map fun Ly =>
+          if i + 1 + Lu + Ly < n + 1 then
+            K.w h (i + 1) ((h + (n + 1 - (Lu + Ly))) % P) Lu *
+              K.yc ((h + (n + 1 - Ly)) % P) Ly *
+              (T.getD (n - (n + 1 - (i + 1 + Lu + Ly))) []).getD ((h + (i + 1)) % P) 0
+          else 0).sum).sum).sum) :: T
+
+/-- The computable count of layouts of `n` digits from phase `h`. -/
+def dpCount3 (P Mx Mu My : ℕ) (K : SlotCounts) (h n : ℕ) : ℕ := ((slotTable3 P Mx Mu My K n).headD []).getD h 0
+
+theorem slotTable3_getD (P Mx Mu My : ℕ) (K : SlotCounts) :
+    ∀ n i, i ≤ n → (slotTable3 P Mx Mu My K n).getD i [] = (slotTable3 P Mx Mu My K (n - i)).headD []
+  | 0, 0, _ => by simp [slotTable3]
+  | n + 1, 0, _ => by simp [slotTable3]
+  | n + 1, i + 1, h => by
+    rw [Nat.add_sub_add_right, ← slotTable3_getD P Mx Mu My K n i (by omega), slotTable3.eq_2]
+    simp
+
+
+/-- The recursion behind `dpCount3`. -/
+theorem dpCount3_succ {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) {h : ℕ} (hh : h < P) (n : ℕ) :
+    dpCount3 P Mx Mu My K h (n + 1) =
+      (∑ i ∈ Finset.range Mx, if i + 1 ≤ n + 1 then K.base h (i + 1) (n + 1 - (i + 1)) else 0) +
+      ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
+        if i + 1 + Lu + Ly < n + 1 then
+          K.w h (i + 1) ((h + (n + 1 - (Lu + Ly))) % P) Lu *
+            K.yc ((h + (n + 1 - Ly)) % P) Ly *
+            dpCount3 P Mx Mu My K ((h + (i + 1)) % P) (n + 1 - (i + 1 + Lu + Ly))
+        else 0 := by
+  rw [dpCount3, slotTable3.eq_2]
+  simp only [List.headD_cons, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_range hh, Option.map_some, Option.getD_some]
+  rw [sum_range_list, sum_range_list]
+  congr 1
+  apply Finset.sum_congr rfl; intro i _
+  rw [sum_range_list]
+  apply Finset.sum_congr rfl; intro Lu _
+  rw [sum_range_list]
+  apply Finset.sum_congr rfl; intro Ly _
+  split_ifs with hlt
+  · rw [dpCount3, ← List.getD_eq_getElem?_getD (l := slotTable3 P Mx Mu My K n),
+      slotTable3_getD P Mx Mu My K n _ (by omega),
+      show n - (n - (n + 1 - (i + 1 + Lu + Ly))) = n + 1 - (i + 1 + Lu + Ly) by omega]
+    simp only [List.getD_eq_getElem?_getD]
+  · rfl
+
+theorem dpCount3_zero (P Mx Mu My : ℕ) (K : SlotCounts) (h : ℕ) : dpCount3 P Mx Mu My K h 0 = 0 := by
+  simp [dpCount3, slotTable3, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+  split_ifs <;> rfl
+
+
+/-- The computable count is at most the full count (it uses only some of the slots). -/
+theorem dpCount3_le_slotCount {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) (n : ℕ) :
+    ∀ h, h < P → dpCount3 P Mx Mu My K h n ≤ slotCount P K h n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro h hh
+  rcases n with _ | n
+  · rw [dpCount3_zero]; exact Nat.zero_le _
+  rw [dpCount3_succ Mx Mu My K hh, slotCount]
+  apply add_le_add
+  · -- the level-1 part: a sub-sum
+    rw [← Finset.sum_filter]
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro i hi
+      simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢
+      omega
+    · intros; exact Nat.zero_le _
+  · -- the steps: a sub-sum of the full one, term by term smaller
+    have hP : 0 < P := by omega
+    simp only [dite_eq_ite, Finset.sum_product]
+    apply sum_range_le_sum_range
+    · intro i hiM hin
+      apply sum_range_le_sum_range
+      · intro Lu hLuM hLun
+        apply sum_range_le_sum_range
+        · intro Ly hLyM hLyn
+          split_ifs with hlt
+          · exact Nat.mul_le_mul_left _ (ih _ (by omega) _ (Nat.mod_lt _ hP))
+          · exact le_rfl
+        · intro Ly _ hLyn
+          exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
+      · intro Lu _ hLun
+        apply Finset.sum_eq_zero
+        intro Ly _
+        exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
+    · intro i _ hin
+      apply Finset.sum_eq_zero; intro Lu _
+      apply Finset.sum_eq_zero; intro Ly _
+      exact ite_eq_right_iff.mpr fun hc => absurd hc (by omega)
+
+/-! ### Growth at every length -/
+
+
+
+/-- **Growth at every length.** If a positive vector `v` (indexed by start and end phase) passes
+the one-level check at `1/μ` (`hstep`: the paper's operator, applied to `v`, is at least `v`),
+and the count is at least `C₀ μ^n v` on a window of `3M + 1` lengths, then it is at least
+`C₀ μ^n v` at every length from the window on. -/
+theorem dpCount3_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ)
+    (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
+    (hstep : ∀ h < P, ∀ e < P, v h e ≤
+      ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
+        (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
+          μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)))
+    (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + (Mx + Mu + My) → ∀ h < P,
+      C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount3 P Mx Mu My K h n) :
+    ∀ n, n₀ ≤ n → ∀ h < P, C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount3 P Mx Mu My K h n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro hn h hh
+  by_cases hsmall : n ≤ n₀ + (Mx + Mu + My)
+  · exact hwin n hn hsmall h hh
+  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+  set e := (h + (n' + 1)) % P with he
+  have heP : e < P := Nat.mod_lt _ hP
+  rw [dpCount3_succ Mx Mu My K hh]
+  push_cast
+  -- each step term is at least C₀ μ^n (its share of the check)
+  have hterm : ∀ i ∈ Finset.range Mx, ∀ Lu ∈ Finset.range (Mu + 1), ∀ Ly ∈ Finset.range (My + 1),
+      C₀ * μ ^ (n' + 1) * ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) *
+        (K.yc (subMod P e Ly) Ly : ℚ) / μ ^ (i + 1 + Lu + Ly) *
+          v ((h + (i + 1)) % P) (subMod P e (Lu + Ly))) ≤
+      (if i + 1 + Lu + Ly < n' + 1 then
+        (K.w h (i + 1) ((h + (n' + 1 - (Lu + Ly))) % P) Lu : ℚ) *
+          (K.yc ((h + (n' + 1 - Ly)) % P) Ly : ℚ) *
+          (dpCount3 P Mx Mu My K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
+      else 0) := by
+    intro i hi Lu hLu Ly hLy
+    simp only [Finset.mem_range] at hi hLu hLy
+    have hc : i + 1 + Lu + Ly < n' + 1 := by omega
+    simp only [hc, ↓reduceIte]
+    set m := n' + 1 - (i + 1 + Lu + Ly) with hm
+    have hg : (h + (n' + 1 - (Lu + Ly))) % P = subMod P e (Lu + Ly) := by
+      rw [show h + (n' + 1 - (Lu + Ly)) = h + (n' + 1) - (Lu + Ly) by omega, he]
+      exact subMod_eq hP (by omega)
+    have hg' : (h + (n' + 1 - Ly)) % P = subMod P e Ly := by
+      rw [show h + (n' + 1 - Ly) = h + (n' + 1) - Ly by omega, he]
+      exact subMod_eq hP (by omega)
+    rw [hg, hg']
+    have hih := ih m (by omega) (by omega) ((h + (i + 1)) % P) (Nat.mod_lt _ hP)
+    have hphase : ((h + (i + 1)) % P + m) % P = subMod P e (Lu + Ly) := by
+      rw [Nat.mod_add_mod, ← hg]
+      congr 1
+      omega
+    rw [hphase] at hih
+    have hw0 : (0 : ℚ) ≤ (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) *
+        (K.yc (subMod P e Ly) Ly : ℚ) := by positivity
+    have hnk : n' + 1 = m + (i + 1 + Lu + Ly) := by omega
+    have hμk : (0 : ℚ) < μ ^ (i + 1 + Lu + Ly) := pow_pos hμ _
+    calc C₀ * μ ^ (n' + 1) * ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) *
+          (K.yc (subMod P e Ly) Ly : ℚ) / μ ^ (i + 1 + Lu + Ly) *
+            v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)))
+        = ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ)) *
+            (C₀ * μ ^ m * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly))) := by
+          rw [hnk, pow_add]
+          field_simp
+      _ ≤ ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ)) *
+            (dpCount3 P Mx Mu My K ((h + (i + 1)) % P) m : ℚ) :=
+          mul_le_mul_of_nonneg_left hih hw0
+
+  have hpos : (0 : ℚ) ≤ C₀ * μ ^ (n' + 1) := by positivity
+  calc C₀ * μ ^ (n' + 1) * v h e
+      ≤ C₀ * μ ^ (n' + 1) * ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1),
+          ∑ Ly ∈ Finset.range (My + 1),
+          (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
+            μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) :=
+        mul_le_mul_of_nonneg_left (hstep h hh e heP) hpos
+    _ ≤ ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
+          (if i + 1 + Lu + Ly < n' + 1 then
+            (K.w h (i + 1) ((h + (n' + 1 - (Lu + Ly))) % P) Lu : ℚ) *
+              (K.yc ((h + (n' + 1 - Ly)) % P) Ly : ℚ) *
+              (dpCount3 P Mx Mu My K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
+          else 0) := by
+        simp only [Finset.mul_sum]
+        exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun Lu hLu =>
+          Finset.sum_le_sum fun Ly hLy => hterm i hi Lu hLu Ly hLy
+    _ ≤ _ := le_add_of_nonneg_left (Finset.sum_nonneg fun i _ => by split_ifs <;> positivity)
+
+end SlotCert
+
 /-! ### Every level above `Ls` at once: a renewal count -/
 
 /-- The counts of a renewal family: values of every level above `Ls`, built on level `Ls + 1`,
@@ -1013,24 +1209,25 @@ theorem nest_growth (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCoun
     (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card)
     (Ls Mx Mu : ℕ) (T : ℕ → ℕ → ℕ → ℕ)
     (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n)
-    {M : ℕ} (hP : 0 < p.length) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ) (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
+    {Mx' Mu' My : ℕ} (hP : 0 < p.length) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ) (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
     (hstep : ∀ h < p.length, ∀ e < p.length, v h e ≤
-      ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
+      ∑ i ∈ Finset.range Mx', ∑ Lu ∈ Finset.range (Mu' + 1), ∑ Ly ∈ Finset.range (My + 1),
         ((renewK Ls K T).w h (i + 1) (SlotCert.subMod p.length e (Lu + Ly)) Lu : ℚ) *
           ((renewK Ls K T).yc (SlotCert.subMod p.length e Ly) Ly : ℚ) /
           μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % p.length) (SlotCert.subMod p.length e (Lu + Ly)))
-    (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + 3 * M → ∀ h < p.length,
-      C₀ * μ ^ n * v h ((h + n) % p.length) ≤ SlotCert.dpCount p.length M (renewK Ls K T) h n) :
+    (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + (Mx' + Mu' + My) → ∀ h < p.length,
+      C₀ * μ ^ n * v h ((h + n) % p.length) ≤
+        SlotCert.dpCount3 p.length Mx' Mu' My (renewK Ls K T) h n) :
     ∀ n, n₀ ≤ n → ∀ h < p.length,
       C₀ * μ ^ n * v h ((h + n) % p.length) ≤ (C.highVals Ls (n + 1) h n).card := by
   intro n hn h hh
-  have h1 := SlotCert.dpCount_growth hP (renewK Ls K T) μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
-  have h2 := SlotCert.dpCount_le_slotCount M (renewK Ls K T) n h hh
+  have h1 := SlotCert.dpCount3_growth hP (renewK Ls K T) μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
+  have h2 := SlotCert.dpCount3_le_slotCount Mx' Mu' My (renewK Ls K T) n h hh
   have h3 := slotCount_renew_le p.length Ls K T
     (fun ℓ h n => table_le_nestG p.length Mx Mu K T hloc n ℓ h) n h
   have h4 := nestS_le_card hL D K hbase hw hy Ls (n + 1) h n
   calc C₀ * μ ^ n * v h ((h + n) % p.length)
-      ≤ (SlotCert.dpCount p.length M (renewK Ls K T) h n : ℚ) := h1
+      ≤ (SlotCert.dpCount3 p.length Mx' Mu' My (renewK Ls K T) h n : ℚ) := h1
     _ ≤ ((C.highVals Ls (n + 1) h n).card : ℚ) := by exact_mod_cast h2.trans (h3.trans h4)
 
 end NestCert
