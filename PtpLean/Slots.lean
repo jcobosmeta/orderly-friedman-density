@@ -402,6 +402,155 @@ theorem vals_unique (D : SlotDecoder C.B C.zmin) (n : ℕ) :
       exact C.yOpts_inj hY hY'
     omega
 
+/-! ### Counting layouts -/
+
+/-- The pairs `(x, U)` of an `x` piece of phase `h` and length `L1` and a `u` slot of length `Lu`
+at phase `g` (`Lu = 0`: no `u`, `U = 1`), with `U < x`. -/
+def pairs (h L1 g Lu : ℕ) : Finset (ℕ × ℕ) :=
+  (C.X h L1 ×ˢ C.uOpts g Lu).filter fun q => q.2 < q.1
+
+/-- The slot lengths `(i, Lu, Ly)` (the `x` piece has length `i + 1`) that leave room for `E`. -/
+def triples (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
+  (Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n)).filter
+    fun t => t.1 + 1 + t.2.1 + t.2.2 < n
+
+end SlotCert
+
+/-- Plain numbers behind the count of layouts: `base h L1 L` for the level-1 pairs `(x, z)`,
+`w h L1 g Lu` for the pairs `(x, U)`, `yc g Ly` for the `y` slot. -/
+structure SlotCounts where
+  base : ℕ → ℕ → ℕ → ℕ
+  w : ℕ → ℕ → ℕ → ℕ → ℕ
+  yc : ℕ → ℕ → ℕ
+
+/-- The number of layouts of `n` digits from phase `h`, of every level, counted from `K`. -/
+def slotCount (P : ℕ) (K : SlotCounts) (h n : ℕ) : ℕ :=
+  (∑ i ∈ Finset.range n, K.base h (i + 1) (n - (i + 1))) +
+  ∑ t ∈ Finset.range n ×ˢ (Finset.range n ×ˢ Finset.range n),
+    if _hlt : t.1 + 1 + t.2.1 + t.2.2 < n then
+      K.w h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % P) t.2.1 *
+        K.yc ((h + (n - t.2.2)) % P) t.2.2 *
+        slotCount P K ((h + (t.1 + 1)) % P) (n - (t.1 + 1 + t.2.1 + t.2.2))
+    else 0
+termination_by n
+decreasing_by omega
+
+namespace SlotCert
+
+variable {b : ℕ} {p : List ℕ} {C : SlotCert b p}
+
+/-- **The count is a lower bound for the number of distinct values**: different layouts have
+different values. -/
+theorem count_le_card (D : SlotDecoder C.B C.zmin) (K : SlotCounts)
+    (hbase : ∀ h L1 L, K.base h L1 L ≤ (C.X h L1).card * (C.Z ((h + L1) % p.length) L).card)
+    (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.pairs h L1 g Lu).card)
+    (hy : ∀ g Ly, K.yc g Ly ≤ (C.yOpts g Ly).card) (n : ℕ) :
+    ∀ h, slotCount p.length K h n ≤ (C.vals h n).card := by
+  have hT : C.B + 1 ≤ 2 ^ C.zmin := by have := D.hsep; nlinarith [Nat.one_le_two_pow (n := C.B)]
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro h
+  -- the level-1 layouts (i, x, z) and the steps ((i, Lu, Ly), (x, U), (E, Y))
+  set Sb := (Finset.range n).sigma fun i =>
+    C.X h (i + 1) ×ˢ C.Z ((h + (i + 1)) % p.length) (n - (i + 1)) with hSbdef
+  set S := (triples n).sigma fun t =>
+    C.pairs h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % p.length) t.2.1 ×ˢ
+      (C.vals ((h + (t.1 + 1)) % p.length) (n - (t.1 + 1 + t.2.1 + t.2.2)) ×ˢ
+        C.yOpts ((h + (n - t.2.2)) % p.length) t.2.2) with hSdef
+  have hSb : Sb.card = ∑ i ∈ Finset.range n,
+      (C.X h (i + 1)).card * (C.Z ((h + (i + 1)) % p.length) (n - (i + 1))).card := by
+    simp [hSbdef, Finset.card_sigma, Finset.card_product]
+  have hS : S.card = ∑ t ∈ triples n,
+      (C.pairs h (t.1 + 1) ((h + (n - (t.2.1 + t.2.2))) % p.length) t.2.1).card *
+      ((C.vals ((h + (t.1 + 1)) % p.length) (n - (t.1 + 1 + t.2.1 + t.2.2))).card *
+        (C.yOpts ((h + (n - t.2.2)) % p.length) t.2.2).card) := by
+    simp [hSdef, Finset.card_sigma, Finset.card_product]
+  -- the value map is one-to-one on all of them
+  have hinj : (Sb.disjSum S).card ≤ (C.vals h n).card := by
+    apply Finset.card_le_card_of_injOn
+      (Sum.elim (fun q => q.2.1 ^ q.2.2) (fun q => stepVal q.2.1.1 q.2.2.1 q.2.1.2 q.2.2.2))
+    · rintro (⟨i, x, z⟩ | ⟨⟨i, Lu, Ly⟩, ⟨x, U⟩, E, Y⟩) hq
+      · simp only [Finset.mem_coe, Finset.inl_mem_disjSum,
+                    hSbdef, Finset.mem_sigma, Finset.mem_range, Finset.mem_product] at hq
+        simp only [Sum.elim_inl, Finset.mem_coe]
+        exact C.mem_vals.mpr (Or.inl (C.mem_baseVals.mpr ⟨i, hq.1, x, hq.2.1, z, hq.2.2, rfl⟩))
+      · simp only [Finset.mem_coe, Finset.inr_mem_disjSum,
+                    hSdef, Finset.mem_sigma, triples, Finset.mem_filter, Finset.mem_product,
+          Finset.mem_range, pairs] at hq
+        simp only [Sum.elim_inr, Finset.mem_coe]
+        obtain ⟨⟨-, hlt⟩, ⟨⟨hx, hU⟩, hUx⟩, hE, hY⟩ := hq
+        exact C.mem_vals.mpr (Or.inr ⟨i, Lu, Ly, hlt, x, hx, E, hE, U, hU, hUx, Y, hY, rfl⟩)
+    · rintro (⟨i, x, z⟩ | ⟨⟨i, Lu, Ly⟩, ⟨x, U⟩, E, Y⟩) hq
+        (⟨i', x', z'⟩ | ⟨⟨i', Lu', Ly'⟩, ⟨x', U'⟩, E', Y'⟩) hq' heq
+      · -- two level-1 layouts
+        simp only [Finset.mem_coe, Finset.inl_mem_disjSum,
+                    hSbdef, Finset.mem_sigma, Finset.mem_range, Finset.mem_product] at hq hq'
+        simp only [Sum.elim_inl] at heq
+        have hz1 : 1 ≤ z := le_trans (C.one_le_zmin D hq.2.1) (C.z_ge _ _ z hq.2.2)
+        have hz1' : 1 ≤ z' := le_trans (C.one_le_zmin D hq'.2.1) (C.z_ge _ _ z' hq'.2.2)
+        obtain ⟨rfl, rfl⟩ := pow_inj_of_not_pow (C.x_notpow _ _ x hq.2.1)
+          (C.x_notpow _ _ x' hq'.2.1) hz1 hz1' heq
+        have hii : i + 1 = i' + 1 := C.x_disj h _ _ x hq.2.1 hq'.2.1
+        obtain rfl : i = i' := by omega
+        rfl
+      · -- a level-1 layout and a step: the level cut
+        exfalso
+        simp only [Finset.mem_coe, Finset.inl_mem_disjSum, Finset.inr_mem_disjSum,
+          hSbdef, hSdef, Finset.mem_sigma, Finset.mem_range,
+          Finset.mem_product, triples, Finset.mem_filter, pairs] at hq hq'
+        simp only [Sum.elim_inl, Sum.elim_inr] at heq
+        have hlt := C.baseVals_lt (C.mem_baseVals.mpr ⟨i, hq.1, x, hq.2.1, z, hq.2.2, rfl⟩)
+        have hge := C.le_stepVal D hq'.2.1.1.1 ((C.vals_spec hT _ _ E' hq'.2.2.1).2)
+          hq'.2.1.1.2 hq'.2.2.2
+        omega
+      · exfalso
+        simp only [Finset.mem_coe, Finset.inl_mem_disjSum, Finset.inr_mem_disjSum,
+          hSbdef, hSdef, Finset.mem_sigma, Finset.mem_range,
+          Finset.mem_product, triples, Finset.mem_filter, pairs] at hq hq'
+        simp only [Sum.elim_inl, Sum.elim_inr] at heq
+        have hlt := C.baseVals_lt (C.mem_baseVals.mpr ⟨i', hq'.1, x', hq'.2.1, z', hq'.2.2, rfl⟩)
+        have hge := C.le_stepVal D hq.2.1.1.1 ((C.vals_spec hT _ _ E hq.2.2.1).2)
+          hq.2.1.1.2 hq.2.2.2
+        omega
+      · -- two steps: read back x, E, U, Y, then the lengths
+        simp only [Finset.mem_coe, Finset.inr_mem_disjSum,
+                    hSdef, Finset.mem_sigma, triples, Finset.mem_filter, Finset.mem_product,
+          Finset.mem_range, pairs] at hq hq'
+        simp only [Sum.elim_inr] at heq
+        obtain ⟨⟨-, hlt⟩, ⟨⟨hx, hU⟩, hUx⟩, hE, hY⟩ := hq
+        obtain ⟨⟨-, hlt'⟩, ⟨⟨hx', hU'⟩, hUx'⟩, hE', hY'⟩ := hq'
+        obtain ⟨rfl, rfl, rfl, rfl⟩ := C.step_inj D hx hx' ((C.vals_spec hT _ _ E hE).2)
+          ((C.vals_spec hT _ _ E' hE').2) hU hUx hU' hUx' hY hY' heq
+        have hii : i + 1 = i' + 1 := C.x_disj h _ _ x hx hx'
+        obtain rfl : i = i' := by omega
+        have hm := C.vals_unique D _ _ _ E hE hE'
+        have hLu : Lu = Lu' := by
+          rw [show (h + (n - (Lu + Ly))) % p.length = (h + (n - (Lu' + Ly'))) % p.length by
+            congr 1; omega] at hU
+          exact C.uOpts_inj hU hU'
+        subst hLu
+        have hLy : Ly = Ly' := by omega
+        subst hLy
+        rfl
+  -- the count is at most |Sb| + |S|
+  have hcount : slotCount p.length K h n ≤ Sb.card + S.card := by
+    rw [slotCount]
+    apply add_le_add
+    · rw [hSb]
+      exact Finset.sum_le_sum fun i _ => hbase _ _ _
+    · rw [hS, triples, Finset.sum_filter]
+      apply Finset.sum_le_sum
+      intro t _
+      simp only [dite_eq_ite]
+      split_ifs with hlt
+      · rw [mul_assoc]
+        apply Nat.mul_le_mul (hw _ _ _ _)
+        rw [mul_comm (K.yc _ _)]
+        exact Nat.mul_le_mul (ih _ (by omega) _) (hy _ _)
+      · exact le_rfl
+  rw [Finset.card_disjSum] at hinj
+  exact hcount.trans hinj
+
 end SlotCert
 
 end PtpLean
