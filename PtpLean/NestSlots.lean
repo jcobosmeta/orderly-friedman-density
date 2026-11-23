@@ -154,11 +154,12 @@ def hi : ℕ → ℕ
   | ℓ + 2 => 2 ^ (C.B * hi (ℓ + 1) + C.B + 2)
 
 /-- What the level bounds need of the certificate: `B ≥ 1`, level 1 well inside its range
-(`B 2^Bz ≤ 2^zmin / 2`), and `2^zmin ≥ 2B + 8`. -/
+(`B 2^Bz ≤ 2^zmin / 2`), `2^zmin ≥ 2B + 8`, and `B ≤ zmin` (piece values below every level). -/
 structure LevelsOk : Prop where
   hB : 1 ≤ C.B
   h1 : C.B * 2 ^ C.Bz ≤ 2 ^ C.zmin / 2
   hz : 2 * C.B + 8 ≤ 2 ^ C.zmin
+  hBz : C.B ≤ C.zmin
 
 /-- `B 2^(a/2) + B + 2 ≤ 2^(a-1) / 2` once `a ≥ 2B + 8`. -/
 theorem big_of_large {B a : ℕ} (ha : 2 * B + 8 ≤ a) :
@@ -339,6 +340,239 @@ theorem lv_spec (hL : C.LevelsOk) (n : ℕ) :
     · have : ((stepV q.2 q.1 E Y : ℕ) : ℤ) ≤ ((C.hi (k + 2) : ℕ) : ℤ) := by
         rw [hval]; simp only [NestCert.hi]; push_cast; exact hvhi
       exact_mod_cast this
+
+/-! ### Reading a value back -/
+
+/-- What decoding by levels needs: a lower bound `f` for linear forms in logarithms of values
+below `2^B`, and a threshold `Eth ≤ 2^zmin` from which it beats a `y` up to half the exponent
+(`matveev_threshold_half` gives one from Matveev's theorem). -/
+structure NestDecoder (B zmin : ℕ) where
+  f : ℕ → ℝ
+  hf : LinFormBound B f
+  hfa : Antitone f
+  Eth : ℕ
+  hthr : ∀ T E, 2 * T ≤ E + 2 → Eth ≤ E → (2 : ℝ) ^ (T + 2) / 2 ^ E < f (B * (E + 1) + 1)
+  hz : Eth ≤ 2 ^ zmin
+  hzB : B ^ 2 ≤ 2 ^ zmin
+
+theorem lo_le_succ (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : C.lo ℓ ≤ C.lo (ℓ + 1) := by
+  obtain ⟨k, rfl⟩ : ∃ k, ℓ = k + 1 := ⟨ℓ - 1, by omega⟩
+  have : C.lo (k + 2) = 2 ^ (C.lo (k + 1) - 1) := by simp [lo]
+  rw [this]
+  have := Nat.lt_two_pow_self (n := C.lo (k + 1) - 1)
+  omega
+
+theorem lo_mono : ∀ k j, 1 ≤ j → j ≤ k → C.lo j ≤ C.lo k
+  | 0, j, h1, h2 => absurd h1 (by omega)
+  | k + 1, j, h1, h2 => by
+    rcases Nat.eq_or_lt_of_le h2 with rfl | hlt
+    · exact le_rfl
+    · exact le_trans (lo_mono k j h1 (by omega)) (C.lo_le_succ k (by omega))
+
+theorem hi_lt_lo_succ (hL : C.LevelsOk) (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : C.hi ℓ < C.lo (ℓ + 1) := by
+  obtain ⟨k, rfl⟩ : ∃ k, ℓ = k + 1 := ⟨ℓ - 1, by omega⟩
+  obtain ⟨-, ha, hsep⟩ := C.levels_ok hL (k + 1) (by omega)
+  have : C.lo (k + 2) = 2 ^ (C.lo (k + 1) - 1) := by simp [lo]
+  rw [this]
+  exact lt_of_le_of_lt hsep (Nat.pow_lt_pow_right (by norm_num) (by omega))
+
+/-- A value lies in one level's range only. -/
+theorem level_eq (hL : C.LevelsOk) {ℓ ℓ' v : ℕ} (h1 : 1 ≤ ℓ) (h1' : 1 ≤ ℓ')
+    (hv : C.lo ℓ ≤ v ∧ v ≤ C.hi ℓ) (hv' : C.lo ℓ' ≤ v ∧ v ≤ C.hi ℓ') : ℓ = ℓ' := by
+  by_contra hne
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
+  · have := C.hi_lt_lo_succ hL ℓ h1
+    have := C.lo_mono ℓ' (ℓ + 1) (by omega) hlt
+    omega
+  · have := C.hi_lt_lo_succ hL ℓ' h1'
+    have := C.lo_mono ℓ (ℓ' + 1) (by omega) hlt
+    omega
+
+/-- The `Y` options, sorted: absent, a piece value, or `±` a value of a level `1 ≤ j ≤ k + 1`
+(at least `2^zmin`, at most `hi (k + 1)`). -/
+theorem yN_cases (hL : C.LevelsOk) {k g Ly : ℕ} {Y : ℤ} (hY : Y ∈ C.yN (k + 1) g Ly) :
+    (Ly = 0 ∧ Y = 0) ∨ (Ly ≠ 0 ∧ Y ∈ C.Y g Ly ∧ |Y| < 2 ^ C.B) ∨
+      (Ly ≠ 0 ∧ ∃ j, 1 ≤ j ∧ j ≤ k + 1 ∧ ∃ w ∈ C.lv j g Ly, (Y = w ∨ Y = -(w : ℤ)) ∧
+        2 ^ C.zmin ≤ w ∧ w ≤ C.hi (k + 1)) := by
+  rcases C.mem_yN.mp hY with h | ⟨h0, hp | ⟨j, hj, w, hw, hYw⟩⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl ⟨h0, hp, C.y_lt _ _ Y hp⟩)
+  · obtain ⟨hj1, -, hwlo, hwhi⟩ := C.lv_spec hL Ly j g w hw
+    refine Or.inr (Or.inr ⟨h0, j, hj1, hj, w, hw, hYw, ?_, ?_⟩)
+    · exact le_trans (by simpa [lo] using C.lo_mono j 1 le_rfl hj1) hwlo
+    · exact le_trans hwhi (C.hi_mono hL (k + 1) j hj1 hj)
+
+theorem abs_le_of_mem_yN (hL : C.LevelsOk) {k g Ly : ℕ} {Y : ℤ} (hY : Y ∈ C.yN (k + 1) g Ly) :
+    |Y| ≤ C.hi (k + 1) := by
+  have hBhi : 2 ^ C.B ≤ C.hi (k + 1) := by
+    have h1 : C.hi 1 ≤ C.hi (k + 1) := C.hi_mono hL (k + 1) 1 le_rfl (by omega)
+    have h2 : 2 ^ C.B ≤ C.hi 1 := by
+      simp only [NestCert.hi]
+      apply Nat.pow_le_pow_right (by norm_num)
+      exact Nat.le_mul_of_pos_right _ (Nat.two_pow_pos _)
+    omega
+  rcases C.yN_cases hL hY with ⟨-, rfl⟩ | ⟨-, -, hlt⟩ | ⟨-, j, -, -, w, -, hYw, -, hwhi⟩
+  · simp
+  · have : (2 : ℤ) ^ C.B ≤ (C.hi (k + 1) : ℤ) := by exact_mod_cast hBhi
+    linarith
+  · rcases hYw with rfl | rfl
+    · rw [abs_of_nonneg (by positivity)]; exact_mod_cast hwhi
+    · rw [abs_neg, abs_of_nonneg (by positivity)]; exact_mod_cast hwhi
+
+theorem u_bounds (hL : C.LevelsOk) {h L1 g Lu : ℕ} {q : ℕ × ℕ} (hq : q ∈ C.W h L1 g Lu) :
+    1 ≤ q.2 ∧ q.2 < 2 ^ C.B := by
+  rcases C.one_le_of_mem_u (C.w_u _ _ _ _ q hq) with h1 | h1
+  · exact h1
+  · rw [h1]; exact ⟨le_rfl, Nat.one_lt_two_pow (by have := hL.hB; omega)⟩
+
+/-- The value of a level-`(k+2)` layout, in `ℤ`. -/
+theorem stepV_val (hL : C.LevelsOk) {k h i g Lu g' m g'' Ly : ℕ} {q : ℕ × ℕ} {E : ℕ} {Y : ℤ}
+    (hq : q ∈ C.W h (i + 1) g Lu) (hE : E ∈ C.lv (k + 1) g' m)
+    (hY : Y ∈ C.yN (k + 1) g'' Ly) :
+    ((stepV q.2 q.1 E Y : ℕ) : ℤ) = ((q.2 * q.1 ^ E : ℕ) : ℤ) + Y := by
+  have hB := hL.hB
+  obtain ⟨-, -, hElo, hEhi⟩ := C.lv_spec hL m (k + 1) g' E hE
+  have hx := C.w_x _ _ _ _ q hq
+  have hU := C.u_bounds hL hq
+  obtain ⟨hz, ha, hsep⟩ := C.levels_ok hL (k + 1) (by omega)
+  have hsep' : C.hi (k + 1) < 2 ^ (C.lo (k + 1) - 1) :=
+    lt_of_le_of_lt hsep (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  obtain ⟨hvlo, -⟩ := level_step hB (le_trans Nat.one_le_two_pow hz) hElo hEhi hU.1 hU.2
+    (C.x_two _ _ _ hx) (C.x_lt _ _ _ hx) (C.abs_le_of_mem_yN hL hY) hsep'
+  unfold stepV
+  apply Int.toNat_of_nonneg
+  have : (0 : ℤ) ≤ 2 ^ (C.lo (k + 1) - 1) := by positivity
+  linarith
+
+/-- **Decoding one level** (the paper's Theorem A.3 at one level): two level-`(k+2)` layouts with
+equal values have the same pair, the same `E` and the same `Y`. -/
+theorem step_decode (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin)
+    {k h i i' g g' Lu Lu' ge ge' m m' gy gy' Ly Ly' : ℕ} {q q' : ℕ × ℕ} {E E' : ℕ} {Y Y' : ℤ}
+    (hq : q ∈ C.W h (i + 1) g Lu) (hq' : q' ∈ C.W h (i' + 1) g' Lu')
+    (hE : E ∈ C.lv (k + 1) ge m) (hE' : E' ∈ C.lv (k + 1) ge' m')
+    (hY : Y ∈ C.yN (k + 1) gy Ly) (hY' : Y' ∈ C.yN (k + 1) gy' Ly')
+    (heq : stepV q.2 q.1 E Y = stepV q'.2 q'.1 E' Y') :
+    q = q' ∧ E = E' ∧ Y = Y' := by
+  have hv := C.stepV_val hL hq hE hY
+  have hv' := C.stepV_val hL hq' hE' hY'
+  obtain ⟨-, -, hElo, -⟩ := C.lv_spec hL m (k + 1) ge E hE
+  obtain ⟨-, -, hElo', -⟩ := C.lv_spec hL m' (k + 1) ge' E' hE'
+  obtain ⟨hz, ha, hsep⟩ := C.levels_ok hL (k + 1) (by omega)
+  set lo1 := C.lo (k + 1) with hlo1
+  have hx := C.w_x _ _ _ _ q hq
+  have hx' := C.w_x _ _ _ _ q' hq'
+  have hU := C.u_bounds hL hq
+  have hU' := C.u_bounds hL hq'
+  -- |Y|, |Y'| < 2^T with T = lo / 2 + 1
+  have hYT : ∀ {Z : ℤ}, |Z| ≤ C.hi (k + 1) → |Z| < 2 ^ (lo1 / 2 + 1) := by
+    intro Z hZ
+    have : (C.hi (k + 1) : ℤ) ≤ 2 ^ (lo1 / 2) := by exact_mod_cast hsep
+    have : (2 : ℤ) ^ (lo1 / 2) < 2 ^ (lo1 / 2 + 1) := pow_lt_pow_right₀ (by norm_num) (by omega)
+    linarith
+  have hprod : q.1 ^ E * q.2 = q'.1 ^ E' * q'.2 := by
+    refine decode_sums_T (B := C.B) (T := lo1 / 2 + 1) D.hf D.hfa (E₀ := lo1) (by omega)
+      (fun E hE => D.hthr _ E (by omega) (le_trans (le_trans D.hz hz) hE))
+      (C.x_two _ _ _ hx) (C.x_two _ _ _ hx') (C.x_lt _ _ _ hx) (C.x_lt _ _ _ hx')
+      hU.1 hU'.1 hU.2 hU'.2 (hYT (C.abs_le_of_mem_yN hL hY)) (hYT (C.abs_le_of_mem_yN hL hY'))
+      hElo hElo' ?_
+    rw [mul_comm (q.1 ^ E), mul_comm (q'.1 ^ E'), ← hv, ← hv', heq]
+  have hB2 : C.B ^ 2 ≤ lo1 := le_trans D.hzB hz
+  obtain ⟨h1, h2, h3⟩ := decode_products (C.x_two _ _ _ hx) (C.x_two _ _ _ hx')
+    (C.x_lt _ _ _ hx) (C.x_lt _ _ _ hx') (C.x_notpow _ _ _ hx) (C.x_notpow _ _ _ hx')
+    hU.1 hU'.1 hU.2 hU'.2 (C.w_ndvd _ _ _ _ q hq) (C.w_ndvd _ _ _ _ q' hq')
+    (le_trans hB2 hElo) (le_trans hB2 hElo') hprod
+  have hqq : q = q' := Prod.ext h1 h3
+  subst hqq; subst h2
+  refine ⟨rfl, rfl, ?_⟩
+  have : ((stepV q.2 q.1 E Y : ℕ) : ℤ) = ((stepV q.2 q.1 E Y' : ℕ) : ℤ) := by rw [heq]
+  rw [hv, hv'] at this
+  linarith
+
+/-- The `u` slot's length is read back from its value. -/
+theorem lu_eq {g Lu Lu' U : ℕ} (h1 : U ∈ (if Lu = 0 then ({1} : Finset ℕ) else C.U g Lu))
+    (h2 : U ∈ (if Lu' = 0 then ({1} : Finset ℕ) else C.U g Lu')) : Lu = Lu' := by
+  split_ifs at h1 h2 with ha hb hb
+  · omega
+  · simp at h1; have := C.u_two g Lu' U h2; omega
+  · simp at h2; have := C.u_two g Lu U h1; omega
+  · exact C.u_disj g Lu Lu' U h1 h2
+
+/-- The `Y` slot's length is read back from its value, given that nested values of these lengths
+are read back. -/
+theorem ly_eq (hL : C.LevelsOk) {k g Ly Ly' : ℕ} {Y : ℤ} (h1 : Y ∈ C.yN (k + 1) g Ly)
+    (h2 : Y ∈ C.yN (k + 1) g Ly')
+    (hu : ∀ j j' w, w ∈ C.lv j g Ly → w ∈ C.lv j' g Ly' → Ly = Ly') : Ly = Ly' := by
+  have hBz : (2 : ℤ) ^ C.B ≤ 2 ^ C.zmin := pow_le_pow_right₀ (by norm_num) hL.hBz
+  rcases C.yN_cases hL h1 with ⟨ha, rfl⟩ | ⟨ha, hpa, hlta⟩ | ⟨ha, j, -, -, w, hw, hYw, hwz, -⟩ <;>
+  rcases C.yN_cases hL h2 with ⟨hb, hY0⟩ | ⟨hb, hpb, hltb⟩ | ⟨hb, j', -, -, w', hw', hYw', hwz', -⟩
+  · omega
+  · exact absurd rfl (C.y_ne g Ly' 0 hpb)
+  · have : (0 : ℤ) < w' := by have : (1 : ℕ) ≤ w' := le_trans Nat.one_le_two_pow hwz'; omega
+    rcases hYw' with h | h <;> omega
+  · exact absurd hY0 (C.y_ne g Ly Y hpa)
+  · exact C.y_disj g Ly Ly' Y hpa hpb
+  · have hw'z : ((2 ^ C.zmin : ℕ) : ℤ) ≤ (w' : ℤ) := by exact_mod_cast hwz'
+    push_cast at hw'z
+    have : |Y| = w' := by rcases hYw' with rfl | rfl <;> simp
+    linarith
+  · have : (0 : ℤ) < w := by have : (1 : ℕ) ≤ w := le_trans Nat.one_le_two_pow hwz; omega
+    rcases hYw with h | h <;> omega
+  · have hwz2 : ((2 ^ C.zmin : ℕ) : ℤ) ≤ (w : ℤ) := by exact_mod_cast hwz
+    push_cast at hwz2
+    have : |Y| = w := by rcases hYw with rfl | rfl <;> simp
+    linarith
+  · have hpos : (0 : ℤ) < w := by have : (1 : ℕ) ≤ w := le_trans Nat.one_le_two_pow hwz; omega
+    have hpos' : (0 : ℤ) < w' := by have : (1 : ℕ) ≤ w' := le_trans Nat.one_le_two_pow hwz'; omega
+    have hww : w = w' := by rcases hYw with h | h <;> rcases hYw' with h' | h' <;> omega
+    subst hww
+    exact hu j j' w hw hw'
+
+/-- **A value determines its level and its length** (for a given start phase). -/
+theorem lv_unique (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (n : ℕ) :
+    ∀ ℓ ℓ' h n' v, v ∈ C.lv ℓ h n → v ∈ C.lv ℓ' h n' → ℓ = ℓ' ∧ n = n' := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro ℓ ℓ' h n' v hv hv'
+  obtain ⟨h1, -, hlo, hhi⟩ := C.lv_spec hL n ℓ h v hv
+  obtain ⟨h1', -, hlo', hhi'⟩ := C.lv_spec hL n' ℓ' h v hv'
+  have hℓ := C.level_eq hL h1 h1' ⟨hlo, hhi⟩ ⟨hlo', hhi'⟩
+  subst hℓ
+  refine ⟨rfl, ?_⟩
+  rcases ℓ with _ | _ | k
+  · omega
+  · -- level 1
+    rw [lv_one] at hv hv'
+    obtain ⟨i, hin, x, hx, z, hz, hxz⟩ := C.mem_baseVals.mp hv
+    obtain ⟨i', hin', x', hx', z', hz', hxz'⟩ := C.mem_baseVals.mp hv'
+    have hz1 : 1 ≤ z := le_trans (le_trans hL.hB hL.hBz) (C.z_ge _ _ z hz)
+    have hz1' : 1 ≤ z' := le_trans (le_trans hL.hB hL.hBz) (C.z_ge _ _ z' hz')
+    obtain ⟨rfl, rfl⟩ := pow_inj_of_not_pow (C.x_notpow _ _ _ hx) (C.x_notpow _ _ _ hx')
+      hz1 hz1' (hxz.trans hxz'.symm)
+    have hii := C.x_disj h (i + 1) (i' + 1) x hx hx'
+    have hi : i = i' := by omega
+    subst hi
+    have := C.z_disj _ _ _ z hz hz'
+    omega
+  · -- level k + 2
+    obtain ⟨i, Lu, Ly, hlt, q, hq, E, hE, Y, hY, rfl⟩ := C.mem_lv_succ.mp hv
+    obtain ⟨i', Lu', Ly', hlt', q', hq', E', hE', Y', hY', heq⟩ := C.mem_lv_succ.mp hv'
+    obtain ⟨rfl, rfl, rfl⟩ := C.step_decode hL D hq hq' hE hE' hY hY' heq.symm
+    have hii := C.x_disj h (i + 1) (i' + 1) q.1 (C.w_x _ _ _ _ q hq) (C.w_x _ _ _ _ q hq')
+    have hi : i = i' := by omega
+    subst hi
+    have hm := (ih _ (by omega) (k + 1) (k + 1) _ _ E hE hE').2
+    have hLu : Lu = Lu' := by
+      have hg : (h + (n - (Lu + Ly))) % p.length = (h + (n' - (Lu' + Ly'))) % p.length := by
+        congr 1; omega
+      have h2 := C.w_u _ _ _ _ q hq'
+      rw [← hg] at h2
+      exact C.lu_eq (C.w_u _ _ _ _ q hq) h2
+    subst hLu
+    have hLy : Ly = Ly' := by
+      have hg : (h + (n - Ly)) % p.length = (h + (n' - Ly')) % p.length := by congr 1; omega
+      rw [← hg] at hY'
+      exact C.ly_eq hL hY hY' (fun j j' w hw hw' => (ih Ly (by omega) j j' _ Ly' w hw hw').2)
+    omega
 
 end NestCert
 
