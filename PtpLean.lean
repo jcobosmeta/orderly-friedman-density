@@ -11,6 +11,7 @@ import PtpLean.Main
 import PtpLean.Decoding
 import PtpLean.Matveev
 import PtpLean.Slots
+import PtpLean.Threshold
 
 /-! What the main theorem rests on. It should be Lean's three standard axioms only:
 `propext`, `Classical.choice` and `Quot.sound`. -/
@@ -41,3 +42,7 @@ never appears among the axioms. -/
 #print axioms PtpLean.SlotCert.count_le_card
 #print axioms PtpLean.SlotCert.dpCount_le_slotCount
 #print axioms PtpLean.SlotCert.dpCount_growth
+
+/-! The explicit threshold: Matveev's theorem gives the decoder for values below `2^64`. -/
+#print axioms PtpLean.matveev_threshold
+#print axioms PtpLean.decoder64
