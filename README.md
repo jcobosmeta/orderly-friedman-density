@@ -31,13 +31,17 @@ grows.
   fingerprints in `ptp/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
   carry much of the growth); the kernel checks the level table, the growth step at
   `9001/1000 > 9`, the window, and everything from there to density 1.
-- **Base 10, given the counts** (`PtpLean.orderlyFriedman_density_one_base10`). The paper's
-  base-10 proof (contexts, a second moment, an exact check on 750 MB of tables) gives layout
-  counts above `10.1353^n` for infinitely many `n` and at most `C · 3.2047^(2n)` pairs of layouts
-  with equal values. Those two facts, with a little room, are the hypothesis `Base10Counts`; it
-  also covers the decoding lemma (and Matveev's theorem inside it) behind the pair count. Lean
-  proves the second moment (distinct values `≥ layouts² / pairs`), the padding of runs to whole
-  copies, and density 1 from counts along a subsequence of lengths.
+- **Base 10, given Matveev's theorem and the counts**
+  (`PtpLean.orderlyFriedman_density_one_base10`). The paper's base-10 proof (contexts, a second
+  moment, an exact check on 750 MB of tables) gives layout counts above `10.1353^n` for
+  infinitely many `n` and at most `C · 3.2047^(2n)` pairs of layouts with equal chains. The
+  layouts are defined in Lean (`Ctx10.lean`: the five kinds of level, contexts, combos, nested
+  `y`), and Lean proves that each one is made by its digits (`Ctx.val_makes`), the level bounds
+  (`Ctx.val_bounds`), and the decoding that turns equal values into equal chains (`Ctx.decode`,
+  from `MatveevRational`). The two counts, with a little room, are the hypothesis
+  `Base10Counts`; from them Lean proves the second moment (distinct values
+  `≥ layouts² / pairs`), the padding of runs to whole copies, and density 1 from counts along a
+  subsequence of lengths.
 
 When a second result arrives, the files move into one folder per result (`PtpLean/A080035/`,
 …); the shared groundwork (expressions, what a digit string makes, density 1 from digit
@@ -83,10 +87,10 @@ alongside `Defs.lean`:
 
 | Hypothesis | Used by | What it claims | Where its numbers come from | What to check |
 |:--|:--|:--|:--|:--|
-| `MatveevRational` (`Matveev.lean`) | bases 6 to 9 | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269 | the constant `1.4 · 30^(n+3) · n^4.5`, the height `ratHeight`, the conditions on `Aⱼ` and `B`, against the paper |
+| `MatveevRational` (`Matveev.lean`) | bases 6 to 10 | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269 | the constant `1.4 · 30^(n+3) · n^4.5`, the height `ratHeight`, the conditions on `Aⱼ` and `B`, against the paper |
 | `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `ptp/orderly_check.py` (exact Fractions) in the main repository; pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
 | `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `sequences/A080035/certificate_b9_357.json` (`ptp/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
-| `Base10Counts` (`Main10.lean`) | base 10 | multisets of layout values per run of `357…`, each a positive integer the run makes: more than `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs of equal values for every `n` | the paper's exact check (`ptp/ctx_exact.py` on the 11/8 tables): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | this one carries the most: the layout grammar (contexts, combos, nested `y`), the decoding lemma that turns equal values into equal chains (Matveev inside it), and the pair operator (`operators.md`) are all inside it |
+| `Base10Counts` (`Main10.lean`) | base 10 | a `Ctx.Cert` for `357…` (value sets per piece, context sets per class) and, per start phase and length, a finite set of valid layouts (`Ctx.Valid`): at least `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs with equal chains (`Ctx.Lay.chain`) for every `n` | the paper's exact check (`ptp/ctx_exact.py` on the 11/8 tables): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | that `Ctx.Cert`'s fields say what the computation's sets are (members made by their digits, below `2^4096`, `x` not a perfect power, `U ≥ 1`, the exponent ranges, a context made around any tower) and that `Ctx.Lay` and `Ctx.Valid` are the family of `operators.md`, section 2 (the Lean family may be larger: combos of any length); then the counts are the paper's Lemmas L and P (`operators.md`, sections 4 and 5) and the exact check. Making the layouts, the level bounds and the decoding (Matveev inside it) are proved in Lean |
 
 The tables in `Cert8/Tables.lean` and `Cert9/Tables.lean` are generated by
 `scripts/export_nest.py 8` and `scripts/export_nest.py 9`; only their first three lists (the
@@ -119,7 +123,11 @@ checked by the kernel.
 | `Cert9.lean`, `Cert9/` | base 9 (`357…`, 4096 bits): the counts as the hypothesis `Base9Counts`; level table with its `y` options as a checked table (`locB`), growth step at `9001/1000`, window, in small modules put together by `Cert9/All.lean` | done (kernel) |
 | `Main9.lean` | the theorem for base 9, given `MatveevRational` and `Base9Counts` | done |
 | `Reduction.lean` | density 1 from counts along a subsequence of lengths: any copy count from `O(b log r)` copies (Horner), padding to whole copies, runs from any phase | done |
-| `Main10.lean` | the theorem for base 10, given `Base10Counts` (layouts and equal-value pairs per run, the paper's exact check); the second moment (`card_sq_le`) | done |
+| `Ctx10.lean` | base 10's family: the certificate (`Ctx.Cert`: value sets per piece, context sets per class), layouts (`Ctx.Lay`: slot-free and slotted level 1, small and nested kinds), their values, chains and validity (`Ctx.Valid`) | done |
+| `Ctx10Levels.lean` | base 10's level bounds: every valid layout of level `ℓ` lies in `[lo ℓ, hi ℓ]`, the ranges separated, `hi ℓ ≤ 2^(lo ℓ / 2)`; slot-free towers below slotted values (`Ctx.val_bounds`) | done |
+| `Ctx10Makes.lean` | every valid layout is made by its digits (`Ctx.val_makes`): contexts around `x^E`, combos, nested `±λ` | done |
+| `Ctx10Decode.lean` | decoding with contexts and levels: equal values give equal chains (`Ctx.decode`), slotted level 1 at the sharp threshold `2^78`, higher levels by `nestDecoder4096` | done |
+| `Main10.lean` | the theorem for base 10, given `MatveevRational` and `Base10Counts` (layouts and equal-chain pairs per run, the paper's exact check); the second moment (`card_sq_le_pairs`) | done |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
 
 ## Two differences from the paper
