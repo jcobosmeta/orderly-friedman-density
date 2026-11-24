@@ -28,28 +28,6 @@ def Base9Counts : Prop :=
 
 /-! ### Decoding 4096-bit values, nested -/
 
-theorem matveevK_4096 : matveevK 4096 ≤ ((2 ^ 74 : ℕ) : ℝ) := by
-  calc matveevK 4096 ≤ 1.4 * 30 ^ 6 * 142 * ((4096 : ℕ) : ℝ) ^ 3 := matveevK_le 4096
-    _ ≤ ((2 ^ 74 : ℕ) : ℝ) := by norm_num
-
-set_option maxRecDepth 20000 in
-set_option exponentiation.threshold 8192 in
-/-- Matveev's theorem decodes 4096-bit values with level-1 exponents from 4097 and a `y` up to
-half the exponent: the threshold is `4 (3 + 2^74 · 91) + 1`, far below `2^4097`. -/
-noncomputable def nestDecoder4096 (hM : MatveevRational) : NestDecoder 4096 4097 where
-  f := matveevF 4096
-  hf := linFormBound_of_matveev hM (by norm_num)
-  hfa := matveevF_antitone (by norm_num)
-  Eth := 4 * (3 + 2 ^ 74 * (14 + 77)) + 1
-  hthr := by
-    intro T E hT hE
-    have h1 : 1 ≤ 4096 := by norm_num
-    have ha : 2 * 4096 + 3 ≤ 2 ^ 14 := by norm_num
-    have hk : 8 * 2 ^ 74 ≤ 2 ^ 77 := by norm_num
-    exact matveev_threshold_half h1 matveevK_4096 ha hk hT (by omega)
-  hz := by norm_num
-  hzB := by norm_num
-
 set_option exponentiation.threshold 8192 in
 theorem levelsOk9 {C : NestCert 9 pat9} (hB : C.B = 4096) (hBz : C.Bz = 4001)
     (hz : C.zmin = 4097) : C.LevelsOk where
@@ -66,8 +44,8 @@ noncomputable def decoder9 (hM : MatveevRational) {C : NestCert 9 pat9} (hB : C.
 /-! ### The checks, assembled -/
 
 /-- The table of level counts is below one step of the recursion on itself. -/
-theorem T9_loc : ∀ ℓ h n, T9f ℓ h n ≤ locB 3 10 10 K9 T9f ℓ h n := fun ℓ h n =>
-  (T9_all ℓ h n).trans (locBY_le_locB 3 10 10 K9 T9f Y9f Y9_all ℓ h n)
+theorem T9_loc : ∀ ℓ h n, T9f ℓ h n ≤ locB 3 10 10 K9 T9f (ySum K9 T9f) ℓ h n :=
+  fun ℓ h n => (T9_all ℓ h n).trans (locB_mono_y 3 10 10 K9 T9f Y9_all ℓ h n)
 
 theorem K9r_yc : ∀ g Ly, K9r.yc g Ly ≤ (renewK 8 K9 T9f).yc g Ly := by
   intro g Ly
@@ -75,14 +53,15 @@ theorem K9r_yc : ∀ g Ly, K9r.yc g Ly ≤ (renewK 8 K9 T9f).yc g Ly := by
   · simp [K9r, renewK, h0]
   · simp only [K9r, renewK, h0, ↓reduceIte]
     have := Y9_all 7 g Ly
+    simp only [ySum] at this
     rwa [sum_range_list] at this
 
 theorem window9 : ∀ n < 10 + 10 + 72 + 1, ∀ h < 3,
-    1 ≤ dpCount3 3 10 10 72 K9r h (n09 + n) := by
+    1 ≤ dpCount 3 10 10 72 K9r h (n09 + n) := by
   intro n hn h hh
   have hr := DP9_range
   refine le_trans (DP9_win n hn h hh) ?_
-  exact table_le_dpCount3 K9r DP9f (n09 + 92) (fun m hm h' hh' => DP9_all m (by omega) h' hh')
+  exact table_le_dpCount K9r DP9f (n09 + 92) (fun m hm h' hh' => DP9_all m (by omega) h' hh')
     (n09 + n) (by omega) h hh
 
 /-! ### Growth -/

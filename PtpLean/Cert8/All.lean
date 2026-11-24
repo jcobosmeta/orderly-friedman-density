@@ -44,8 +44,7 @@ namespace PtpLean
 open Cert8 SlotCert NestCert
 
 /-- The `y` options are below the true ones. -/
-theorem Y8_all : ∀ k g Ly, Y8f k g Ly ≤
-    K8.yc g Ly + 2 * ((List.range (k + 2)).map fun j => T8f j g Ly).sum := by
+theorem Y8_all : ∀ k g Ly, Y8f k g Ly ≤ ySum K8 T8f k g Ly := by
   intro k g Ly
   by_cases hr : k < 6 ∧ g < 3 ∧ Ly ≤ 40
   · obtain ⟨hk, hg, hLy⟩ := hr
@@ -59,7 +58,7 @@ theorem Y8_all : ∀ k g Ly, Y8f k g Ly ≤
   · simp [Y8f, hr]
 
 /-- **The table is a lower bound for the level counts** (checked entry by entry). -/
-theorem T8_all : ∀ ℓ h n, T8f ℓ h n ≤ locBY 3 7 7 K8 T8f Y8f ℓ h n := by
+theorem T8_all : ∀ ℓ h n, T8f ℓ h n ≤ locB 3 7 7 K8 T8f Y8f ℓ h n := by
   intro ℓ h n
   by_cases hr : ℓ ≤ 7 ∧ h < 3 ∧ n ≤ 40
   · obtain ⟨hℓ, hh, hn⟩ := hr

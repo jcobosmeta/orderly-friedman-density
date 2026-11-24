@@ -13,7 +13,6 @@ import PtpLean.Cert6.P0
 import PtpLean.Cert6.P1
 import PtpLean.Cert6.P2
 import PtpLean.Cert6.Tables
-import PtpLean.Threshold
 import Mathlib.Tactic.IntervalCases
 
 namespace PtpLean
@@ -144,13 +143,13 @@ theorem tables6 : TablesOk 3 6 73 W6 tb6 tw6 ty6 := by
   · rw [sel6_y g hg Ly hLy]
     exact tables6_y_lit g hg Ly hLy
 
-/-- The counts behind `cert6`. -/
-def K6 : SlotCounts := SlotCounts.ofTables 3 6 tb6 tw6 ty6
+/-- The counts behind `cert6`, as the kernel's count reads them (every level at once). -/
+def K6 : SlotCounts := SlotCounts.renewOfTables 3 6 tb6 tw6 ty6
 
-theorem step6 : StepOk 3 6 K6 13 2 vt6 := by
+theorem step6 : StepOk 3 6 6 6 K6 13 2 vt6 := by
   unfold StepOk; decide +kernel
 
-theorem window6 : ∀ n < 3 * 6 + 1, ∀ h < 3, 1 ≤ dpCount 3 6 K6 h (4 + n) := by
+theorem window6 : ∀ n < 6 + 6 + 6 + 1, ∀ h < 3, 1 ≤ dpCount 3 6 6 6 K6 h (4 + n) := by
   decide +kernel
 
 theorem vt6_le : ∀ h < 3, ∀ e < 3, get2 vt6 h e ≤ 1000000 := by decide +kernel
@@ -160,16 +159,17 @@ theorem vt6_pos : ∀ h < 3, ∀ e < 3, 1 ≤ get2 vt6 h e := by decide +kernel
 /-! ### Growth -/
 
 /-- The constant of the base-6 growth bound. -/
-noncomputable def c6 : ℚ := 1 / ((13 / 2 : ℚ) ^ (4 + 3 * 6) * (1000000 + 1))
+noncomputable def c6 : ℚ := 1 / ((13 / 2 : ℚ) ^ (4 + (6 + 6 + 6)) * (1000000 + 1))
 
 theorem c6_pos : 0 < c6 := by unfold c6; positivity
 
 /-- **Base 6: growth at rate `13/2 > 6`.** With Matveev's theorem, the layouts of the `n ≥ 4`
 digits of `345…` from phase `h` have at least `c₆ (13/2)^n` distinct values. -/
 theorem growth6 (hM : MatveevRational) :
-    ∀ n, 4 ≤ n → ∀ h < 3, c6 * (13 / 2 : ℚ) ^ n ≤ (cert6.vals h n).card := by
+    ∀ n, 4 ≤ n → ∀ h < 3, c6 * (13 / 2 : ℚ) ^ n ≤
+      (cert6.toNest.highVals 0 (n + 1) h n).card := by
   intro n hn h hh
-  have hg := growth_of_checks W6_ok W6_sorted (decoder64 hM) 3 6 rfl (by norm_num)
+  have hg := nest_growth_of_witnesses W6_ok W6_sorted (nestDecoder64 hM) 3 6 rfl (by norm_num)
     tb6 tw6 ty6 tables6 13 2 (by norm_num) (by norm_num) vt6 1000000 vt6_le step6 4 window6
     n hn h hh
   have hv : (1 : ℚ) ≤ get2 vt6 h ((h + n) % 3) := by

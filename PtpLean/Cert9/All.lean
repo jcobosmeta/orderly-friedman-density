@@ -184,8 +184,7 @@ namespace PtpLean
 open Cert9 SlotCert NestCert
 
 /-- The `y` options are below the true ones. -/
-theorem Y9_all : ∀ k g Ly, Y9f k g Ly ≤
-    K9.yc g Ly + 2 * ((List.range (k + 2)).map fun j => T9f j g Ly).sum := by
+theorem Y9_all : ∀ k g Ly, Y9f k g Ly ≤ ySum K9 T9f k g Ly := by
   intro k g Ly
   by_cases hr : k < 8 ∧ g < 3 ∧ Ly ≤ 72
   · obtain ⟨hk, hg, hLy⟩ := hr
@@ -201,7 +200,7 @@ theorem Y9_all : ∀ k g Ly, Y9f k g Ly ≤
   · simp [Y9f, hr]
 
 /-- **The table is a lower bound for the level counts** (checked entry by entry). -/
-theorem T9_all : ∀ ℓ h n, T9f ℓ h n ≤ locBY 3 10 10 K9 T9f Y9f ℓ h n := by
+theorem T9_all : ∀ ℓ h n, T9f ℓ h n ≤ locB 3 10 10 K9 T9f Y9f ℓ h n := by
   intro ℓ h n
   by_cases hr : ℓ ≤ 9 ∧ h < 3 ∧ n ≤ 72
   · obtain ⟨hℓ, hh, hn⟩ := hr

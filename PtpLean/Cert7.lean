@@ -15,7 +15,6 @@ import PtpLean.Cert7.P1
 import PtpLean.Cert7.P2
 import PtpLean.Cert7.P3
 import PtpLean.Cert7.Tables
-import PtpLean.Threshold
 import Mathlib.Tactic.IntervalCases
 
 namespace PtpLean
@@ -191,13 +190,13 @@ theorem tables7 : TablesOk 4 6 73 W7 tb7 tw7 ty7 := by
   · rw [sel7_y g hg Ly hLy]
     exact tables7_y_lit g hg Ly hLy
 
-/-- The counts behind `cert7`. -/
-def K7 : SlotCounts := SlotCounts.ofTables 4 6 tb7 tw7 ty7
+/-- The counts behind `cert7`, as the kernel's count reads them (every level at once). -/
+def K7 : SlotCounts := SlotCounts.renewOfTables 4 6 tb7 tw7 ty7
 
-theorem step7 : StepOk 4 6 K7 351 50 vt7 := by
+theorem step7 : StepOk 4 6 6 6 K7 351 50 vt7 := by
   unfold StepOk; decide +kernel
 
-theorem window7 : ∀ n < 3 * 6 + 1, ∀ h < 4, 1 ≤ dpCount 4 6 K7 h (4 + n) := by
+theorem window7 : ∀ n < 6 + 6 + 6 + 1, ∀ h < 4, 1 ≤ dpCount 4 6 6 6 K7 h (4 + n) := by
   decide +kernel
 
 theorem vt7_le : ∀ h < 4, ∀ e < 4, get2 vt7 h e ≤ 1000000 := by decide +kernel
@@ -207,16 +206,17 @@ theorem vt7_pos : ∀ h < 4, ∀ e < 4, 1 ≤ get2 vt7 h e := by decide +kernel
 /-! ### Growth -/
 
 /-- The constant of the base-7 growth bound. -/
-noncomputable def c7 : ℚ := 1 / ((351 / 50 : ℚ) ^ (4 + 3 * 6) * (1000000 + 1))
+noncomputable def c7 : ℚ := 1 / ((351 / 50 : ℚ) ^ (4 + (6 + 6 + 6)) * (1000000 + 1))
 
 theorem c7_pos : 0 < c7 := by unfold c7; positivity
 
 /-- **Base 7: growth at rate `351/50 > 7`.** With Matveev's theorem, the layouts of the `n ≥ 4`
 digits of `3456…` from phase `h` have at least `c₇ (351/50)^n` distinct values. -/
 theorem growth7 (hM : MatveevRational) :
-    ∀ n, 4 ≤ n → ∀ h < 4, c7 * (351 / 50 : ℚ) ^ n ≤ (cert7.vals h n).card := by
+    ∀ n, 4 ≤ n → ∀ h < 4, c7 * (351 / 50 : ℚ) ^ n ≤
+      (cert7.toNest.highVals 0 (n + 1) h n).card := by
   intro n hn h hh
-  have hg := growth_of_checks W7_ok W7_sorted (decoder64 hM) 4 6 rfl (by norm_num)
+  have hg := nest_growth_of_witnesses W7_ok W7_sorted (nestDecoder64 hM) 4 6 rfl (by norm_num)
     tb7 tw7 ty7 tables7 351 50 (by norm_num) (by norm_num) vt7 1000000 vt7_le step7 4 window7
     n hn h hh
   have hv : (1 : ℚ) ≤ get2 vt7 h ((h + n) % 4) := by

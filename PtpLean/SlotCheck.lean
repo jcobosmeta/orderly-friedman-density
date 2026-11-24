@@ -1,5 +1,5 @@
 /-
-# Checking a slot certificate
+# Checking a slot certificate (bases 6 and 7)
 
 A slot certificate (`Slots.lean`) is built here from data the kernel can check:
 
@@ -11,15 +11,13 @@ A slot certificate (`Slots.lean`) is built here from data the kernel can check:
 * tables of counts (`SlotCounts.ofTables`), each entry checked against the lists: level-1 pairs
   `x^z`, pairs `(x, u)` with `u < x` (counted by one merge of the two sorted lists, `mergeCount`),
   and the choices for `y`.
-* a positive vector `v` and a rate `μ = mn / md` for `dpCount_growth`, with the one-level check
-  done in natural numbers (`stepOk`, everything multiplied by `mn^(3M)`), and a window of `3M + 1`
-  lengths where every phase has at least one layout.
 
-`growth_of_checks` puts it together: the values of `n` digits number at least `C₀ μ^n v`.
--/
-import PtpLean.Cert
-import PtpLean.Slots
-import Mathlib.Algebra.BigOperators.Field
+The certificate becomes a nested one (`SlotCert.toNest`: pairs `u < x`, so `x ∤ u`; `y` a single
+piece, nesting with no lower levels), and `nest_growth_of_witnesses` hands it to the nested
+machinery with every level counted at once (`Ls = 0`): with the step check and a window checked
+by the kernel, the values of `n` digits number at least `C₀ μ^n v`.
+-/import PtpLean.Cert
+import PtpLean.NestCheck
 
 namespace PtpLean
 open Expr SlotCert
@@ -116,7 +114,6 @@ def SlotCert.ofWitnesses (b : ℕ) (p : List ℕ) (W : ℕ → List SWit) (zmin 
     (hok : ∀ h, (W h).all (SWit.ok b p h) = true)
     (hs : ∀ h, strictInc ((W h).map (·.v)) = true) : SlotCert b p where
   B := 64
-  M := 0
   zmin := zmin
   X h L := (sel (W h) L qX).toFinset
   U h L := (sel (W h) L qU).toFinset
@@ -263,11 +260,6 @@ theorem card_pairs_eq (xs us : List ℕ) (hxs : xs.Nodup) (hus : us.Nodup) :
 
 /-! ### Tables of counts -/
 
-def get2 (t : List (List ℕ)) (i j : ℕ) : ℕ := (t.getD i []).getD j 0
-def get3 (t : List (List (List ℕ))) (i j k : ℕ) : ℕ := ((t.getD i []).getD j []).getD k 0
-def get4 (t : List (List (List (List ℕ)))) (i j k l : ℕ) : ℕ :=
-  (((t.getD i []).getD j []).getD k []).getD l 0
-
 /-- Counts read from tables `base[h][L1][L]`, `w[h][L1][g][Lu]`, `yc[g][Ly]`; zero outside the
 phases `< P` and the lengths `≤ M`. -/
 def SlotCounts.ofTables (P M : ℕ) (tb : List (List (List ℕ))) (tw : List (List (List (List ℕ))))
@@ -359,118 +351,129 @@ theorem tables_bounds (P M : ℕ) (hP : p.length = P) (tb tw ty)
 
 end counts
 
-/-! ### The growth check in natural numbers -/
+/-! ### The nested certificate and growth -/
 
-/-- The right side of the one-level check, times `mn^(3M)`, at `μ = mn / md`. -/
-def stepRHS (P M : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List ℕ)) (h e : ℕ) : ℕ :=
-  ((List.range M).map fun i => ((List.range (M + 1)).map fun Lu =>
-    ((List.range (M + 1)).map fun Ly =>
-      K.w h (i + 1) (subMod P e (Lu + Ly)) Lu * K.yc (subMod P e Ly) Ly *
-        md ^ (i + 1 + Lu + Ly) * mn ^ (3 * M - (i + 1 + Lu + Ly)) *
-        get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly))).sum).sum).sum
+namespace SlotCert
 
-/-- The one-level check: `v ≤ T v` at `1/μ`, multiplied by `mn^(3M)`. -/
-def StepOk (P M : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List ℕ)) : Prop :=
-  ∀ h < P, ∀ e < P, get2 vt h e * mn ^ (3 * M) ≤ stepRHS P M K mn md vt h e
+variable {b : ℕ} {p : List ℕ}
 
-theorem hstep_of_stepOk {P M : ℕ} {K : SlotCounts} {mn md : ℕ} (hmn : 0 < mn) (hmd : 0 < md)
-    {vt : List (List ℕ)} (hS : StepOk P M K mn md vt) :
-    ∀ h < P, ∀ e < P, (get2 vt h e : ℚ) ≤
-      ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
-        (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
-          ((mn : ℚ) / md) ^ (i + 1 + Lu + Ly) *
-            (get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) : ℚ) := by
-  intro h hh e he
-  have hD : (0 : ℚ) < (mn : ℚ) ^ (3 * M) := by positivity
-  have hmnq : (0 : ℚ) < mn := by exact_mod_cast hmn
-  have hmdq : (0 : ℚ) < md := by exact_mod_cast hmd
-  -- each term is the natural-number term divided by mn^(3M)
-  have hterm : ∀ i ∈ Finset.range M, ∀ Lu ∈ Finset.range (M + 1), ∀ Ly ∈ Finset.range (M + 1),
-      (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
-          ((mn : ℚ) / md) ^ (i + 1 + Lu + Ly) *
-            (get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) : ℚ) =
-      ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu * K.yc (subMod P e Ly) Ly *
-        md ^ (i + 1 + Lu + Ly) * mn ^ (3 * M - (i + 1 + Lu + Ly)) *
-        get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) : ℕ) : ℚ) / (mn : ℚ) ^ (3 * M) := by
-    intro i hi Lu hLu Ly hLy
-    simp only [Finset.mem_range] at hi hLu hLy
-    have hsplit : (mn : ℚ) ^ (3 * M) =
-        (mn : ℚ) ^ (i + 1 + Lu + Ly) * (mn : ℚ) ^ (3 * M - (i + 1 + Lu + Ly)) := by
-      rw [← pow_add]; congr 1; omega
-    rw [hsplit, div_pow]
-    push_cast
-    field_simp
-  have hsum : (∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
-      (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
-          ((mn : ℚ) / md) ^ (i + 1 + Lu + Ly) *
-            (get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) : ℚ)) =
-      (stepRHS P M K mn md vt h e : ℚ) / (mn : ℚ) ^ (3 * M) := by
-    rw [Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun Lu hLu =>
-      Finset.sum_congr rfl fun Ly hLy => hterm i hi Lu hLu Ly hLy]
-    simp only [← Finset.sum_div]
-    congr 1
-    have hnat : stepRHS P M K mn md vt h e =
-        ∑ i ∈ Finset.range M, ∑ Lu ∈ Finset.range (M + 1), ∑ Ly ∈ Finset.range (M + 1),
-          K.w h (i + 1) (subMod P e (Lu + Ly)) Lu * K.yc (subMod P e Ly) Ly *
-            md ^ (i + 1 + Lu + Ly) * mn ^ (3 * M - (i + 1 + Lu + Ly)) *
-            get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) := by
-      unfold stepRHS
-      simp only [sum_range_list]
-    rw [hnat]
-    push_cast
-    rfl
-  rw [hsum, le_div_iff₀ hD]
-  exact_mod_cast hS h hh e he
+/-- **A slot certificate is a nested one**: the pairs are those with `U < x` (so `x ∤ U`), and
+the `u` values are kept below `2^B` (every pair has `U < x < 2^B`, so none is lost). -/
+def toNest (C : SlotCert b p) : NestCert b p where
+  B := C.B
+  Bz := C.B
+  zmin := C.zmin
+  X := C.X
+  U h L := (C.U h L).filter (· < 2 ^ C.B)
+  Y := C.Y
+  Z := C.Z
+  W := C.pairs
+  x_makes := C.x_makes
+  x_two := C.x_two
+  x_lt := C.x_lt
+  x_notpow := C.x_notpow
+  x_disj := C.x_disj
+  u_makes h L u hu := C.u_makes h L u (Finset.mem_filter.mp hu).1
+  u_two h L u hu := C.u_two h L u (Finset.mem_filter.mp hu).1
+  u_lt h L u hu := (Finset.mem_filter.mp hu).2
+  u_disj h L L' u hu hu' := C.u_disj h L L' u (Finset.mem_filter.mp hu).1 (Finset.mem_filter.mp hu').1
+  y_makes := C.y_makes
+  y_ne := C.y_ne
+  y_lt := C.y_lt
+  y_disj := C.y_disj
+  z_makes := C.z_makes
+  z_ge := C.z_ge
+  z_lt := C.z_lt
+  z_disj := C.z_disj
+  w_x h L1 g Lu q hq := (Finset.mem_product.mp (Finset.mem_filter.mp hq).1).1
+  w_u h L1 g Lu q hq := by
+    obtain ⟨hq1, hlt⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hx, hu⟩ := Finset.mem_product.mp hq1
+    unfold uOpts at hu
+    by_cases h0 : Lu = 0
+    · simp only [h0, ↓reduceIte] at hu ⊢
+      exact hu
+    · simp only [h0, ↓reduceIte] at hu ⊢
+      exact Finset.mem_filter.mpr ⟨hu, lt_trans hlt (C.x_lt _ _ _ hx)⟩
+  w_ndvd h L1 g Lu q hq := by
+    obtain ⟨hq1, hlt⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hx, hu⟩ := Finset.mem_product.mp hq1
+    have hu1 : 1 ≤ q.2 := by
+      unfold uOpts at hu
+      by_cases h0 : Lu = 0
+      · simp only [h0, ↓reduceIte, Finset.mem_singleton] at hu
+        omega
+      · simp only [h0, ↓reduceIte] at hu
+        exact le_trans (by norm_num) (C.u_two _ _ _ hu)
+    intro hd
+    have := Nat.le_of_dvd (by omega) hd
+    omega
 
-/-! ### Putting it together -/
+end SlotCert
 
-/-- **Growth from checked data.** With the witnesses, tables, step check and window checked,
-the layouts of `n` digits from phase `h` have at least `C₀ μ^n v` distinct values, for every
-`n ≥ n₀`, where `μ = mn / md` and `C₀ = 1 / (μ^(n₀ + 3M) Vmax)`. -/
-theorem growth_of_checks {b : ℕ} {p : List ℕ} {W : ℕ → List SWit} {zmin : ℕ}
+/-- The tables' counts for the nested certificate (`y` absent counts in the step, not here). -/
+def SlotCounts.nestOfTables (P M : ℕ) (tb : List (List (List ℕ))) (tw : List (List (List (List ℕ))))
+    (ty : List (List ℕ)) : NestCounts where
+  base := (SlotCounts.ofTables P M tb tw ty).base
+  w := (SlotCounts.ofTables P M tb tw ty).w
+  yc g Ly := if Ly = 0 then 0 else (SlotCounts.ofTables P M tb tw ty).yc g Ly
+
+/-- The level table of a certificate with no nested `y`: level 1 only, the level-1 layouts. -/
+def levelOne (K : NestCounts) (ℓ h n : ℕ) : ℕ :=
+  if ℓ = 1 then ((List.range n).map fun i => K.base h (i + 1) (n - (i + 1))).sum else 0
+
+/-- The counts the kernel's count reads: every level at once (`renewK 0`), the level-1 layouts as
+one block, the `y` options those of the tables. -/
+def SlotCounts.renewOfTables (P M : ℕ) (tb : List (List (List ℕ)))
+    (tw : List (List (List (List ℕ)))) (ty : List (List ℕ)) : SlotCounts where
+  base h L1 L := if L1 = 1 then
+    levelOne (SlotCounts.nestOfTables P M tb tw ty) 1 h (L + 1) else 0
+  w := (SlotCounts.ofTables P M tb tw ty).w
+  yc g Ly := if Ly = 0 then 1 else (SlotCounts.ofTables P M tb tw ty).yc g Ly
+
+/-- **Growth from checked data.** With the witnesses and tables checked, the step check and a
+window checked on `SlotCounts.renewOfTables`, the layouts of `n` digits from phase `h` have at
+least `C₀ μ^n v` distinct values, for every `n ≥ n₀`, where `μ = mn / md` and
+`C₀ = 1 / (μ^(n₀ + 3M) (Vmax + 1))`; each value is made by the digits (`highVals_makes`). -/
+theorem nest_growth_of_witnesses {b : ℕ} {p : List ℕ} {W : ℕ → List SWit}
     (hok : ∀ h, (W h).all (SWit.ok b p h) = true) (hs : ∀ h, strictInc ((W h).map (·.v)) = true)
-    (D : SlotDecoder 64 zmin) (P M : ℕ) (hP : p.length = P) (hP0 : 0 < P)
-    (tb tw ty) (hT : TablesOk P M zmin W tb tw ty)
+    (D : NestCert.NestDecoder 64 73) (P M : ℕ) (hP : p.length = P) (hP0 : 0 < P)
+    (tb tw ty) (hT : TablesOk P M 73 W tb tw ty)
     (mn md : ℕ) (hmd : 0 < md) (hμ : md ≤ mn) (vt : List (List ℕ)) (Vmax : ℕ)
     (hV : ∀ h < P, ∀ e < P, get2 vt h e ≤ Vmax)
-    (hS : StepOk P M (SlotCounts.ofTables P M tb tw ty) mn md vt)
-    (n₀ : ℕ) (hwin : ∀ n < 3 * M + 1, ∀ h < P,
-      1 ≤ dpCount P M (SlotCounts.ofTables P M tb tw ty) h (n₀ + n)) :
+    (hS : StepOk P M M M (SlotCounts.renewOfTables P M tb tw ty) mn md vt)
+    (n₀ : ℕ) (hwin : ∀ n < M + M + M + 1, ∀ h < P,
+      1 ≤ dpCount P M M M (SlotCounts.renewOfTables P M tb tw ty) h (n₀ + n)) :
     ∀ n, n₀ ≤ n → ∀ h < P,
-      1 / (((mn : ℚ) / md) ^ (n₀ + 3 * M) * (Vmax + 1)) * ((mn : ℚ) / md) ^ n *
+      1 / (((mn : ℚ) / md) ^ (n₀ + (M + M + M)) * (Vmax + 1)) * ((mn : ℚ) / md) ^ n *
         (get2 vt h ((h + n) % P) : ℚ) ≤
-      ((SlotCert.ofWitnesses b p W zmin hok hs).vals h n).card := by
-  intro n hn h hh
-  set C := SlotCert.ofWitnesses b p W zmin hok hs
-  set K := SlotCounts.ofTables P M tb tw ty
-  set μ : ℚ := (mn : ℚ) / md with hμdef
-  have hmn : 0 < mn := by omega
-  have hμ1 : 1 ≤ μ := by
-    rw [hμdef, le_div_iff₀ (by exact_mod_cast hmd)]; simp; exact_mod_cast hμ
-  have hμ0 : 0 < μ := by linarith
-  obtain ⟨hb, hw, hy⟩ := tables_bounds (hok := hok) (hs := hs) P M hP tb tw ty hT
-  have hgrow := SlotCert.dpCount_growth hP0 K μ (1 / (μ ^ (n₀ + 3 * M) * (Vmax + 1)))
-    (fun h e => (get2 vt h e : ℚ)) n₀ hμ0 (by positivity) (hstep_of_stepOk hmn hmd hS)
-    (by
-      intro m hm1 hm2 h' hh'
-      have hd := hwin (m - n₀) (by omega) h' hh'
-      rw [show n₀ + (m - n₀) = m by omega] at hd
-      have hv := hV h' hh' ((h' + m) % P) (Nat.mod_lt _ hP0)
-      have hpow : μ ^ m ≤ μ ^ (n₀ + 3 * M) := pow_le_pow_right₀ hμ1 hm2
-      have hle : 1 / (μ ^ (n₀ + 3 * M) * (Vmax + 1)) * μ ^ m *
-          (get2 vt h' ((h' + m) % P) : ℚ) ≤ 1 := by
-        have hA : (0 : ℚ) < μ ^ (n₀ + 3 * M) * (Vmax + 1) := by positivity
-        rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_one hA, one_mul]
-        have hv' : (get2 vt h' ((h' + m) % P) : ℚ) ≤ Vmax + 1 := by
-          have : (get2 vt h' ((h' + m) % P) : ℚ) ≤ Vmax := by exact_mod_cast hv
-          linarith
-        exact mul_le_mul hpow hv' (by positivity) (by positivity)
-      exact hle.trans (by exact_mod_cast hd))
-  have h1 := hgrow n hn h hh
-  have h2 := SlotCert.dpCount_le_slotCount M K n h hh
-  have h3 := SlotCert.count_le_card (C := C) D K hb hw hy n h
-  rw [hP] at h3
-  calc _ ≤ (dpCount P M K h n : ℚ) := h1
-    _ ≤ ((C.vals h n).card : ℚ) := by exact_mod_cast h2.trans h3
+      ((SlotCert.ofWitnesses b p W 73 hok hs).toNest.highVals 0 (n + 1) h n).card := by
+  subst hP
+  set C := (SlotCert.ofWitnesses b p W 73 hok hs).toNest
+  set K := SlotCounts.ofTables p.length M tb tw ty
+  set K' := SlotCounts.nestOfTables p.length M tb tw ty
+  obtain ⟨hb, hw, hy⟩ := tables_bounds (hok := hok) (hs := hs) p.length M rfl tb tw ty hT
+  have hL : C.LevelsOk := NestCert.levelsOk_64 rfl rfl rfl
+  refine nest_growth_of_checks (C := C) hL D K' hb hw ?_ 0 M M M (levelOne K') ?_
+    (SlotCounts.renewOfTables p.length M tb tw ty) ?_ (fun _ _ _ _ => le_rfl) ?_ hP0
+    mn md hmd hμ vt Vmax hV hS n₀ hwin
+  · intro g Ly
+    by_cases h0 : Ly = 0
+    · simp [K', SlotCounts.nestOfTables, h0]
+    · have := hy g Ly
+      simp only [SlotCert.yOpts, h0, ↓reduceIte] at this
+      simp only [K', SlotCounts.nestOfTables, h0, ↓reduceIte]
+      exact this
+  · intro ℓ h n
+    rcases ℓ with _ | _ | k
+    · simp [levelOne]
+    · simp [levelOne, locB]
+    · simp [levelOne]
+  · intro h L1 L
+    by_cases h1 : L1 = 1 <;> simp [SlotCounts.renewOfTables, renewK, h1] <;> exact le_rfl
+  · intro g Ly
+    by_cases h0 : Ly = 0
+    · simp [SlotCounts.renewOfTables, renewK, h0]
+    · simp [SlotCounts.renewOfTables, renewK, h0, levelOne, K', SlotCounts.nestOfTables]
 
 end PtpLean

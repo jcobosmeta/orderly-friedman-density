@@ -170,7 +170,7 @@ def sub_mod(a: int, c: int) -> int:
 
 
 def dp_counts(base, w, yc, n_max):
-    """dpCount(h, n) for n <= n_max, exactly as Slots.slotTable computes it."""
+    """dpCount(h, n) for n <= n_max, as NestSlots' slotTable computes it (Mx = Mu = My = M)."""
     M = MAX_LEN
     K = lambda f, *a: f(*a)
     def B(h, L1, L):

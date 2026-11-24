@@ -4,8 +4,8 @@ import PtpLean.Cert9.Defs
 namespace PtpLean
 open Cert9 SlotCert NestCert
 
-theorem step9 : StepOk3 3 10 10 72 K9r 9001 1000 vt9 := by
-  unfold StepOk3; decide +kernel
+theorem step9 : StepOk 3 10 10 72 K9r 9001 1000 vt9 := by
+  unfold StepOk; decide +kernel
 
 theorem DP9_win : ∀ n < 93, ∀ h < 3, 1 ≤ DP9f h (n09 + n) := by decide +kernel
 

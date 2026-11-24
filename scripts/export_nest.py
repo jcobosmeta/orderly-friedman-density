@@ -17,7 +17,7 @@ by the kernel (B is the base):
 - TB[l][h][n]: the layouts of level l of n digits from phase h, by the paper's recursion
   (`NestCert.nestG`), for levels up to LS + 1 and lengths up to MY;
 - YLB[k][g][n]: the y options of level k + 2 (piece values plus twice the layouts of levels
-  <= k + 1), read by the level checks (`locBY`) instead of re-summed in every term;
+  <= k + 1), read by the level checks (`locB`) instead of re-summed in every term;
 - vtB: a positive vector for the renewal family of levels above LS (y nested from levels <= LS,
   y up to MY digits) at the growth rate MU;
 - DPB: the renewal family's count, checked entry by entry, for the window.
@@ -239,7 +239,7 @@ def vector(w, yr):
 
 
 def dp(base_r, w, yr, nmax):
-    """SlotCert.dpCount3 of the renewal counts (base = level LS + 1)."""
+    """SlotCert.dpCount of the renewal counts (base = level LS + 1)."""
     D = [[0] * (nmax + 1) for _ in range(P)]
     for n in range(1, nmax + 1):
         for h in range(P):
@@ -325,7 +325,7 @@ end PtpLean
                 body = (f"/- Base-@B certificate: level table, level {l}, phase {h}, lengths {lo} to {lo + cnt - 1} {GEN} -/\n"
                         + HDR +
                         f"theorem T@B_loc{l}_{h}{'abcdefgh'[part]} : ∀ n < {lo + cnt}, {lo} ≤ n →\n"
-                        f"    T@Bf {l} {h} n ≤ locBY 3 {MX} {MU_} K@B T@Bf Y@Bf {l} {h} n := by\n"
+                        f"    T@Bf {l} {h} n ≤ locB 3 {MX} {MU_} K@B T@Bf Y@Bf {l} {h} n := by\n"
                         "  decide +kernel\n\nend PtpLean\n")
                 _write(os.path.join(ROOT, "Cert@B", name + ".lean"), body)
     for h in range(P):
@@ -339,8 +339,8 @@ end PtpLean
                     "  decide +kernel\n\nend PtpLean\n")
             _write(os.path.join(ROOT, "Cert@B", name + ".lean"), body)
     misc = (f"/- Base-@B certificate: the growth step, the window, the vector {GEN} -/\n" + HDR +
-            f"theorem step@B : StepOk3 3 {MX} {MU_} {MY} K@Br {MU.numerator} {MU.denominator} vt@B := by\n"
-            "  unfold StepOk3; decide +kernel\n\n"
+            f"theorem step@B : StepOk 3 {MX} {MU_} {MY} K@Br {MU.numerator} {MU.denominator} vt@B := by\n"
+            "  unfold StepOk; decide +kernel\n\n"
             f"theorem DP@B_win : ∀ n < {WIN + 1}, ∀ h < 3, 1 ≤ DP@Bf h (n0@B + n) := by decide +kernel\n\n"
             f"theorem DP@B_range : n0@B + {WIN} = {NTOP} := by decide\n\n"
             f"theorem vt@B_le : ∀ h < 3, ∀ e < 3, get2 vt@B h e ≤ {VMAX} := by decide +kernel\n\n"
@@ -367,8 +367,7 @@ def write_all(ROOT, mods, NTOP):
     L += [f"import PtpLean.Cert@B.{m}" for m in mods]
     L += ["import Mathlib.Tactic.IntervalCases", "", "namespace PtpLean", "open Cert@B SlotCert NestCert", ""]
     L += ["/-- The `y` options are below the true ones. -/",
-          "theorem Y@B_all : ∀ k g Ly, Y@Bf k g Ly ≤",
-          "    K@B.yc g Ly + 2 * ((List.range (k + 2)).map fun j => T@Bf j g Ly).sum := by",
+          "theorem Y@B_all : ∀ k g Ly, Y@Bf k g Ly ≤ ySum K@B T@Bf k g Ly := by",
           "  intro k g Ly",
           f"  by_cases hr : k < {LEVELS - 1} ∧ g < 3 ∧ Ly ≤ {NMAX}",
           "  · obtain ⟨hk, hg, hLy⟩ := hr",
@@ -376,7 +375,7 @@ def write_all(ROOT, mods, NTOP):
     L += [f"    · exact Y@B_le{k} g hg Ly (by omega)" for k in range(LEVELS - 1)]
     L += ["  · simp [Y@Bf, hr]", ""]
     L += ["/-- **The table is a lower bound for the level counts** (checked entry by entry). -/",
-          f"theorem T@B_all : ∀ ℓ h n, T@Bf ℓ h n ≤ locBY 3 {MX} {MU_} K@B T@Bf Y@Bf ℓ h n := by",
+          f"theorem T@B_all : ∀ ℓ h n, T@Bf ℓ h n ≤ locB 3 {MX} {MU_} K@B T@Bf Y@Bf ℓ h n := by",
           "  intro ℓ h n",
           f"  by_cases hr : ℓ ≤ {LEVELS} ∧ h < 3 ∧ n ≤ {NMAX}",
           "  · obtain ⟨hℓ, hh, hn⟩ := hr",

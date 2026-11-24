@@ -2,19 +2,18 @@
 # Checking a nested certificate's numbers
 
 The kernel-side checks for `NestSlots`: the one-level step in natural numbers with separate slot
-bounds (`StepOk3`, the `Mx`, `Mu`, `My` version of `SlotCheck.StepOk`), and `nest_growth_of_checks`,
+bounds for the `x`, `u` and `y` slots (`StepOk`), and `nest_growth_of_checks`,
 which turns the step check, a checked table of level counts and a window where every phase has a
-layout into `C₀ μ^n` distinct values. (`SlotCheck`'s step check is the case of one bound: in the
-README's cleanup list.)
+layout into `C₀ μ^n` distinct values, and count tables checked entry by entry.
 -/
 import PtpLean.NestSlots
-import PtpLean.SlotCheck
+import Mathlib.Algebra.BigOperators.Field
 
 namespace PtpLean
 open SlotCert
 
 /-- The right side of the one-level check, times `mn^(3M)`, at `μ = mn / md`. -/
-def stepRHS3 (P Mx Mu My : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List ℕ)) (h e : ℕ) : ℕ :=
+def stepRHS (P Mx Mu My : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List ℕ)) (h e : ℕ) : ℕ :=
   ((List.range Mx).map fun i => ((List.range (Mu + 1)).map fun Lu =>
     ((List.range (My + 1)).map fun Ly =>
       K.w h (i + 1) (subMod P e (Lu + Ly)) Lu * K.yc (subMod P e Ly) Ly *
@@ -22,11 +21,11 @@ def stepRHS3 (P Mx Mu My : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List 
         get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly))).sum).sum).sum
 
 /-- The one-level check: `v ≤ T v` at `1/μ`, multiplied by `mn^(3M)`. -/
-def StepOk3 (P Mx Mu My : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List ℕ)) : Prop :=
-  ∀ h < P, ∀ e < P, get2 vt h e * mn ^ ((Mx + Mu + My)) ≤ stepRHS3 P Mx Mu My K mn md vt h e
+def StepOk (P Mx Mu My : ℕ) (K : SlotCounts) (mn md : ℕ) (vt : List (List ℕ)) : Prop :=
+  ∀ h < P, ∀ e < P, get2 vt h e * mn ^ ((Mx + Mu + My)) ≤ stepRHS P Mx Mu My K mn md vt h e
 
-theorem hstep3_of_stepOk3 {P Mx Mu My : ℕ} {K : SlotCounts} {mn md : ℕ} (hmn : 0 < mn) (hmd : 0 < md)
-    {vt : List (List ℕ)} (hS : StepOk3 P Mx Mu My K mn md vt) :
+theorem hstep_of_stepOk {P Mx Mu My : ℕ} {K : SlotCounts} {mn md : ℕ} (hmn : 0 < mn) (hmd : 0 < md)
+    {vt : List (List ℕ)} (hS : StepOk P Mx Mu My K mn md vt) :
     ∀ h < P, ∀ e < P, (get2 vt h e : ℚ) ≤
       ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
         (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
@@ -56,17 +55,17 @@ theorem hstep3_of_stepOk3 {P Mx Mu My : ℕ} {K : SlotCounts} {mn md : ℕ} (hmn
       (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
           ((mn : ℚ) / md) ^ (i + 1 + Lu + Ly) *
             (get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) : ℚ)) =
-      (stepRHS3 P Mx Mu My K mn md vt h e : ℚ) / (mn : ℚ) ^ ((Mx + Mu + My)) := by
+      (stepRHS P Mx Mu My K mn md vt h e : ℚ) / (mn : ℚ) ^ ((Mx + Mu + My)) := by
     rw [Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun Lu hLu =>
       Finset.sum_congr rfl fun Ly hLy => hterm i hi Lu hLu Ly hLy]
     simp only [← Finset.sum_div]
     congr 1
-    have hnat : stepRHS3 P Mx Mu My K mn md vt h e =
+    have hnat : stepRHS P Mx Mu My K mn md vt h e =
         ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
           K.w h (i + 1) (subMod P e (Lu + Ly)) Lu * K.yc (subMod P e Ly) Ly *
             md ^ (i + 1 + Lu + Ly) * mn ^ ((Mx + Mu + My) - (i + 1 + Lu + Ly)) *
             get2 vt ((h + (i + 1)) % P) (subMod P e (Lu + Ly)) := by
-      unfold stepRHS3
+      unfold stepRHS
       simp only [sum_range_list]
     rw [hnat]
     push_cast
@@ -75,7 +74,7 @@ theorem hstep3_of_stepOk3 {P Mx Mu My : ℕ} {K : SlotCounts} {mn md : ℕ} (hmn
   exact_mod_cast hS h hh e he
 
 /-- **Growth from checked numbers, nested.** With a checked table of level counts (`hloc`), the
-step check at `μ = mn / md` (`StepOk3`), a vector bounded by `Vmax`, and a layout of the renewal
+step check at `μ = mn / md` (`StepOk`), a vector bounded by `Vmax`, and a layout of the renewal
 family at every length of a window from `n₀`, the `n` digits from phase `h` make at least
 `μ^n / (μ^(n₀ + Mx + Mu + My) (Vmax + 1))` distinct nested values, for every `n ≥ n₀`. -/
 theorem nest_growth_of_checks {b : ℕ} {p : List ℕ} {C : NestCert b p} (hL : C.LevelsOk)
@@ -84,15 +83,15 @@ theorem nest_growth_of_checks {b : ℕ} {p : List ℕ} {C : NestCert b p} (hL : 
     (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.W h L1 g Lu).card)
     (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card)
     (Ls Mx Mu My : ℕ) (T : ℕ → ℕ → ℕ → ℕ)
-    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n)
+    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T (ySum K T) ℓ h n)
     (K'' : SlotCounts) (hKb : ∀ h L1 L, K''.base h L1 L ≤ (renewK Ls K T).base h L1 L)
     (hKw : ∀ h L1 g Lu, K''.w h L1 g Lu ≤ (renewK Ls K T).w h L1 g Lu)
     (hKy : ∀ g Ly, K''.yc g Ly ≤ (renewK Ls K T).yc g Ly) (hP : 0 < p.length)
     (mn md : ℕ) (hmd : 0 < md) (hμ : md ≤ mn) (vt : List (List ℕ)) (Vmax : ℕ)
     (hV : ∀ h < p.length, ∀ e < p.length, get2 vt h e ≤ Vmax)
-    (hS : StepOk3 p.length Mx Mu My K'' mn md vt)
+    (hS : StepOk p.length Mx Mu My K'' mn md vt)
     (n₀ : ℕ) (hwin : ∀ n < Mx + Mu + My + 1, ∀ h < p.length,
-      1 ≤ dpCount3 p.length Mx Mu My K'' h (n₀ + n)) :
+      1 ≤ dpCount p.length Mx Mu My K'' h (n₀ + n)) :
     ∀ n, n₀ ≤ n → ∀ h < p.length,
       1 / (((mn : ℚ) / md) ^ (n₀ + (Mx + Mu + My)) * (Vmax + 1)) * ((mn : ℚ) / md) ^ n *
         (get2 vt h ((h + n) % p.length) : ℚ) ≤ (C.highVals Ls (n + 1) h n).card := by
@@ -104,7 +103,7 @@ theorem nest_growth_of_checks {b : ℕ} {p : List ℕ} {C : NestCert b p} (hL : 
   have hμ0 : 0 < μ := by linarith
   refine NestCert.nest_growth hL D K hbase hw hy Ls Mx Mu T hloc K'' hKb hKw hKy hP μ
     (1 / (μ ^ (n₀ + (Mx + Mu + My)) * (Vmax + 1))) (fun h e => (get2 vt h e : ℚ)) n₀ hμ0
-    (by positivity) (hstep3_of_stepOk3 hmn hmd hS) ?_ n hn h hh
+    (by positivity) (hstep_of_stepOk hmn hmd hS) ?_ n hn h hh
   intro m hm1 hm2 h' hh'
   have hd := hwin (m - n₀) (by omega) h' hh'
   rw [show n₀ + (m - n₀) = m by omega] at hd
@@ -134,19 +133,19 @@ def locD (P Mx Mu My : ℕ) (K : SlotCounts) (Dt : ℕ → ℕ → ℕ) (h n : �
       else 0).sum).sum).sum
 
 /-- **A table checked one entry at a time is a lower bound for the kernel's count**, up to the
-length checked; so the window can be checked on the table, without evaluating `dpCount3`. -/
-theorem table_le_dpCount3 {P Mx Mu My : ℕ} (K : SlotCounts) (Dt : ℕ → ℕ → ℕ) (N : ℕ)
+length checked; so the window can be checked on the table, without evaluating `dpCount`. -/
+theorem table_le_dpCount {P Mx Mu My : ℕ} (K : SlotCounts) (Dt : ℕ → ℕ → ℕ) (N : ℕ)
     (hloc : ∀ n ≤ N, ∀ h < P, Dt h n ≤ locD P Mx Mu My K Dt h n) :
-    ∀ n ≤ N, ∀ h < P, Dt h n ≤ dpCount3 P Mx Mu My K h n := by
+    ∀ n ≤ N, ∀ h < P, Dt h n ≤ dpCount P Mx Mu My K h n := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro hn h hh
   refine le_trans (hloc n hn h hh) ?_
   rcases n with _ | n
-  · rw [dpCount3_zero]
+  · rw [dpCount_zero]
     simp [locD]
-  · rw [dpCount3_succ Mx Mu My K hh, locD, sum_range_list, sum_range_list]
+  · rw [dpCount_succ Mx Mu My K hh, locD, sum_range_list, sum_range_list]
     apply add_le_add le_rfl
     apply Finset.sum_le_sum; intro i _
     rw [sum_range_list]
@@ -155,40 +154,6 @@ theorem table_le_dpCount3 {P Mx Mu My : ℕ} (K : SlotCounts) (Dt : ℕ → ℕ 
     apply Finset.sum_le_sum; intro Ly _
     split_ifs with hlt
     · exact Nat.mul_le_mul_left _ (ih _ (by omega) (by omega) _ (Nat.mod_lt _ (by omega)))
-    · exact le_rfl
-
-/-! ### Level tables with precomputed `y` options -/
-
-/-- `locB` with the `y` options read from a table `Yf k g Ly` (for level `k + 2`) instead of
-summing the levels below inside every term: the kernel's work per entry drops by the number of
-levels. -/
-def locBY (P Mx Mu : ℕ) (K : NestCounts) (T Yf : ℕ → ℕ → ℕ → ℕ) (ℓ h n : ℕ) : ℕ :=
-  match ℓ with
-  | 0 => 0
-  | 1 => ((List.range n).map fun i => K.base h (i + 1) (n - (i + 1))).sum
-  | k + 2 =>
-    ((List.range Mx).map fun i => ((List.range (Mu + 1)).map fun Lu =>
-      ((List.range n).map fun Ly =>
-        if i + 1 + Lu + Ly < n then
-          K.w h (i + 1) ((h + (n - (Lu + Ly))) % P) Lu *
-            (T (k + 1) ((h + (i + 1)) % P) (n - (i + 1 + Lu + Ly)) *
-              (if Ly = 0 then 1 else Yf k ((h + (n - Ly)) % P) Ly))
-        else 0).sum).sum).sum
-
-/-- With `y` options below the true ones, `locBY` is below `locB`. -/
-theorem locBY_le_locB (P Mx Mu : ℕ) (K : NestCounts) (T Yf : ℕ → ℕ → ℕ → ℕ)
-    (hY : ∀ k g Ly, Yf k g Ly ≤ K.yc g Ly + 2 * ((List.range (k + 2)).map fun j => T j g Ly).sum)
-    (ℓ h n : ℕ) : locBY P Mx Mu K T Yf ℓ h n ≤ locB P Mx Mu K T ℓ h n := by
-  rcases ℓ with _ | _ | k
-  · exact le_rfl
-  · exact le_rfl
-  · simp only [locBY, locB]
-    apply List.sum_le_sum; intro i _
-    apply List.sum_le_sum; intro Lu _
-    apply List.sum_le_sum; intro Ly _
-    split_ifs
-    · exact le_rfl
-    · exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (hY _ _ _))
     · exact le_rfl
 
 end PtpLean

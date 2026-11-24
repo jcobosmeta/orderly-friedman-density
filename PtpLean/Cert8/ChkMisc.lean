@@ -4,8 +4,8 @@ import PtpLean.Cert8.Defs
 namespace PtpLean
 open Cert8 SlotCert NestCert
 
-theorem step8 : StepOk3 3 7 7 40 K8r 1601 200 vt8 := by
-  unfold StepOk3; decide +kernel
+theorem step8 : StepOk 3 7 7 40 K8r 1601 200 vt8 := by
+  unfold StepOk; decide +kernel
 
 theorem DP8_win : ∀ n < 55, ∀ h < 3, 1 ≤ DP8f h (n08 + n) := by decide +kernel
 

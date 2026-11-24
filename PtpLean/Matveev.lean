@@ -276,11 +276,4 @@ theorem linFormBound_of_matveev (hM : MatveevRational) {B : ℕ} (hB : 1 ≤ B) 
     refine hfinish _ (le_of_eq ?_) hmat
     rw [matveevK, ← hA]; push_cast; ring
 
-/-- With Matveev's theorem, the decoding lemma's threshold exists for every `B ≥ 1`. -/
-theorem exists_threshold_of_matveev (B : ℕ) :
-    ∃ E₀, B + 1 ≤ E₀ ∧
-      ∀ E, E₀ ≤ E → (2 : ℝ) ^ (B + 2) / 2 ^ E < matveevF B (B * (E + 1) + 1) :=
-  exists_threshold (c := Real.exp (-matveevK B)) (κ := matveevK B) (Real.exp_pos _)
-    (fun _ => le_rfl)
-
 end PtpLean

@@ -24,9 +24,9 @@ theorem chunkValue_pat6 : Expr.chunkValue 6 pat6 = 137 := by decide
 
 /-- The growth bound in `ℝ`. -/
 theorem growth6_real (hM : MatveevRational) (n : ℕ) (hn : 4 ≤ n) :
-    (c6 : ℝ) * (13 / 2 : ℝ) ^ n ≤ (cert6.vals 0 n).card := by
+    (c6 : ℝ) * (13 / 2 : ℝ) ^ n ≤ (cert6.toNest.highVals 0 (n + 1) 0 n).card := by
   have := growth6 hM n hn 0 (by norm_num)
-  have h' : ((c6 * (13 / 2 : ℚ) ^ n : ℚ) : ℝ) ≤ (((cert6.vals 0 n).card : ℚ) : ℝ) :=
+  have h' : ((c6 * (13 / 2 : ℚ) ^ n : ℚ) : ℝ) ≤ (((cert6.toNest.highVals 0 (n + 1) 0 n).card : ℚ) : ℝ) :=
     Rat.cast_le.mpr this
   push_cast at h'
   exact h'
@@ -37,7 +37,7 @@ last `c` make `k`: `6^(3r+1) · 3r ≤ ε · #values(c copies)`, because `6^(3r+
 theorem base6_windows (hM : MatveevRational) (ε : ℝ) (hε : 0 < ε) : ∃ j c : ℕ, 1 ≤ j ∧
     4 ≤ 3 * c ∧ infixOverhead 6 3 j + c = 137 ^ (j * 137) ∧
     (6 : ℝ) ^ (3 * (infixOverhead 6 3 j + c) + 1) * ((3 * (infixOverhead 6 3 j + c) : ℕ) : ℝ) ≤
-      ε * (cert6.vals 0 (3 * c)).card := by
+      ε * (cert6.toNest.highVals 0 (3 * c + 1) 0 (3 * c)).card := by
   -- the large constants stay symbols
   obtain ⟨L, hL, hLpos⟩ : ∃ L : ℝ, L = 6 ^ 142 ∧ 0 < L := ⟨_, rfl, pow_pos (by norm_num) _⟩
   obtain ⟨κ, hκ, hκpos⟩ : ∃ κ : ℝ, κ = (c6 : ℝ) ∧ 0 < κ :=
@@ -90,7 +90,7 @@ theorem base6_windows (hM : MatveevRational) (ε : ℝ) (hε : 0 < ε) : ∃ j c
     _ = (6 : ℝ) ^ (3 * c) * (C * (c : ℝ) ^ 2) := by rw [hC]; ring
     _ ≤ (6 : ℝ) ^ (3 * c) * (ε * κ * ρ ^ c) := by gcongr
     _ = ε * (κ * (13 / 2 : ℝ) ^ (3 * c)) := by rw [h132]; ring
-    _ ≤ ε * (cert6.vals 0 (3 * c)).card := by gcongr
+    _ ≤ ε * (cert6.toNest.highVals 0 (3 * c + 1) 0 (3 * c)).card := by gcongr
 
 /-- **Orderly Friedman numbers (A080035's rules) have natural density 1 in base 6**, given
 Matveev's theorem (`MatveevRational`, a hypothesis: stated, not proved). -/
@@ -100,7 +100,7 @@ theorem orderlyFriedman_density_one_base6 (hM : MatveevRational) :
   obtain ⟨j, c, hj, hc, hr, hbig⟩ := base6_windows hM ε hε
   have hlen : (rep pat6 (infixOverhead 6 3 j + c)).length = 3 * (infixOverhead 6 3 j + c) := by
     rw [length_rep]; rfl
-  refine ⟨rep pat6 (infixOverhead 6 3 j + c), cert6.vals 0 (3 * c), ?_, ?_, ?_, ?_⟩
+  refine ⟨rep pat6 (infixOverhead 6 3 j + c), cert6.toNest.highVals 0 (3 * c + 1) 0 (3 * c), ?_, ?_, ?_, ?_⟩
   · intro h
     have := congrArg List.length h
     rw [hlen] at this
@@ -112,9 +112,7 @@ theorem orderlyFriedman_density_one_base6 (hM : MatveevRational) :
     omega
   · rw [hlen]; exact hbig
   · intro k hk x t N hx ht hN
-    have hT : cert6.B + 1 ≤ 2 ^ cert6.zmin := by
-      show 64 + 1 ≤ 2 ^ 73; norm_num
-    obtain ⟨hkm, hk2⟩ := cert6.vals_spec hT (3 * c) 0 k hk
+    obtain ⟨hkm, hk2⟩ := cert6.toNest.highVals_makes (NestCert.levelsOk_64 rfl rfl rfl) hk
     have hkm' : Makes 6 (rep pat6 c) k := by
       rw [← piece_zero_mul]
       exact hkm

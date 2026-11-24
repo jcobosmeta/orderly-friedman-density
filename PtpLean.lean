@@ -12,8 +12,6 @@ import PtpLean.Decoding
 import PtpLean.Matveev
 import PtpLean.Slots
 import PtpLean.Threshold
-import PtpLean.ThresholdSharp
-import PtpLean.Levels
 import PtpLean.NestSlots
 import PtpLean.NestCheck
 import PtpLean.Cert8
@@ -53,26 +51,27 @@ counts (`Base8Counts`, `Base9Counts`), likewise hypotheses. Base 10 takes one hy
 /-! The decoding lemma (bases 6 to 10): proved from an abstract lower bound `LinFormBound`,
 which is a hypothesis of the theorem, not an axiom. -/
 #print axioms PtpLean.decode_products
-#print axioms PtpLean.decode
-#print axioms PtpLean.exists_threshold
+#print axioms PtpLean.decode_sums
 
 /-! Matveev's theorem enters as the hypothesis `MatveevRational` (stated, not proved), so it
 never appears among the axioms. -/
 #print axioms PtpLean.linFormBound_of_matveev
-#print axioms PtpLean.exists_threshold_of_matveev
 
-/-! The slot encoding (bases 6 to 10): distinct values from layouts, and growth at every length. -/
-#print axioms PtpLean.SlotCert.count_le_card
+/-! The kernel's count of layouts, and growth at every length. -/
 #print axioms PtpLean.SlotCert.dpCount_le_slotCount
 #print axioms PtpLean.SlotCert.dpCount_growth
 
-/-! The explicit threshold: Matveev's theorem gives the decoder for values below `2^64`. -/
+/-! The explicit thresholds: Matveev's theorem gives the decoders for values below `2^64` and
+`2^4096`. -/
 #print axioms PtpLean.matveev_threshold
-#print axioms PtpLean.decoder64
 #print axioms PtpLean.matveev_threshold_4096
-#print axioms PtpLean.decode_sums_T
-#print axioms PtpLean.matveev_threshold_half
+#print axioms PtpLean.nestDecoder64
+#print axioms PtpLean.nestDecoder4096
 #print axioms PtpLean.level_step
+
+/-! Bases 6 and 7 as nested certificates. -/
+#print axioms PtpLean.SlotCert.toNest
+#print axioms PtpLean.nest_growth_of_witnesses
 
 /-! The base-6 certificate and its growth. -/
 #print axioms PtpLean.cert6

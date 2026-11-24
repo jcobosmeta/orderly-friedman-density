@@ -1,19 +1,69 @@
 /-
 # Nested slots: layouts by level, with a nested `y`
 
-The slot encoding of `Slots.lean` with the paper's nested sums (Sections 4.4 and 4.5), as bases 8
-to 10 need. A layout of level 1 is `x^z`; a layout of level `ℓ + 1` is `U x^E + Y` with `E` of
+The slot encoding with the paper's nested sums (Sections 4.4 and 4.5), for bases 6 to 9 (bases 6
+and 7 use no nested `y`: `SlotCert.toNest`). A layout of level 1 is `x^z`; a layout of level `ℓ + 1` is `U x^E + Y` with `E` of
 level `ℓ`, a pair `(x, U)` from the certificate's pair sets (absent `u`: `U = 1`; every pair has
 `x ∤ U`, however the certificate proves it), and `Y` either absent, `±` a piece value, or `±` a
 value of any level up to `ℓ`. The digits are in the order `x`, `E`, `u`, `Y`.
 
-The levels are separated by size (`Levels.lean`): level `ℓ` lies in `[lo ℓ, hi ℓ]`, with
+The levels are separated by size (`level_step`, `level_sep`): level `ℓ` lies in `[lo ℓ, hi ℓ]`, with
 `lo 1 = 2^zmin`, `hi 1 = 2^(B 2^Bz)`, `lo (ℓ+1) = 2^(lo ℓ - 1)`, `hi (ℓ+1) = 2^(B hi ℓ + B + 2)`,
 and `hi ℓ ≤ 2^(lo ℓ / 2)` at every level (`levels_ok`).
 -/
-import PtpLean.Levels
+import PtpLean.Threshold
+import PtpLean.Slots
 
 namespace PtpLean
+
+/-! ### Levels separated by size -/
+
+/-- **One level up.** If `B ≥ 1`, `E ∈ [a, b]`, `1 ≤ U < 2^B`, `2 ≤ x < 2^B` and `|Y| ≤ b < 2^(a-1)`, then
+`U x^E + Y` lies in `[2^(a-1), 2^(B b + B + 2)]`. -/
+theorem level_step {B a b E U x : ℕ} {Y : ℤ} (hB : 1 ≤ B) (ha : 1 ≤ a) (hEa : a ≤ E) (hEb : E ≤ b)
+    (hU : 1 ≤ U) (hUB : U < 2 ^ B) (hx : 2 ≤ x) (hxB : x < 2 ^ B) (hY : |Y| ≤ b)
+    (hb : b < 2 ^ (a - 1)) :
+    (2 : ℤ) ^ (a - 1) ≤ ((U * x ^ E : ℕ) : ℤ) + Y ∧
+      ((U * x ^ E : ℕ) : ℤ) + Y ≤ 2 ^ (B * b + B + 2) := by
+  have hxE : 2 ^ E ≤ x ^ E := Nat.pow_le_pow_left hx E
+  have h2a : 2 ^ a ≤ U * x ^ E :=
+    le_trans (Nat.pow_le_pow_right (by norm_num) hEa) (le_trans hxE (Nat.le_mul_of_pos_left _ hU))
+  have hsplit : (2 : ℕ) ^ a = 2 ^ (a - 1) + 2 ^ (a - 1) := by
+    rw [← two_mul, ← pow_succ']; congr 1; omega
+  have hYabs := abs_le.mp hY
+  constructor
+  · have : ((2 ^ a : ℕ) : ℤ) ≤ ((U * x ^ E : ℕ) : ℤ) := by exact_mod_cast h2a
+    have hb' : (b : ℤ) < 2 ^ (a - 1) := by exact_mod_cast hb
+    rw [hsplit] at this; push_cast at this ⊢
+    linarith
+  · have hxE' : x ^ E ≤ (2 ^ B) ^ b :=
+      le_trans (Nat.pow_le_pow_left hxB.le E) (Nat.pow_le_pow_right (by positivity) hEb)
+    have hUx : U * x ^ E ≤ 2 ^ (B * b + B) := by
+      calc U * x ^ E ≤ 2 ^ B * (2 ^ B) ^ b := Nat.mul_le_mul hUB.le hxE'
+        _ = 2 ^ (B * b + B) := by rw [← pow_mul, ← pow_add]; ring_nf
+    have hb2 : b ≤ 2 ^ (B * b + B) := by
+      have : b < 2 ^ b := Nat.lt_two_pow_self
+      have hbB : b ≤ B * b := Nat.le_mul_of_pos_left b (by omega)
+      exact le_trans this.le (Nat.pow_le_pow_right (by norm_num) (by omega))
+    have h4 : 2 ^ (B * b + B) + 2 ^ (B * b + B) ≤ 2 ^ (B * b + B + 2) := by
+      rw [pow_add 2 (B * b + B) 2]; omega
+    have : ((U * x ^ E : ℕ) : ℤ) + Y ≤ ((2 ^ (B * b + B) + 2 ^ (B * b + B) : ℕ) : ℤ) := by
+      push_cast
+      have : ((U * x ^ E : ℕ) : ℤ) ≤ 2 ^ (B * b + B) := by exact_mod_cast hUx
+      have : (b : ℤ) ≤ 2 ^ (B * b + B) := by exact_mod_cast hb2
+      linarith
+    calc ((U * x ^ E : ℕ) : ℤ) + Y ≤ ((2 ^ (B * b + B) + 2 ^ (B * b + B) : ℕ) : ℤ) := this
+      _ ≤ 2 ^ (B * b + B + 2) := by exact_mod_cast h4
+
+/-- The next level's bounds keep the separation. The level-`h` range is `[a, 2^b]` with
+`b ≤ 2^(a/2)`; the next range is `[2^(a-1), 2^b']` with `b' = B b + B + 2`, and the separation
+for it (`b' ≤ 2^(a-1) / 2`, the exponent form of `2^b' ≤ 2^(2^(a-1)/2)`) holds once `a` is large
+enough: `B 2^(a/2) + B + 2 ≤ 2^(a-1) / 2`. -/
+theorem level_sep {B a b : ℕ} (hb : b ≤ 2 ^ (a / 2))
+    (hbig : B * 2 ^ (a / 2) + B + 2 ≤ 2 ^ (a - 1) / 2) :
+    B * b + B + 2 ≤ 2 ^ (a - 1) / 2 := by
+  have : B * b ≤ B * 2 ^ (a / 2) := Nat.mul_le_mul_left B hb
+  omega
 
 /-- A certificate for nested slots: per phase `h` and length `L`, the values a piece makes used
 as `x`, `u`, `y` and `z`, and per pair of pieces the pairs `(x, U)` (`Lu = 0`: no `u`, `U = 1`),
@@ -215,7 +265,7 @@ theorem hi_mono (hL : C.LevelsOk) : ∀ k j, 1 ≤ j → j ≤ k → C.hi j ≤ 
 
 /-! ### What the values are -/
 
-theorem piece_zero_len' (p : List ℕ) (g : ℕ) : piece p g 0 = [] := by simp [piece]
+theorem piece_zero_len (p : List ℕ) (g : ℕ) : piece p g 0 = [] := by simp [piece]
 
 /-- The `u` slot multiplies (absent: by 1, no digits). -/
 theorem makes_mul_opt {s : List ℕ} {a : ℚ} (hs : Makes b s a) {g Lu U : ℕ}
@@ -224,7 +274,7 @@ theorem makes_mul_opt {s : List ℕ} {a : ℚ} (hs : Makes b s a) {g Lu U : ℕ}
   split_ifs at hU with h0
   · rw [Finset.mem_singleton] at hU
     subst hU; subst h0
-    simpa [piece_zero_len'] using hs
+    simpa [piece_zero_len] using hs
   · exact hs.mul (C.u_makes g Lu U hU)
 
 theorem one_le_of_mem_u {g Lu U : ℕ}
@@ -345,7 +395,7 @@ theorem lv_spec (hL : C.LevelsOk) (n : ℕ) :
 
 /-- What decoding by levels needs: a lower bound `f` for linear forms in logarithms of values
 below `2^B`, and a threshold `Eth ≤ 2^zmin` from which it beats a `y` up to half the exponent
-(`matveev_threshold_half` gives one from Matveev's theorem). -/
+(`matveev_threshold` gives one from Matveev's theorem; `decoder64` and `decoder4096` below). -/
 structure NestDecoder (B zmin : ℕ) where
   f : ℕ → ℝ
   hf : LinFormBound B f
@@ -470,7 +520,7 @@ theorem step_decode (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin)
     have : (2 : ℤ) ^ (lo1 / 2) < 2 ^ (lo1 / 2 + 1) := pow_lt_pow_right₀ (by norm_num) (by omega)
     linarith
   have hprod : q.1 ^ E * q.2 = q'.1 ^ E' * q'.2 := by
-    refine decode_sums_T (B := C.B) (T := lo1 / 2 + 1) D.hf D.hfa (E₀ := lo1) (by omega)
+    refine decode_sums (B := C.B) (T := lo1 / 2 + 1) D.hf D.hfa (E₀ := lo1) (by omega)
       (fun E hE => D.hthr _ E (by omega) (le_trans (le_trans D.hz hz) hE))
       (C.x_two _ _ _ hx) (C.x_two _ _ _ hx') (C.x_lt _ _ _ hx) (C.x_lt _ _ _ hx')
       hU.1 hU'.1 hU.2 hU'.2 (hYT (C.abs_le_of_mem_yN hL hY)) (hYT (C.abs_le_of_mem_yN hL hY'))
@@ -786,12 +836,13 @@ end NestCert
 
 namespace SlotCert
 
-/-- `Slots.slotTable` with separate bounds: the `x` piece of length `1..Mx`, the `u` slot at most
+/-- Rows `n, n - 1, …, 0` of the count of layouts, by dynamic programming with structural
+recursion (so the kernel can evaluate it): the `x` piece of length `1..Mx`, the `u` slot at most
 `Mu`, the `y` slot at most `My` (a nested `y` is long, the pieces are short). -/
-def slotTable3 (P Mx Mu My : ℕ) (K : SlotCounts) : ℕ → List (List ℕ)
+def slotTable (P Mx Mu My : ℕ) (K : SlotCounts) : ℕ → List (List ℕ)
   | 0 => [List.replicate P 0]
   | n + 1 =>
-    let T := slotTable3 P Mx Mu My K n
+    let T := slotTable P Mx Mu My K n
     ((List.range P).map fun h =>
       ((List.range Mx).map fun i =>
         if i + 1 ≤ n + 1 then K.base h (i + 1) (n + 1 - (i + 1)) else 0).sum +
@@ -804,28 +855,28 @@ def slotTable3 (P Mx Mu My : ℕ) (K : SlotCounts) : ℕ → List (List ℕ)
           else 0).sum).sum).sum) :: T
 
 /-- The computable count of layouts of `n` digits from phase `h`. -/
-def dpCount3 (P Mx Mu My : ℕ) (K : SlotCounts) (h n : ℕ) : ℕ := ((slotTable3 P Mx Mu My K n).headD []).getD h 0
+def dpCount (P Mx Mu My : ℕ) (K : SlotCounts) (h n : ℕ) : ℕ := ((slotTable P Mx Mu My K n).headD []).getD h 0
 
-theorem slotTable3_getD (P Mx Mu My : ℕ) (K : SlotCounts) :
-    ∀ n i, i ≤ n → (slotTable3 P Mx Mu My K n).getD i [] = (slotTable3 P Mx Mu My K (n - i)).headD []
-  | 0, 0, _ => by simp [slotTable3]
-  | n + 1, 0, _ => by simp [slotTable3]
+theorem slotTable_getD (P Mx Mu My : ℕ) (K : SlotCounts) :
+    ∀ n i, i ≤ n → (slotTable P Mx Mu My K n).getD i [] = (slotTable P Mx Mu My K (n - i)).headD []
+  | 0, 0, _ => by simp [slotTable]
+  | n + 1, 0, _ => by simp [slotTable]
   | n + 1, i + 1, h => by
-    rw [Nat.add_sub_add_right, ← slotTable3_getD P Mx Mu My K n i (by omega), slotTable3.eq_2]
+    rw [Nat.add_sub_add_right, ← slotTable_getD P Mx Mu My K n i (by omega), slotTable.eq_2]
     simp
 
 
-/-- The recursion behind `dpCount3`. -/
-theorem dpCount3_succ {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) {h : ℕ} (hh : h < P) (n : ℕ) :
-    dpCount3 P Mx Mu My K h (n + 1) =
+/-- The recursion behind `dpCount`. -/
+theorem dpCount_succ {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) {h : ℕ} (hh : h < P) (n : ℕ) :
+    dpCount P Mx Mu My K h (n + 1) =
       (∑ i ∈ Finset.range Mx, if i + 1 ≤ n + 1 then K.base h (i + 1) (n + 1 - (i + 1)) else 0) +
       ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
         if i + 1 + Lu + Ly < n + 1 then
           K.w h (i + 1) ((h + (n + 1 - (Lu + Ly))) % P) Lu *
             K.yc ((h + (n + 1 - Ly)) % P) Ly *
-            dpCount3 P Mx Mu My K ((h + (i + 1)) % P) (n + 1 - (i + 1 + Lu + Ly))
+            dpCount P Mx Mu My K ((h + (i + 1)) % P) (n + 1 - (i + 1 + Lu + Ly))
         else 0 := by
-  rw [dpCount3, slotTable3.eq_2]
+  rw [dpCount, slotTable.eq_2]
   simp only [List.headD_cons, List.getD_eq_getElem?_getD, List.getElem?_map,
     List.getElem?_range hh, Option.map_some, Option.getD_some]
   rw [sum_range_list, sum_range_list]
@@ -836,26 +887,26 @@ theorem dpCount3_succ {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) {h : ℕ} (hh 
   rw [sum_range_list]
   apply Finset.sum_congr rfl; intro Ly _
   split_ifs with hlt
-  · rw [dpCount3, ← List.getD_eq_getElem?_getD (l := slotTable3 P Mx Mu My K n),
-      slotTable3_getD P Mx Mu My K n _ (by omega),
+  · rw [dpCount, ← List.getD_eq_getElem?_getD (l := slotTable P Mx Mu My K n),
+      slotTable_getD P Mx Mu My K n _ (by omega),
       show n - (n - (n + 1 - (i + 1 + Lu + Ly))) = n + 1 - (i + 1 + Lu + Ly) by omega]
     simp only [List.getD_eq_getElem?_getD]
   · rfl
 
-theorem dpCount3_zero (P Mx Mu My : ℕ) (K : SlotCounts) (h : ℕ) : dpCount3 P Mx Mu My K h 0 = 0 := by
-  simp [dpCount3, slotTable3, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+theorem dpCount_zero (P Mx Mu My : ℕ) (K : SlotCounts) (h : ℕ) : dpCount P Mx Mu My K h 0 = 0 := by
+  simp [dpCount, slotTable, List.getD_eq_getElem?_getD, List.getElem?_replicate]
   split_ifs <;> rfl
 
 
 /-- The computable count is at most the full count (it uses only some of the slots). -/
-theorem dpCount3_le_slotCount {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) (n : ℕ) :
-    ∀ h, h < P → dpCount3 P Mx Mu My K h n ≤ slotCount P K h n := by
+theorem dpCount_le_slotCount {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) (n : ℕ) :
+    ∀ h, h < P → dpCount P Mx Mu My K h n ≤ slotCount P K h n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro h hh
   rcases n with _ | n
-  · rw [dpCount3_zero]; exact Nat.zero_le _
-  rw [dpCount3_succ Mx Mu My K hh, slotCount]
+  · rw [dpCount_zero]; exact Nat.zero_le _
+  rw [dpCount_succ Mx Mu My K hh, slotCount]
   apply add_le_add
   · -- the level-1 part: a sub-sum
     rw [← Finset.sum_filter]
@@ -895,15 +946,15 @@ theorem dpCount3_le_slotCount {P : ℕ} (Mx Mu My : ℕ) (K : SlotCounts) (n : �
 the one-level check at `1/μ` (`hstep`: the paper's operator, applied to `v`, is at least `v`),
 and the count is at least `C₀ μ^n v` on a window of `3M + 1` lengths, then it is at least
 `C₀ μ^n v` at every length from the window on. -/
-theorem dpCount3_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ)
+theorem dpCount_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C₀ : ℚ) (v : ℕ → ℕ → ℚ)
     (n₀ : ℕ) (hμ : 0 < μ) (hC₀ : 0 ≤ C₀)
     (hstep : ∀ h < P, ∀ e < P, v h e ≤
       ∑ i ∈ Finset.range Mx, ∑ Lu ∈ Finset.range (Mu + 1), ∑ Ly ∈ Finset.range (My + 1),
         (K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ) /
           μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % P) (subMod P e (Lu + Ly)))
     (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + (Mx + Mu + My) → ∀ h < P,
-      C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount3 P Mx Mu My K h n) :
-    ∀ n, n₀ ≤ n → ∀ h < P, C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount3 P Mx Mu My K h n := by
+      C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount P Mx Mu My K h n) :
+    ∀ n, n₀ ≤ n → ∀ h < P, C₀ * μ ^ n * v h ((h + n) % P) ≤ dpCount P Mx Mu My K h n := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -913,7 +964,7 @@ theorem dpCount3_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C�
   obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
   set e := (h + (n' + 1)) % P with he
   have heP : e < P := Nat.mod_lt _ hP
-  rw [dpCount3_succ Mx Mu My K hh]
+  rw [dpCount_succ Mx Mu My K hh]
   push_cast
   -- each step term is at least C₀ μ^n (its share of the check)
   have hterm : ∀ i ∈ Finset.range Mx, ∀ Lu ∈ Finset.range (Mu + 1), ∀ Ly ∈ Finset.range (My + 1),
@@ -923,7 +974,7 @@ theorem dpCount3_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C�
       (if i + 1 + Lu + Ly < n' + 1 then
         (K.w h (i + 1) ((h + (n' + 1 - (Lu + Ly))) % P) Lu : ℚ) *
           (K.yc ((h + (n' + 1 - Ly)) % P) Ly : ℚ) *
-          (dpCount3 P Mx Mu My K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
+          (dpCount P Mx Mu My K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
       else 0) := by
     intro i hi Lu hLu Ly hLy
     simp only [Finset.mem_range] at hi hLu hLy
@@ -955,7 +1006,7 @@ theorem dpCount3_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C�
           rw [hnk, pow_add]
           field_simp
       _ ≤ ((K.w h (i + 1) (subMod P e (Lu + Ly)) Lu : ℚ) * (K.yc (subMod P e Ly) Ly : ℚ)) *
-            (dpCount3 P Mx Mu My K ((h + (i + 1)) % P) m : ℚ) :=
+            (dpCount P Mx Mu My K ((h + (i + 1)) % P) m : ℚ) :=
           mul_le_mul_of_nonneg_left hih hw0
 
   have hpos : (0 : ℚ) ≤ C₀ * μ ^ (n' + 1) := by positivity
@@ -969,7 +1020,7 @@ theorem dpCount3_growth {P Mx Mu My : ℕ} (hP : 0 < P) (K : SlotCounts) (μ C�
           (if i + 1 + Lu + Ly < n' + 1 then
             (K.w h (i + 1) ((h + (n' + 1 - (Lu + Ly))) % P) Lu : ℚ) *
               (K.yc ((h + (n' + 1 - Ly)) % P) Ly : ℚ) *
-              (dpCount3 P Mx Mu My K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
+              (dpCount P Mx Mu My K ((h + (i + 1)) % P) (n' + 1 - (i + 1 + Lu + Ly)) : ℚ)
           else 0) := by
         simp only [Finset.mul_sum]
         exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun Lu hLu =>
@@ -982,8 +1033,8 @@ end SlotCert
 
 /-- The counts of a renewal family: values of every level above `Ls`, built on level `Ls + 1`,
 with `Y` nested from the levels up to `Ls` only. `T` is a table of lower bounds for the level
-counts (`T ≤ nestG`, checked by the kernel). In the form `Slots.slotCount` takes, so the growth
-lemma `dpCount_growth` applies as it is. -/
+counts (`T ≤ nestG`, checked by the kernel). In the form `slotCount` takes, so the growth lemma
+`dpCount_growth` applies as it is. -/
 def renewK (Ls : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) : SlotCounts where
   base h L1 L := if L1 = 1 then T (Ls + 1) h (L + 1) else 0
   w := K.w
@@ -1141,9 +1192,16 @@ end NestCert
 
 /-! ### A table of level counts, checked one entry at a time -/
 
+/-- The `y` options of level `k + 2` on a table `T`: piece values, and twice the layouts of the
+levels up to `k + 1` (both signs). -/
+def ySum (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) (k g Ly : ℕ) : ℕ :=
+  K.yc g Ly + 2 * ((List.range (k + 2)).map fun j => T j g Ly).sum
+
 /-- One step of the level recursion, evaluated on a table `T` instead of `nestG` (list sums, so
-the kernel can compute it): the `x` piece is shorter than `Mx + 1`, the `u` slot at most `Mu`. -/
-def locB (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) (ℓ h n : ℕ) : ℕ :=
+the kernel can compute it): the `x` piece is shorter than `Mx + 1`, the `u` slot at most `Mu`,
+and the `y` options of level `k + 2` read from `Yf k` (`ySum K T` exactly, or a checked table of
+lower bounds, which saves the kernel the inner sum in every term). -/
+def locB (P Mx Mu : ℕ) (K : NestCounts) (T Yf : ℕ → ℕ → ℕ → ℕ) (ℓ h n : ℕ) : ℕ :=
   match ℓ with
   | 0 => 0
   | 1 => ((List.range n).map fun i => K.base h (i + 1) (n - (i + 1))).sum
@@ -1153,16 +1211,30 @@ def locB (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) (ℓ
         if i + 1 + Lu + Ly < n then
           K.w h (i + 1) ((h + (n - (Lu + Ly))) % P) Lu *
             (T (k + 1) ((h + (i + 1)) % P) (n - (i + 1 + Lu + Ly)) *
-              (if Ly = 0 then 1 else
-                K.yc ((h + (n - Ly)) % P) Ly +
-                  2 * ((List.range (k + 2)).map fun j => T j ((h + (n - Ly)) % P) Ly).sum))
+              (if Ly = 0 then 1 else Yf k ((h + (n - Ly)) % P) Ly))
         else 0).sum).sum).sum
+
+/-- With `y` options below others, the step is below. -/
+theorem locB_mono_y (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ) {Yf Yf' : ℕ → ℕ → ℕ → ℕ}
+    (hY : ∀ k g Ly, Yf k g Ly ≤ Yf' k g Ly) (ℓ h n : ℕ) :
+    locB P Mx Mu K T Yf ℓ h n ≤ locB P Mx Mu K T Yf' ℓ h n := by
+  rcases ℓ with _ | _ | k
+  · exact le_rfl
+  · exact le_rfl
+  · simp only [locB]
+    apply List.sum_le_sum; intro i _
+    apply List.sum_le_sum; intro Lu _
+    apply List.sum_le_sum; intro Ly _
+    split_ifs
+    · exact le_rfl
+    · exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (hY _ _ _))
+    · exact le_rfl
 
 /-- **A checked table is a lower bound for the level counts.** If every entry is at most one step
 of the recursion on the table itself (`hloc`), then `T ≤ nestG` everywhere (the bounded step only
 drops terms). -/
 theorem table_le_nestG (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ → ℕ)
-    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB P Mx Mu K T ℓ h n) (n : ℕ) :
+    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB P Mx Mu K T (ySum K T) ℓ h n) (n : ℕ) :
     ∀ ℓ h, T ℓ h n ≤ nestG P K ℓ h n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -1188,7 +1260,7 @@ theorem table_le_nestG (P Mx Mu : ℕ) (K : NestCounts) (T : ℕ → ℕ → ℕ
           apply Nat.mul_le_mul (ih _ (by omega) _ _)
           by_cases h0 : Ly = 0
           · simp [h0]
-          · simp only [h0, ↓reduceIte]
+          · simp only [h0, ↓reduceIte, ySum]
             apply Nat.add_le_add_left
             apply Nat.mul_le_mul_left
             rw [SlotCert.sum_range_list,
@@ -1225,7 +1297,7 @@ theorem nest_growth (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCoun
     (hw : ∀ h L1 g Lu, K.w h L1 g Lu ≤ (C.W h L1 g Lu).card)
     (hy : ∀ g Ly, K.yc g Ly ≤ (C.Y g Ly).card)
     (Ls Mx Mu : ℕ) (T : ℕ → ℕ → ℕ → ℕ)
-    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T ℓ h n)
+    (hloc : ∀ ℓ h n, T ℓ h n ≤ locB p.length Mx Mu K T (ySum K T) ℓ h n)
     (K'' : SlotCounts) (hKb : ∀ h L1 L, K''.base h L1 L ≤ (renewK Ls K T).base h L1 L)
     (hKw : ∀ h L1 g Lu, K''.w h L1 g Lu ≤ (renewK Ls K T).w h L1 g Lu)
     (hKy : ∀ g Ly, K''.yc g Ly ≤ (renewK Ls K T).yc g Ly)
@@ -1237,19 +1309,75 @@ theorem nest_growth (hL : C.LevelsOk) (D : NestDecoder C.B C.zmin) (K : NestCoun
           μ ^ (i + 1 + Lu + Ly) * v ((h + (i + 1)) % p.length) (SlotCert.subMod p.length e (Lu + Ly)))
     (hwin : ∀ n, n₀ ≤ n → n ≤ n₀ + (Mx' + Mu' + My) → ∀ h < p.length,
       C₀ * μ ^ n * v h ((h + n) % p.length) ≤
-        SlotCert.dpCount3 p.length Mx' Mu' My K'' h n) :
+        SlotCert.dpCount p.length Mx' Mu' My K'' h n) :
     ∀ n, n₀ ≤ n → ∀ h < p.length,
       C₀ * μ ^ n * v h ((h + n) % p.length) ≤ (C.highVals Ls (n + 1) h n).card := by
   intro n hn h hh
-  have h1 := SlotCert.dpCount3_growth hP K'' μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
-  have h2 := (SlotCert.dpCount3_le_slotCount Mx' Mu' My K'' n h hh).trans
+  have h1 := SlotCert.dpCount_growth hP K'' μ C₀ v n₀ hμ hC₀ hstep hwin n hn h hh
+  have h2 := (SlotCert.dpCount_le_slotCount Mx' Mu' My K'' n h hh).trans
     (slotCount_mono p.length hKb hKw hKy n h)
   have h3 := slotCount_renew_le p.length Ls K T
     (fun ℓ h n => table_le_nestG p.length Mx Mu K T hloc n ℓ h) n h
   have h4 := nestS_le_card hL D K hbase hw hy Ls (n + 1) h n
   calc C₀ * μ ^ n * v h ((h + n) % p.length)
-      ≤ (SlotCert.dpCount3 p.length Mx' Mu' My K'' h n : ℚ) := h1
+      ≤ (SlotCert.dpCount p.length Mx' Mu' My K'' h n : ℚ) := h1
     _ ≤ ((C.highVals Ls (n + 1) h n).card : ℚ) := by exact_mod_cast h2.trans (h3.trans h4)
+
+end NestCert
+
+/-! ### Decoders from Matveev's theorem -/
+
+set_option maxRecDepth 20000 in
+/-- Matveev's theorem decodes 64-bit values with level-1 exponents from 73 and a `y` up to half
+the exponent: the threshold is `4 (3 + 2^56 · 67) + 1 < 2^73`. -/
+noncomputable def nestDecoder64 (hM : MatveevRational) : NestCert.NestDecoder 64 73 where
+  f := matveevF 64
+  hf := linFormBound_of_matveev hM (by norm_num)
+  hfa := matveevF_antitone (by norm_num)
+  Eth := 4 * (3 + 2 ^ 56 * (8 + 59)) + 1
+  hthr := by
+    intro T E hT hE
+    have h1 : 1 ≤ 64 := by norm_num
+    have ha : 2 * 64 + 3 ≤ 2 ^ 8 := by norm_num
+    have hk : 8 * 2 ^ 56 ≤ 2 ^ 59 := by norm_num
+    exact matveev_threshold h1 matveevK_64 ha hk hT (by omega)
+  hz := by norm_num
+  hzB := by norm_num
+
+set_option maxRecDepth 20000 in
+set_option exponentiation.threshold 8192 in
+/-- Matveev's theorem decodes 4096-bit values with level-1 exponents from 4097 and a `y` up to
+half the exponent: the threshold is `4 (3 + 2^74 · 91) + 1`, far below `2^4097`. -/
+noncomputable def nestDecoder4096 (hM : MatveevRational) : NestCert.NestDecoder 4096 4097 where
+  f := matveevF 4096
+  hf := linFormBound_of_matveev hM (by norm_num)
+  hfa := matveevF_antitone (by norm_num)
+  Eth := 4 * (3 + 2 ^ 74 * (14 + 77)) + 1
+  hthr := by
+    intro T E hT hE
+    have h1 : 1 ≤ 4096 := by norm_num
+    have ha : 2 * 4096 + 3 ≤ 2 ^ 14 := by norm_num
+    have hk : 8 * 2 ^ 74 ≤ 2 ^ 77 := by norm_num
+    exact matveev_threshold h1 matveevK_4096 ha hk hT (by omega)
+  hz := by norm_num
+  hzB := by norm_num
+
+namespace NestCert
+
+variable {b : ℕ} {p : List ℕ} {C : NestCert b p}
+
+/-- Values below `2^64`, level-1 exponents in `[73, 2^64)`: the levels are separated (bases 6
+to 8). -/
+theorem levelsOk_64 (hB : C.B = 64) (hBz : C.Bz = 64) (hz : C.zmin = 73) : C.LevelsOk where
+  hB := by rw [hB]; norm_num
+  h1 := by rw [hB, hBz, hz]; norm_num
+  hz := by rw [hB, hz]; norm_num
+  hBz := by rw [hB, hz]; norm_num
+
+/-- The 64-bit decoder, for a certificate with those bounds. -/
+noncomputable def decoder64 (hM : MatveevRational) (hB : C.B = 64) (hz : C.zmin = 73) :
+    NestDecoder C.B C.zmin := by
+  rw [hB, hz]; exact nestDecoder64 hM
 
 end NestCert
 

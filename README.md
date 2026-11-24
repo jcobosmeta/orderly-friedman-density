@@ -104,52 +104,23 @@ checked by the kernel.
 | `Base5.lean` | the count for `234…`: 900 digits give more than `5^900` layouts | done (kernel) |
 | `Cert.lean` | a checker for tower certificates, and its soundness: digits, value, `x ≥ 2`, not a perfect power (integer roots by bisection, checked), distinct values | done |
 | `Cert5.lean`, `Cert5/` | the base-5 certificate: 16,147 witnesses `⟨L, x, e⟩`, the counts of the paper exactly | done (kernel) |
-| `Decoding.lean` | the decoding lemma for bases 6 to 10: `x^E u + y = x'^E' u' + y'` forces equal parts. Products by prime factorizations; sums from an abstract lower bound for linear forms in logarithms (`LinFormBound`, a hypothesis: Matveev's theorem or another bound plugs in later) | done; the level bounds and the counting come next |
+| `Decoding.lean` | the decoding lemma: `x^E u + y = x'^E' u' + y'` forces equal parts. Products by prime factorizations (`decode_products`); sums from an abstract lower bound for linear forms in logarithms (`LinFormBound`, a hypothesis that Matveev's theorem fills in), with `|y| < 2^T` for any `T` (`decode_sums`) | done |
 | `Matveev.lean` | Matveev's theorem (rational case, Corollary 2.3) **stated as a hypothesis**, and the bound it gives the decoding lemma | statement checked against Matveev's text; an outside reader should check it too |
-| `Slots.lean` | the slot encoding of bases 6 and 7: nested layouts `x^E U + Y` (`y` a single piece, `u < x`), their values are made by the digits and determine the layout (`count_le_card`); a kernel-computable count (`dpCount`); growth at every length from a positive-vector check (`dpCount_growth`) | done |
-| `Threshold.lean` | the decoding threshold made explicit: past `E > 2 (B + 2 + K (a + k))` the exponential beats Matveev's bound (`K < 2^56` for values below `2^64`), so `decoder64` serves bases 6 and 7 with level-1 exponents `z ≥ 73` | done |
-| `ThresholdSharp.lean` | the threshold for 4096-bit values at the paper's `2^78` (margin 0.86%), from decimal bounds on `log 2` and `3^4.5`: needed for base 10's level-1 slots | done |
-| `Levels.lean` | groundwork for nested `y` (bases 8 to 10): decoding with `|y| < 2^T` (`decode_sums_T`), Matveev against a `y` up to `2^(E/2)` (`matveev_threshold_half`), and the size bounds that separate levels (`level_step`, `level_sep`) | done; nested layouts come next |
-| `SlotCheck.lean` | a slot certificate from checked witnesses (`SlotCert.ofWitnesses`), count tables checked against them (pairs `u < x` by one merge), the growth check in natural numbers, and `growth_of_checks`: at least `C₀ μ^n` distinct values from `n` digits | done |
+| `Slots.lean` | slot certificates (`SlotCert`: the values of each piece used as `x`, `u`, `y`, `z`; pairs `u < x`), plain counts of layouts (`SlotCounts`, `slotCount`), and small helpers for the kernel's tables | done |
+| `Threshold.lean` | the decoding thresholds made explicit from Matveev's theorem, with decimal bounds on `log 2` and `3^4.5`: past `E > 4 (3 + K (a + k))` the exponential beats Matveev's bound for any `y` up to `2^(E/2)` (`matveev_threshold`); `K < 2^56` below `2^64`, `K < 2^74` below `2^4096`; and the paper's sharper `2^78` for 4096-bit values (`matveev_threshold_4096`, margin 0.86%) | done |
+| `SlotCheck.lean` | a slot certificate from checked witnesses (`SlotCert.ofWitnesses`), count tables checked against them (pairs `u < x` by one merge), the certificate as a nested one (`SlotCert.toNest`), and `nest_growth_of_witnesses`: at least `C₀ μ^n` distinct values from `n` digits | done |
 | `Cert6.lean`, `Cert6/` | base 6 (`345…`): 25,250 witnesses, growth at rate `13/2 > 6` (`growth6`) | done (kernel) |
 | `Cert7.lean`, `Cert7/` | base 7 (`3456…`): 40,159 witnesses, growth at rate `351/50 > 7` (`growth7`) | done (kernel) |
 | `Main6.lean`, `Main7.lean` | the theorems for bases 6 and 7, given `MatveevRational` | done |
-| `NestSlots.lean` | nested slots (bases 8 to 10): layouts by level with a nested `y`, levels separated by size, decoding by level (`lv_unique`), the paper's count per level, every level above a cutoff counted at once, and growth at every length (`nest_growth`) | done |
-| `NestCheck.lean` | the step check and growth wrapper for nested certificates, and count tables checked entry by entry (`table_le_dpCount3`) | done |
-| `Cert8.lean`, `Cert8/` | base 8 (`357…`): the counts as the hypothesis `Base8Counts`; level table with its `y` options (`locBY`), growth step at `1601/200`, window, in small modules put together by `Cert8/All.lean` | done (kernel) |
+| `NestSlots.lean` | nested slots (bases 6 to 9): layouts by level with a nested `y`, levels separated by size (`level_step`, `level_sep`), decoding by level (`lv_unique`), the paper's count per level, every level above a cutoff counted at once, growth at every length (`nest_growth`), and the decoders for 64 and 4096 bits | done |
+| `NestCheck.lean` | the step check (`StepOk`) and growth wrapper for nested certificates, and count tables checked entry by entry (`table_le_dpCount`) | done |
+| `Cert8.lean`, `Cert8/` | base 8 (`357…`): the counts as the hypothesis `Base8Counts`; level table with its `y` options as a checked table (`locB`), growth step at `1601/200`, window, in small modules put together by `Cert8/All.lean` | done (kernel) |
 | `Main8.lean` | the theorem for base 8, given `MatveevRational` and `Base8Counts` | done |
-| `Cert9.lean`, `Cert9/` | base 9 (`357…`, 4096 bits): the counts as the hypothesis `Base9Counts`; level table with its `y` options (`locBY`), growth step at `9001/1000`, window, in small modules put together by `Cert9/All.lean` | done (kernel) |
+| `Cert9.lean`, `Cert9/` | base 9 (`357…`, 4096 bits): the counts as the hypothesis `Base9Counts`; level table with its `y` options as a checked table (`locB`), growth step at `9001/1000`, window, in small modules put together by `Cert9/All.lean` | done (kernel) |
 | `Main9.lean` | the theorem for base 9, given `MatveevRational` and `Base9Counts` | done |
 | `Reduction.lean` | density 1 from counts along a subsequence of lengths: any copy count from `O(b log r)` copies (Horner), padding to whole copies, runs from any phase | done |
 | `Main10.lean` | the theorem for base 10, given `Base10Counts` (layouts and equal-value pairs per run, the paper's exact check); the second moment (`card_sq_le`) | done |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
-
-## Cleanup before release
-
-Some improved versions were added next to the old ones, in new files, so that the certificates
-already checked would not be rechecked mid-work. Before a release, keep the improved version, move
-its users over, and delete the old one (fewer files, no repetition):
-
-- `ThresholdSharp.lean` into `Threshold.lean`: one threshold lemma (the sharp one carries the
-  crude one's uses; `three_rpow_le` / `matveevK_le` and their `_sharp` twins become one each).
-- `Levels.lean`: `decode_sums_T` and `exp_le_of_close'` generalize `decode_sums` and
-  `exp_le_of_close` (`Decoding.lean`); keep the general ones there. `matveev_threshold_half`
-  and `matveev_threshold` overlap: one lemma with the `y` bound as a parameter.
-- `NestSlots.lean` generalizes `Slots.lean`: `u < x` pairs are one kind of pair set, and a
-  single-piece `y` is nesting with no lower levels. Restate bases 6 and 7 through `NestCert`
-  and drop `Slots`' own values, decoding and counting (`vals`, `vals_unique`, `count_le_card`),
-  keeping only `slotCount`, `dpCount` and `dpCount_growth`, which `NestSlots` uses; with it
-  `SlotCheck.lean` builds a `NestCert`. Small duplicates go too (`piece_zero_len'`,
-  `makes_mul_opt`, `one_le_of_mem_u`).
-- `NestSlots.lean` has `slotTable3`, `dpCount3` and `dpCount3_growth`: `Slots`' kernel count and growth
-  lemma with separate bounds for the `x`, `u` and `y` slots (one bound `M` is the case
-  `Mx = Mu = My`). Keep the general ones and move bases 6 and 7 over.
-- `NestCheck.lean` repeats `SlotCheck`'s step check with separate bounds (`StepOk3`,
-  `hstep3_of_stepOk3`) and its growth wrapper (`nest_growth_of_checks`); once bases 6 and 7 use
-  `NestCert`, keep these and drop `StepOk`, `hstep_of_stepOk` and `growth_of_checks`.
-- `NestCheck.lean`'s `locBY` (the level check with the `y` options read from a checked table)
-  is what bases 8 and 9 use; `locB` stays only as the target of `locBY_le_locB` and
-  `table_le_nestG`, so the two can become one definition with the `y` table as a parameter.
 
 ## Two differences from the paper
 

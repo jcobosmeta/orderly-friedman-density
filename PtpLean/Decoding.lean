@@ -12,14 +12,14 @@ It comes in two steps.
 
 * **Products** (`decode_products`): if `x^E u = x'^E' u'` with `E, E' ≥ B²`, then `x = x'`,
   `E = E'` and `u = u'`. Prime factorizations only: no transcendence.
-* **Sums** (`decode_sums`): if `x^E u ≠ x'^E' u'` the two products differ by less than
-  `2^(B+1)`, so the linear form `E' log x' - E log x + log u' - log u` is nonzero and smaller than
-  about `2^(B+2-E)`. A lower bound for such forms rules this out once `E` is large.
+* **Sums** (`decode_sums`): if `x^E u ≠ x'^E' u'` with `|y|, |y'| < 2^T`, the two products
+  differ by less than `2^(T+1)`, so the linear form `E' log x' - E log x + log u' - log u` is
+  nonzero and smaller than about `2^(T+2-E)`. A lower bound for such forms rules this out once
+  `E` is large. (`T` can be far above `B`: the nested `y` of bases 8 to 10 reach `2^(E/2)`.)
 
 The lower bound is a hypothesis, `LinFormBound B f`: "whenever the form is nonzero, it is at
 least `f` of the larger exponent". Matveev's theorem gives such an `f` (explicit), and so does
-any bound that is polynomial in the exponents (for example an ineffective one). Which one is
-used is decided later, when a base's theorem is stated.
+any bound that is polynomial in the exponents. The explicit thresholds are in `Threshold.lean`.
 -/
 import PtpLean.Towers
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -245,10 +245,11 @@ theorem abs_log_sub_log_le {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     calc Real.log (a / b) ≤ a / b - 1 := Real.log_le_sub_one_of_pos (div_pos ha hb)
       _ = (a - b) / b := by field_simp
 
-/-- The larger exponent is at most `B (E + 1) + 1` when `x^E u` and `x'^E' u'` are close. -/
-theorem exp_le_of_close {B x x' u u' E E' : ℕ} (hx : 1 ≤ x) (hxB : x < 2 ^ B) (huB : u < 2 ^ B)
-    (hx' : 2 ≤ x') (hu' : 1 ≤ u') (hP : 2 ^ (B + 1) ≤ x ^ E * u)
-    (hclose : x' ^ E' * u' ≤ x ^ E * u + 2 ^ (B + 1)) : E' ≤ B * (E + 1) + 1 := by
+/-- The larger exponent is at most `B (E + 1) + 1` when `x'^E' u'` exceeds `x^E u` by at most
+`x^E u` itself. -/
+theorem exp_le_of_close {B x x' u u' E E' D : ℕ} (hx : 1 ≤ x) (hxB : x < 2 ^ B) (huB : u < 2 ^ B)
+    (hx' : 2 ≤ x') (hu' : 1 ≤ u') (hD : D ≤ x ^ E * u)
+    (hclose : x' ^ E' * u' ≤ x ^ E * u + D) : E' ≤ B * (E + 1) + 1 := by
   have h1 : 2 ^ E' ≤ x' ^ E' * u' :=
     le_trans (Nat.pow_le_pow_left hx' E') (Nat.le_mul_of_pos_right _ (by omega))
   have h2 : x ^ E * u < 2 ^ (B * (E + 1)) := by
@@ -261,51 +262,47 @@ theorem exp_le_of_close {B x x' u u' E E' : ℕ} (hx : 1 ≤ x) (hxB : x < 2 ^ B
   have : 2 ^ (B * (E + 1) + 1) ≤ 2 ^ E' := Nat.pow_le_pow_right (by norm_num) (by omega)
   omega
 
-/-- **Decoding, sums.** With a lower bound `f` (decreasing) that beats `2^(B+2) / 2^E` from
-`E₀` on, `x^E u + y = x'^E' u' + y'` with `|y|, |y'| < 2^B` and `E, E' ≥ E₀` forces
-`x^E u = x'^E' u'`. -/
-theorem decode_sums {B : ℕ} {f : ℕ → ℝ} (hf : LinFormBound B f) (hfa : Antitone f) {E₀ : ℕ}
-    (hE₀B : B + 1 ≤ E₀)
-    (hE₀ : ∀ E, E₀ ≤ E → (2 : ℝ) ^ (B + 2) / 2 ^ E < f (B * (E + 1) + 1))
+/-- **Decoding, sums.** With a lower bound `f` (decreasing) that beats
+`2^(T+2) / 2^E` for every `E ≥ E₀`, `x^E u + y = x'^E' u' + y'` with `|y|, |y'| < 2^T` and
+`E, E' ≥ E₀ ≥ T + 1` forces `x^E u = x'^E' u'`. -/
+theorem decode_sums {B T : ℕ} {f : ℕ → ℝ} (hf : LinFormBound B f) (hfa : Antitone f) {E₀ : ℕ}
+    (hE₀T : T + 1 ≤ E₀)
+    (hE₀ : ∀ E, E₀ ≤ E → (2 : ℝ) ^ (T + 2) / 2 ^ E < f (B * (E + 1) + 1))
     {x x' u u' E E' : ℕ} {y y' : ℤ}
     (hx : 2 ≤ x) (hx' : 2 ≤ x') (hxB : x < 2 ^ B) (hx'B : x' < 2 ^ B)
     (hu : 1 ≤ u) (hu' : 1 ≤ u') (huB : u < 2 ^ B) (hu'B : u' < 2 ^ B)
-    (hy : |y| < 2 ^ B) (hy' : |y'| < 2 ^ B) (hE : E₀ ≤ E) (hE' : E₀ ≤ E')
+    (hy : |y| < 2 ^ T) (hy' : |y'| < 2 ^ T) (hE : E₀ ≤ E) (hE' : E₀ ≤ E')
     (h : ((x ^ E * u : ℕ) : ℤ) + y = ((x' ^ E' * u' : ℕ) : ℤ) + y') :
     x ^ E * u = x' ^ E' * u' := by
   by_contra hne
   set P := x ^ E * u with hPdef
   set P' := x' ^ E' * u' with hP'def
-  -- the products are close: |P - P'| = |y' - y| < 2^(B+1)
-  have hdiff : |(P : ℤ) - P'| < 2 ^ (B + 1) := by
+  have hdiff : |(P : ℤ) - P'| < 2 ^ (T + 1) := by
     have : (P : ℤ) - P' = y' - y := by linarith
     rw [this, pow_succ]
     calc |y' - y| ≤ |y'| + |y| := abs_sub _ _
-      _ < 2 ^ B * 2 := by linarith
-  -- and large: both at least 2^E₀ ≥ 2^(B+1)
+      _ < 2 ^ T * 2 := by linarith
   have hP2 : 2 ^ E ≤ P := le_trans (Nat.pow_le_pow_left hx E) (Nat.le_mul_of_pos_right _ hu)
   have hP'2 : 2 ^ E' ≤ P' :=
     le_trans (Nat.pow_le_pow_left hx' E') (Nat.le_mul_of_pos_right _ hu')
-  have hPB : 2 ^ (B + 1) ≤ P := le_trans (Nat.pow_le_pow_right (by norm_num) (by omega)) hP2
-  have hP'B : 2 ^ (B + 1) ≤ P' := le_trans (Nat.pow_le_pow_right (by norm_num) (by omega)) hP'2
-  have hclose1 : P' ≤ P + 2 ^ (B + 1) := by
+  have hPT : 2 ^ (T + 1) ≤ P := le_trans (Nat.pow_le_pow_right (by norm_num) (by omega)) hP2
+  have hP'T : 2 ^ (T + 1) ≤ P' := le_trans (Nat.pow_le_pow_right (by norm_num) (by omega)) hP'2
+  have hclose1 : P' ≤ P + 2 ^ (T + 1) := by
     have := (abs_lt.mp hdiff).1
-    have : (P' : ℤ) ≤ P + 2 ^ (B + 1) := by linarith
+    have : (P' : ℤ) ≤ P + 2 ^ (T + 1) := by linarith
     exact_mod_cast this
-  have hclose2 : P ≤ P' + 2 ^ (B + 1) := by
+  have hclose2 : P ≤ P' + 2 ^ (T + 1) := by
     have := (abs_lt.mp hdiff).2
-    have : (P : ℤ) ≤ P' + 2 ^ (B + 1) := by linarith
+    have : (P : ℤ) ≤ P' + 2 ^ (T + 1) := by linarith
     exact_mod_cast this
-  -- the smaller exponent m, and the larger one is at most B (m + 1) + 1
   set m := min E E' with hm
   have hmE₀ : E₀ ≤ m := le_min hE hE'
   have hmax : max E E' ≤ B * (m + 1) + 1 := by
     rcases le_total E E' with hEE | hEE
     · rw [max_eq_right hEE, hm, min_eq_left hEE]
-      exact exp_le_of_close (by omega) hxB huB hx' hu' hPB hclose1
+      exact exp_le_of_close (by omega) hxB huB hx' hu' hPT hclose1
     · rw [max_eq_left hEE, hm, min_eq_right hEE]
-      exact exp_le_of_close (by omega) hx'B hu'B hx hu hP'B hclose2
-  -- the form is nonzero and at most 2^(B+1) / 2^m
+      exact exp_le_of_close (by omega) hx'B hu'B hx hu hP'T hclose2
   have hPR : (0 : ℝ) < P := by exact_mod_cast (show 0 < P by omega)
   have hP'R : (0 : ℝ) < P' := by exact_mod_cast (show 0 < P' by omega)
   have hform := linForm_eq (x := x) (x' := x') (u := u) (u' := u') (E := E) (E' := E')
@@ -322,10 +319,10 @@ theorem decode_sums {B : ℕ} {f : ℕ → ℝ} (hf : LinFormBound B f) (hfa : A
       exact_mod_cast this
     · have : 2 ^ m ≤ P' := le_trans (Nat.pow_le_pow_right (by norm_num) (min_le_right _ _)) hP'2
       exact_mod_cast this
-  have hupper : |linForm x x' u u' E E'| < (2 : ℝ) ^ (B + 2) / 2 ^ m := by
+  have hupper : |linForm x x' u u' E E'| < (2 : ℝ) ^ (T + 2) / 2 ^ m := by
     rw [hform]
-    have hd : |(P' : ℝ) - P| < 2 ^ (B + 1) := by
-      have : |((P : ℤ) - P' : ℤ)| < 2 ^ (B + 1) := hdiff
+    have hd : |(P' : ℝ) - P| < 2 ^ (T + 1) := by
+      have : |((P : ℤ) - P' : ℤ)| < 2 ^ (T + 1) := hdiff
       rw [abs_sub_comm] at this
       exact_mod_cast this
     calc |Real.log (P' : ℝ) - Real.log P| ≤ |(P' : ℝ) - P| / min (P' : ℝ) P :=
@@ -333,92 +330,13 @@ theorem decode_sums {B : ℕ} {f : ℕ → ℝ} (hf : LinFormBound B f) (hfa : A
       _ ≤ |(P' : ℝ) - P| / 2 ^ m := by
           rw [min_comm]
           exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) hmin
-      _ < 2 ^ (B + 2) / 2 ^ m := by
+      _ < 2 ^ (T + 2) / 2 ^ m := by
           apply div_lt_div_of_pos_right _ (by positivity)
-          calc |(P' : ℝ) - P| < 2 ^ (B + 1) := hd
-            _ < 2 ^ (B + 2) := pow_lt_pow_right₀ (by norm_num) (by omega)
-  -- but the lower bound says it is at least f(max E E') ≥ f(B (m+1) + 1) > 2^(B+2) / 2^m
+          calc |(P' : ℝ) - P| < 2 ^ (T + 1) := hd
+            _ < 2 ^ (T + 2) := pow_lt_pow_right₀ (by norm_num) (by omega)
   have hlow := hf x x' u u' E E' hx hxB hx' hx'B hu huB hu' hu'B hne0
   have := hfa hmax
   have := hE₀ m hmE₀
   linarith
-
-/-- **The decoding lemma.** Both steps together: equal values `x^E u + y = x'^E' u' + y'` with
-`E, E' ≥ max(B², E₀)` come from the same `x`, `E`, `u` and `y`. -/
-theorem decode {B : ℕ} {f : ℕ → ℝ} (hf : LinFormBound B f) (hfa : Antitone f) {E₀ : ℕ}
-    (hE₀B : B + 1 ≤ E₀)
-    (hE₀ : ∀ E, E₀ ≤ E → (2 : ℝ) ^ (B + 2) / 2 ^ E < f (B * (E + 1) + 1))
-    {x x' u u' E E' : ℕ} {y y' : ℤ}
-    (hx : 2 ≤ x) (hx' : 2 ≤ x') (hxB : x < 2 ^ B) (hx'B : x' < 2 ^ B)
-    (hxp : ∀ c k : ℕ, 2 ≤ k → c ^ k ≠ x) (hxp' : ∀ c k : ℕ, 2 ≤ k → c ^ k ≠ x')
-    (hu : 1 ≤ u) (hu' : 1 ≤ u') (huB : u < 2 ^ B) (hu'B : u' < 2 ^ B)
-    (hxu : ¬ x ∣ u) (hxu' : ¬ x' ∣ u')
-    (hy : |y| < 2 ^ B) (hy' : |y'| < 2 ^ B)
-    (hE : E₀ ≤ E) (hE' : E₀ ≤ E') (hEB : B ^ 2 ≤ E) (hE'B : B ^ 2 ≤ E')
-    (h : ((x ^ E * u : ℕ) : ℤ) + y = ((x' ^ E' * u' : ℕ) : ℤ) + y') :
-    x = x' ∧ E = E' ∧ u = u' ∧ y = y' := by
-  have hprod := decode_sums hf hfa hE₀B hE₀ hx hx' hxB hx'B hu hu' huB hu'B hy hy' hE hE' h
-  obtain ⟨rfl, rfl, rfl⟩ :=
-    decode_products hx hx' hxB hx'B hxp hxp' hu hu' huB hu'B hxu hxu' hEB hE'B hprod
-  exact ⟨rfl, rfl, rfl, by linarith⟩
-
-/-! ### From a polynomial bound to a threshold -/
-
-/-- **A threshold exists.** If the lower bound is at least polynomial in the exponent,
-`f M ≥ c · (M + 2)^(-κ)` with `c > 0`, then from some `E₀ ≥ B + 1` on, `f` at `B (E + 1) + 1`
-beats `2^(B+2) / 2^E`: the exponential wins. Matveev's theorem gives such a bound with `c` and
-`κ` explicit; an ineffective bound gives one with `c` and `κ` that merely exist. -/
-theorem exists_threshold {B : ℕ} {f : ℕ → ℝ} {c κ : ℝ} (hc : 0 < c)
-    (hf : ∀ M : ℕ, c * ((M : ℝ) + 2) ^ (-κ) ≤ f M) :
-    ∃ E₀, B + 1 ≤ E₀ ∧ ∀ E, E₀ ≤ E → (2 : ℝ) ^ (B + 2) / 2 ^ E < f (B * (E + 1) + 1) := by
-  set k := ⌈κ⌉₊ with hk
-  have hκk : κ ≤ k := Nat.le_ceil κ
-  -- (n^k / 2^n → 0): from some N on it is below δ
-  have hδ : 0 < c / (((B : ℝ) + 3) ^ k * 2 ^ (B + 3)) := by positivity
-  have ht := tendsto_pow_const_div_const_pow_of_one_lt k (one_lt_two : (1 : ℝ) < 2)
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (ht.eventually (gt_mem_nhds hδ))
-  refine ⟨max (B + 1) N, le_max_left _ _, fun E hE => ?_⟩
-  have hEN : N ≤ E + 1 := by have := le_max_right (B + 1) N; omega
-  have hsmall := hN (E + 1) hEN
-  -- the bound at M = B (E + 1) + 1, with κ replaced by the integer k ≥ κ
-  set M : ℝ := ((B * (E + 1) + 1 : ℕ) : ℝ) + 2 with hM
-  have hM1 : 1 ≤ M := by rw [hM]; push_cast; nlinarith
-  have hMpos : 0 < M := by linarith
-  have hfM : c / M ^ k ≤ f (B * (E + 1) + 1) := by
-    calc c / M ^ k = c * M ^ (-(k : ℝ)) := by
-          rw [Real.rpow_neg hMpos.le, Real.rpow_natCast, div_eq_mul_inv]
-      _ ≤ c * M ^ (-κ) := by
-          apply mul_le_mul_of_nonneg_left _ hc.le
-          exact Real.rpow_le_rpow_of_exponent_le hM1 (by linarith)
-      _ ≤ f (B * (E + 1) + 1) := hf _
-  -- M ≤ (B + 3)(E + 1), so M^k ≤ (B + 3)^k (E + 1)^k
-  have hMle : M ≤ ((B : ℝ) + 3) * ((E : ℝ) + 1) := by
-    rw [hM]; push_cast
-    have : (0 : ℝ) ≤ E := by positivity
-    nlinarith
-  have hMk : M ^ k ≤ ((B : ℝ) + 3) ^ k * ((E : ℝ) + 1) ^ k := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ hMpos.le hMle k
-  -- (E + 1)^k < δ · 2^(E+1)
-  have h2pos : (0 : ℝ) < 2 ^ (E + 1) := by positivity
-  have hsmall' : ((E : ℝ) + 1) ^ k < c / (((B : ℝ) + 3) ^ k * 2 ^ (B + 3)) * 2 ^ (E + 1) := by
-    have := (div_lt_iff₀ h2pos).mp hsmall
-    push_cast at this
-    exact this
-  have hB3 : (0 : ℝ) < ((B : ℝ) + 3) ^ k := by positivity
-  -- so 2^(B+2) M^k < c 2^E, which is the claim
-  have hkey : (2 : ℝ) ^ (B + 2) * M ^ k < c * 2 ^ E := by
-    calc (2 : ℝ) ^ (B + 2) * M ^ k
-        ≤ 2 ^ (B + 2) * (((B : ℝ) + 3) ^ k * ((E : ℝ) + 1) ^ k) := by gcongr
-      _ < 2 ^ (B + 2) * (((B : ℝ) + 3) ^ k *
-            (c / (((B : ℝ) + 3) ^ k * 2 ^ (B + 3)) * 2 ^ (E + 1))) := by gcongr
-      _ = c * 2 ^ E := by
-          field_simp
-          ring
-  have hMkpos : 0 < M ^ k := by positivity
-  calc (2 : ℝ) ^ (B + 2) / 2 ^ E < c / M ^ k := by
-        rw [div_lt_div_iff₀ (by positivity) hMkpos]
-        linarith
-    _ ≤ f (B * (E + 1) + 1) := hfM
 
 end PtpLean

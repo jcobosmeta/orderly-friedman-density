@@ -120,7 +120,7 @@ theorem orderlyFriedman_density_one_base8 (hM : MatveevRational) (hC : Base8Coun
     omega
   · rw [hlen]; exact hbig
   · intro k hk x t N hx ht hN
-    obtain ⟨hkm, hk2⟩ := C.highVals_makes (levelsOk8 hB hBz hz) hk
+    obtain ⟨hkm, hk2⟩ := C.highVals_makes (levelsOk_64 hB hBz hz) hk
     have hkm' : Makes 8 (rep pat8 c) k := by
       rw [← piece_zero_mul]
       exact hkm

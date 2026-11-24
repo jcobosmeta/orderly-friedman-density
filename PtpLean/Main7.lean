@@ -24,9 +24,9 @@ theorem chunkValue_pat7 : Expr.chunkValue 7 pat7 = 1266 := by decide
 
 /-- The growth bound in `ℝ`. -/
 theorem growth7_real (hM : MatveevRational) (n : ℕ) (hn : 4 ≤ n) :
-    (c7 : ℝ) * (351 / 50 : ℝ) ^ n ≤ (cert7.vals 0 n).card := by
+    (c7 : ℝ) * (351 / 50 : ℝ) ^ n ≤ (cert7.toNest.highVals 0 (n + 1) 0 n).card := by
   have := growth7 hM n hn 0 (by norm_num)
-  have h' : ((c7 * (351 / 50 : ℚ) ^ n : ℚ) : ℝ) ≤ (((cert7.vals 0 n).card : ℚ) : ℝ) :=
+  have h' : ((c7 * (351 / 50 : ℚ) ^ n : ℚ) : ℝ) ≤ (((cert7.toNest.highVals 0 (n + 1) 0 n).card : ℚ) : ℝ) :=
     Rat.cast_le.mpr this
   push_cast at h'
   exact h'
@@ -37,7 +37,7 @@ last `c` make `k`: `7^(4r+1) · 4r ≤ ε · #values(c copies)`, because `7^(4r+
 theorem base7_windows (hM : MatveevRational) (ε : ℝ) (hε : 0 < ε) : ∃ j c : ℕ, 1 ≤ j ∧
     4 ≤ 4 * c ∧ infixOverhead 7 4 j + c = 1266 ^ (j * 1266) ∧
     (7 : ℝ) ^ (4 * (infixOverhead 7 4 j + c) + 1) * ((4 * (infixOverhead 7 4 j + c) : ℕ) : ℝ) ≤
-      ε * (cert7.vals 0 (4 * c)).card := by
+      ε * (cert7.toNest.highVals 0 (4 * c + 1) 0 (4 * c)).card := by
   -- the large constants stay symbols
   obtain ⟨L, hL, hLpos⟩ : ∃ L : ℝ, L = 7 ^ 217 ∧ 0 < L := ⟨_, rfl, pow_pos (by norm_num) _⟩
   obtain ⟨κ, hκ, hκpos⟩ : ∃ κ : ℝ, κ = (c7 : ℝ) ∧ 0 < κ :=
@@ -90,7 +90,7 @@ theorem base7_windows (hM : MatveevRational) (ε : ℝ) (hε : 0 < ε) : ∃ j c
     _ = (7 : ℝ) ^ (4 * c) * (C * (c : ℝ) ^ 2) := by rw [hC]; ring
     _ ≤ (7 : ℝ) ^ (4 * c) * (ε * κ * ρ ^ c) := by gcongr
     _ = ε * (κ * (351 / 50 : ℝ) ^ (4 * c)) := by rw [h132]; ring
-    _ ≤ ε * (cert7.vals 0 (4 * c)).card := by gcongr
+    _ ≤ ε * (cert7.toNest.highVals 0 (4 * c + 1) 0 (4 * c)).card := by gcongr
 
 /-- **Orderly Friedman numbers (A080035's rules) have natural density 1 in base 7**, given
 Matveev's theorem (`MatveevRational`, a hypothesis: stated, not proved). -/
@@ -100,7 +100,7 @@ theorem orderlyFriedman_density_one_base7 (hM : MatveevRational) :
   obtain ⟨j, c, hj, hc, hr, hbig⟩ := base7_windows hM ε hε
   have hlen : (rep pat7 (infixOverhead 7 4 j + c)).length = 4 * (infixOverhead 7 4 j + c) := by
     rw [length_rep]; rfl
-  refine ⟨rep pat7 (infixOverhead 7 4 j + c), cert7.vals 0 (4 * c), ?_, ?_, ?_, ?_⟩
+  refine ⟨rep pat7 (infixOverhead 7 4 j + c), cert7.toNest.highVals 0 (4 * c + 1) 0 (4 * c), ?_, ?_, ?_, ?_⟩
   · intro h
     have := congrArg List.length h
     rw [hlen] at this
@@ -112,9 +112,7 @@ theorem orderlyFriedman_density_one_base7 (hM : MatveevRational) :
     omega
   · rw [hlen]; exact hbig
   · intro k hk x t N hx ht hN
-    have hT : cert7.B + 1 ≤ 2 ^ cert7.zmin := by
-      show 64 + 1 ≤ 2 ^ 73; norm_num
-    obtain ⟨hkm, hk2⟩ := cert7.vals_spec hT (4 * c) 0 k hk
+    obtain ⟨hkm, hk2⟩ := cert7.toNest.highVals_makes (NestCert.levelsOk_64 rfl rfl rfl) hk
     have hkm' : Makes 7 (rep pat7 c) k := by
       rw [← piece_zero_mul]
       exact hkm

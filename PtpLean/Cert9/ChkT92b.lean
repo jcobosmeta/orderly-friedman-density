@@ -5,7 +5,7 @@ namespace PtpLean
 open Cert9 SlotCert NestCert
 
 theorem T9_loc9_2b : ∀ n < 49, 37 ≤ n →
-    T9f 9 2 n ≤ locBY 3 10 10 K9 T9f Y9f 9 2 n := by
+    T9f 9 2 n ≤ locB 3 10 10 K9 T9f Y9f 9 2 n := by
   decide +kernel
 
 end PtpLean
