@@ -5,41 +5,11 @@ Base 8 (pattern `357…`, pieces of up to 7 digits, values below `2^64`) through
 encoding. The value sets themselves are not certified here: the hypothesis `Base8Counts` states
 that the pieces make at least the counts of `Cert8/Tables.lean` of suitable values (computed by
 `ptp/orderly_check.py` in the main repository, pairs by the tag rule). Everything after that is
-checked: the table of level counts `T8` (one entry at a time, by the kernel), the growth step at
+checked: the table of level counts `T8` and its `y` options (one entry at a time, by the
+kernel, in the small modules put together by `Cert8/All.lean`), the growth step at
 `μ = 1601/200 > 8`, the window, and (`growth8`) the bound `c₈ μ^n` on the distinct values.
 -/
-import PtpLean.Cert8.ChkT00
-import PtpLean.Cert8.ChkT01
-import PtpLean.Cert8.ChkT02
-import PtpLean.Cert8.ChkT10
-import PtpLean.Cert8.ChkT11
-import PtpLean.Cert8.ChkT12
-import PtpLean.Cert8.ChkT20
-import PtpLean.Cert8.ChkT21
-import PtpLean.Cert8.ChkT22
-import PtpLean.Cert8.ChkT30
-import PtpLean.Cert8.ChkT31
-import PtpLean.Cert8.ChkT32
-import PtpLean.Cert8.ChkT40
-import PtpLean.Cert8.ChkT41
-import PtpLean.Cert8.ChkT42
-import PtpLean.Cert8.ChkT50
-import PtpLean.Cert8.ChkT51
-import PtpLean.Cert8.ChkT52
-import PtpLean.Cert8.ChkT60
-import PtpLean.Cert8.ChkT61
-import PtpLean.Cert8.ChkT62
-import PtpLean.Cert8.ChkT70
-import PtpLean.Cert8.ChkT71
-import PtpLean.Cert8.ChkT72
-import PtpLean.Cert8.ChkD0a
-import PtpLean.Cert8.ChkD0b
-import PtpLean.Cert8.ChkD1a
-import PtpLean.Cert8.ChkD1b
-import PtpLean.Cert8.ChkD2a
-import PtpLean.Cert8.ChkD2b
-import PtpLean.Cert8.ChkMisc
-import Mathlib.Tactic.IntervalCases
+import PtpLean.Cert8.All
 
 namespace PtpLean
 open Cert8 SlotCert NestCert
@@ -85,66 +55,27 @@ noncomputable def decoder8 (hM : MatveevRational) {C : NestCert 8 pat8} (hB : C.
     (hz : C.zmin = 73) : NestDecoder C.B C.zmin := by
   rw [hB, hz]; exact nestDecoder64 hM
 
-/-! ### The table of level counts -/
+/-! ### The checks, assembled -/
 
-/-- **The table is a lower bound for the level counts** (checked entry by entry). -/
-theorem T8_loc : ∀ ℓ h n, T8f ℓ h n ≤ locB 3 7 7 K8 T8f ℓ h n := by
-  intro ℓ h n
-  by_cases hr : ℓ ≤ 7 ∧ h < 3 ∧ n ≤ 40
-  · obtain ⟨hℓ, hh, hn⟩ := hr
-    interval_cases ℓ <;> interval_cases h
-    · exact T8_loc0_0 n (by omega)
-    · exact T8_loc0_1 n (by omega)
-    · exact T8_loc0_2 n (by omega)
-    · exact T8_loc1_0 n (by omega)
-    · exact T8_loc1_1 n (by omega)
-    · exact T8_loc1_2 n (by omega)
-    · exact T8_loc2_0 n (by omega)
-    · exact T8_loc2_1 n (by omega)
-    · exact T8_loc2_2 n (by omega)
-    · exact T8_loc3_0 n (by omega)
-    · exact T8_loc3_1 n (by omega)
-    · exact T8_loc3_2 n (by omega)
-    · exact T8_loc4_0 n (by omega)
-    · exact T8_loc4_1 n (by omega)
-    · exact T8_loc4_2 n (by omega)
-    · exact T8_loc5_0 n (by omega)
-    · exact T8_loc5_1 n (by omega)
-    · exact T8_loc5_2 n (by omega)
-    · exact T8_loc6_0 n (by omega)
-    · exact T8_loc6_1 n (by omega)
-    · exact T8_loc6_2 n (by omega)
-    · exact T8_loc7_0 n (by omega)
-    · exact T8_loc7_1 n (by omega)
-    · exact T8_loc7_2 n (by omega)
-  · simp [T8f, hr]
-
-/-! ### The growth step and the window -/
+/-- The table of level counts is below one step of the recursion on itself. -/
+theorem T8_loc : ∀ ℓ h n, T8f ℓ h n ≤ locB 3 7 7 K8 T8f ℓ h n := fun ℓ h n =>
+  (T8_all ℓ h n).trans (locBY_le_locB 3 7 7 K8 T8f Y8f Y8_all ℓ h n)
 
 theorem K8r_yc : ∀ g Ly, K8r.yc g Ly ≤ (renewK 6 K8 T8f).yc g Ly := by
   intro g Ly
-  by_cases hr : g < 3 ∧ Ly ≤ 40
-  · simp only [K8r, hr, and_self, ↓reduceIte]
-    exact YC8_le_lit g hr.1 Ly (by omega)
-  · simp [K8r, hr]
+  by_cases h0 : Ly = 0
+  · simp [K8r, renewK, h0]
+  · simp only [K8r, renewK, h0, ↓reduceIte]
+    have := Y8_all 5 g Ly
+    rwa [sum_range_list] at this
 
 theorem window8 : ∀ n < 7 + 7 + 40 + 1, ∀ h < 3,
     1 ≤ dpCount3 3 7 7 40 K8r h (n08 + n) := by
   intro n hn h hh
+  have hr := DP8_range
   refine le_trans (DP8_win n hn h hh) ?_
-  refine table_le_dpCount3 K8r DP8f (n08 + 54) ?_ (n08 + n) (by omega) h hh
-  intro m hm h' hh'
-  have hm64 : m < 64 := by have := DP8_range; omega
-  interval_cases h'
-  · rcases Nat.lt_or_ge m 32 with hlt | hge
-    · simpa using DP8_loc0a m hlt
-    · simpa [show 32 + (m - 32) = m by omega] using DP8_loc0b (m - 32) (by omega)
-  · rcases Nat.lt_or_ge m 32 with hlt | hge
-    · simpa using DP8_loc1a m hlt
-    · simpa [show 32 + (m - 32) = m by omega] using DP8_loc1b (m - 32) (by omega)
-  · rcases Nat.lt_or_ge m 32 with hlt | hge
-    · simpa using DP8_loc2a m hlt
-    · simpa [show 32 + (m - 32) = m by omega] using DP8_loc2b (m - 32) (by omega)
+  exact table_le_dpCount3 K8r DP8f (n08 + 54) (fun m hm h' hh' => DP8_all m (by omega) h' hh')
+    (n08 + n) (by omega) h hh
 
 /-! ### Growth -/
 
