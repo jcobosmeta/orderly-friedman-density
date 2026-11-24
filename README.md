@@ -18,6 +18,26 @@ grows.
   the hypothesis `MatveevRational` of both statements, checked against Matveev's paper
   (`Matveev.lean`). Everything else, including the 65,409 witnesses of the two certificates, is
   checked by the kernel.
+- **Base 8, given Matveev's theorem and the counts** (`PtpLean.orderlyFriedman_density_one_base8`).
+  The first base through the nested slot encoding. The value sets are not certified here: the
+  hypothesis `Base8Counts` states that the pieces of `357…` make at least the computed numbers of
+  suitable values (from the main repository's `ptp/orderly_check.py`, pairs by a tag rule). The
+  rest is checked by the kernel: the table of level counts, the growth step at rate
+  `1601/200 > 8`, the window, and everything from there to density 1. This is the shape planned
+  for bases 9 and 10.
+- **Base 9, given Matveev's theorem and the counts** (`PtpLean.orderlyFriedman_density_one_base9`).
+  The same shape with 4096-bit values: the hypothesis `Base9Counts` takes its counts from the main
+  repository's `certificate_b9_357.json` (10-digit pieces, no slots at level 1, values by
+  fingerprints in `ptp/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
+  carry much of the growth); the kernel checks the level table, the growth step at
+  `9001/1000 > 9`, the window, and everything from there to density 1.
+- **Base 10, given the counts** (`PtpLean.orderlyFriedman_density_one_base10`). The paper's
+  base-10 proof (contexts, a second moment, an exact check on 750 MB of tables) gives layout
+  counts above `10.1353^n` for infinitely many `n` and at most `C · 3.2047^(2n)` pairs of layouts
+  with equal values. Those two facts, with a little room, are the hypothesis `Base10Counts`; it
+  also covers the decoding lemma (and Matveev's theorem inside it) behind the pair count. Lean
+  proves the second moment (distinct values `≥ layouts² / pairs`), the padding of runs to whole
+  copies, and density 1 from counts along a subsequence of lengths.
 
 When a second result arrives, the files move into one folder per result (`PtpLean/A080035/`,
 …); the shared groundwork (expressions, what a digit string makes, density 1 from digit
@@ -36,7 +56,9 @@ theorem is a hypothesis of the statement, not an axiom). Every computation runs 
 (`decide +kernel`), so the compiler isn't trusted either.
 
 Most of the build is the kernel checking certificates: base 5 about 3.5 minutes; bases 6 and 7
-about 25 minutes more on 8 cores. **Memory:** each certificate file needs 4 to 6.5 GB, so on a
+about 25 minutes more on 8 cores; base 8 about 30 minutes more (40 small check modules, one at a
+time); base 9 about 2 hours more (177 small check modules, one at a time); base 10 takes seconds
+(its computation is in the hypothesis). **Memory:** each certificate file needs 4 to 7 GB, so on a
 16 GB machine build the certificate modules a few at a time (`lake build` runs as many in
 parallel as there are cores, and more than three at once can exhaust memory).
 
@@ -53,6 +75,24 @@ Lean checks that the proofs prove the statement, not that the statement says wha
 means. `PtpLean/Sanity.lean` tests the definitions on known terms (127, 343, 24576) and on the
 rules (leading zeros, `0 ^ 0`, integer exponents).
 
+### The hypotheses, for a reader
+
+Base 5 rests on nothing but Lean. Every other base rests on hypotheses, stated as `Prop`s and
+taken as arguments of the theorem (never axioms). They are what a reader must check by hand,
+alongside `Defs.lean`:
+
+| Hypothesis | Used by | What it claims | Where its numbers come from | What to check |
+|:--|:--|:--|:--|:--|
+| `MatveevRational` (`Matveev.lean`) | bases 6 to 9 | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269 | the constant `1.4 · 30^(n+3) · n^4.5`, the height `ratHeight`, the conditions on `Aⱼ` and `B`, against the paper |
+| `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `ptp/orderly_check.py` (exact Fractions) in the main repository; pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
+| `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `sequences/A080035/certificate_b9_357.json` (`ptp/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
+| `Base10Counts` (`Main10.lean`) | base 10 | multisets of layout values per run of `357…`, each a positive integer the run makes: more than `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs of equal values for every `n` | the paper's exact check (`ptp/ctx_exact.py` on the 11/8 tables): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | this one carries the most: the layout grammar (contexts, combos, nested `y`), the decoding lemma that turns equal values into equal chains (Matveev inside it), and the pair operator (`operators.md`) are all inside it |
+
+The tables in `Cert8/Tables.lean` and `Cert9/Tables.lean` are generated by
+`scripts/export_nest.py 8` and `scripts/export_nest.py 9`; only their first three lists (the
+counts) are assumed. Everything computed from them (level tables, `y` options, growth vector, window) is
+checked by the kernel.
+
 | File | What it proves | Status |
 |:--|:--|:--|
 | `Defs.lean` | the statement | done |
@@ -68,11 +108,48 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 | `Matveev.lean` | Matveev's theorem (rational case, Corollary 2.3) **stated as a hypothesis**, and the bound it gives the decoding lemma | statement checked against Matveev's text; an outside reader should check it too |
 | `Slots.lean` | the slot encoding of bases 6 and 7: nested layouts `x^E U + Y` (`y` a single piece, `u < x`), their values are made by the digits and determine the layout (`count_le_card`); a kernel-computable count (`dpCount`); growth at every length from a positive-vector check (`dpCount_growth`) | done |
 | `Threshold.lean` | the decoding threshold made explicit: past `E > 2 (B + 2 + K (a + k))` the exponential beats Matveev's bound (`K < 2^56` for values below `2^64`), so `decoder64` serves bases 6 and 7 with level-1 exponents `z ≥ 73` | done |
+| `ThresholdSharp.lean` | the threshold for 4096-bit values at the paper's `2^78` (margin 0.86%), from decimal bounds on `log 2` and `3^4.5`: needed for base 10's level-1 slots | done |
+| `Levels.lean` | groundwork for nested `y` (bases 8 to 10): decoding with `|y| < 2^T` (`decode_sums_T`), Matveev against a `y` up to `2^(E/2)` (`matveev_threshold_half`), and the size bounds that separate levels (`level_step`, `level_sep`) | done; nested layouts come next |
 | `SlotCheck.lean` | a slot certificate from checked witnesses (`SlotCert.ofWitnesses`), count tables checked against them (pairs `u < x` by one merge), the growth check in natural numbers, and `growth_of_checks`: at least `C₀ μ^n` distinct values from `n` digits | done |
 | `Cert6.lean`, `Cert6/` | base 6 (`345…`): 25,250 witnesses, growth at rate `13/2 > 6` (`growth6`) | done (kernel) |
 | `Cert7.lean`, `Cert7/` | base 7 (`3456…`): 40,159 witnesses, growth at rate `351/50 > 7` (`growth7`) | done (kernel) |
 | `Main6.lean`, `Main7.lean` | the theorems for bases 6 and 7, given `MatveevRational` | done |
+| `NestSlots.lean` | nested slots (bases 8 to 10): layouts by level with a nested `y`, levels separated by size, decoding by level (`lv_unique`), the paper's count per level, every level above a cutoff counted at once, and growth at every length (`nest_growth`) | done |
+| `NestCheck.lean` | the step check and growth wrapper for nested certificates, and count tables checked entry by entry (`table_le_dpCount3`) | done |
+| `Cert8.lean`, `Cert8/` | base 8 (`357…`): the counts as the hypothesis `Base8Counts`; level table with its `y` options (`locBY`), growth step at `1601/200`, window, in small modules put together by `Cert8/All.lean` | done (kernel) |
+| `Main8.lean` | the theorem for base 8, given `MatveevRational` and `Base8Counts` | done |
+| `Cert9.lean`, `Cert9/` | base 9 (`357…`, 4096 bits): the counts as the hypothesis `Base9Counts`; level table with its `y` options (`locBY`), growth step at `9001/1000`, window, in small modules put together by `Cert9/All.lean` | done (kernel) |
+| `Main9.lean` | the theorem for base 9, given `MatveevRational` and `Base9Counts` | done |
+| `Reduction.lean` | density 1 from counts along a subsequence of lengths: any copy count from `O(b log r)` copies (Horner), padding to whole copies, runs from any phase | done |
+| `Main10.lean` | the theorem for base 10, given `Base10Counts` (layouts and equal-value pairs per run, the paper's exact check); the second moment (`card_sq_le`) | done |
 | `Main.lean` | the theorem, from the pieces; the asymptotic step (long runs have at least `count(900)^⌊c/300⌋` layouts, and `q² / ρ^q → 0`) | done |
+
+## Cleanup before release
+
+Some improved versions were added next to the old ones, in new files, so that the certificates
+already checked would not be rechecked mid-work. Before a release, keep the improved version, move
+its users over, and delete the old one (fewer files, no repetition):
+
+- `ThresholdSharp.lean` into `Threshold.lean`: one threshold lemma (the sharp one carries the
+  crude one's uses; `three_rpow_le` / `matveevK_le` and their `_sharp` twins become one each).
+- `Levels.lean`: `decode_sums_T` and `exp_le_of_close'` generalize `decode_sums` and
+  `exp_le_of_close` (`Decoding.lean`); keep the general ones there. `matveev_threshold_half`
+  and `matveev_threshold` overlap: one lemma with the `y` bound as a parameter.
+- `NestSlots.lean` generalizes `Slots.lean`: `u < x` pairs are one kind of pair set, and a
+  single-piece `y` is nesting with no lower levels. Restate bases 6 and 7 through `NestCert`
+  and drop `Slots`' own values, decoding and counting (`vals`, `vals_unique`, `count_le_card`),
+  keeping only `slotCount`, `dpCount` and `dpCount_growth`, which `NestSlots` uses; with it
+  `SlotCheck.lean` builds a `NestCert`. Small duplicates go too (`piece_zero_len'`,
+  `makes_mul_opt`, `one_le_of_mem_u`).
+- `NestSlots.lean` has `slotTable3`, `dpCount3` and `dpCount3_growth`: `Slots`' kernel count and growth
+  lemma with separate bounds for the `x`, `u` and `y` slots (one bound `M` is the case
+  `Mx = Mu = My`). Keep the general ones and move bases 6 and 7 over.
+- `NestCheck.lean` repeats `SlotCheck`'s step check with separate bounds (`StepOk3`,
+  `hstep3_of_stepOk3`) and its growth wrapper (`nest_growth_of_checks`); once bases 6 and 7 use
+  `NestCert`, keep these and drop `StepOk`, `hstep_of_stepOk` and `growth_of_checks`.
+- `NestCheck.lean`'s `locBY` (the level check with the `y` options read from a checked table)
+  is what bases 8 and 9 use; `locB` stays only as the target of `locBY_le_locB` and
+  `table_le_nestG`, so the two can become one definition with the `y` table as a parameter.
 
 ## Two differences from the paper
 
@@ -83,8 +160,11 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
    `σ + … + σ`, which spends a fixed share of the window. That is why it needs
    `λ^((S-2)/S) > b` and the doubled block `357357`. Here `r = σ^(j σ)` is written as
    `S ^ (S + … + S)` with `j + 1` copies, so the overhead is `4b + 3ℓ + 2j + 14` copies (a
-   vanishing share), and any growth rate above `b` is enough (`Infix.lean`). For base 10 this
-   would turn the certified 10.0022 into the condition itself, with no 10.0021 step.
+   vanishing share), and any growth rate above `b` is enough (`Infix.lean`). For a count that
+   holds only along a subsequence of lengths (the paper's base 10), `r` is written in base `b`
+   by Horner's rule instead, `O(b log r)` copies, so the block fits any length with the same
+   vanishing overhead (`Reduction.lean`). Base 10 then needs no doubled block and no 10.0021
+   step: the certified 10.0022 (here with a little room, 10.0017) is enough as it stands.
 
 The paper also counts values that are "new" (not made by a shorter piece from the same phase).
 The towers argument only needs the sets of one phase to be disjoint across lengths

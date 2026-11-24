@@ -16,6 +16,11 @@ costs `2 r₀` copies, a fixed share of `w`; that is why the paper needs the dig
 `λ ^ ((S - 2) / S) > b` and the doubled block `357357`. Here `r = σ ^ (j σ)` is written as
 `S ^ (S + … + S)` with `j + 1` copies. Then the copies not used for `k` number
 `4 b + 3 ℓ + 2 j + 14`, a vanishing share of `r`, and any growth rate above `b` is enough.
+
+The infix itself (`orderlyFriedman_infix_q`) takes any copy count `R` that `q` copies make, at an
+overhead of `4 b + 3 ℓ + 2 q + 12` copies. Written in base `b`, any `R` costs `O(b log R)` copies
+(`Reduction.lean`), so the block can have any length; that is what a count holding only along a
+subsequence of lengths needs (base 10).
 -/
 import PtpLean.Towers
 import Mathlib.Tactic.LinearCombination
@@ -123,28 +128,28 @@ end Constants
 
 /-! ### The infix -/
 
-/-- The number of copies of `S` the infix spends on everything except `k`. -/
-def infixOverhead (b ℓ j : ℕ) : ℕ := 4 * b + 3 * ℓ + 2 * j + 14
+/-- The number of copies of `S` the infix spends on everything except `k`, when `q` copies make
+the copy count `R`. -/
+def infixOverheadQ (b ℓ q : ℕ) : ℕ := 4 * b + 3 * ℓ + 2 * q + 12
 
-/-- The infix. `S` is a block of base-`b` digits not starting with 0, `σ` its value; `w` is
-`r = σ ^ (j σ)` copies of it, of which the last `c` make `k`. -/
-theorem orderlyFriedman_infix {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S ≠ [])
-    (hS0 : S.head? ≠ some 0) (hSb : ∀ d ∈ S, d < b) {j c : ℕ} (hj : 1 ≤ j)
-    (hr : infixOverhead b S.length j + c = chunkValue b S ^ (j * chunkValue b S))
+/-- The infix, for any copy count `R` that `q` copies make. `S` is a block of base-`b` digits not
+starting with 0, `σ` its value; `w` is `R` copies of it, of which the last `c` make `k`. -/
+theorem orderlyFriedman_infix_q {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S ≠ [])
+    (hS0 : S.head? ≠ some 0) (hSb : ∀ d ∈ S, d < b) {q R c : ℕ}
+    (hRq : Makes b (rep S q) (R : ℚ)) (hr : infixOverheadQ b S.length q + c = R)
     {k : ℕ} (hk : 1 ≤ k) (hK : Makes b (rep S c) k)
     {x t : List ℕ} {N : ℕ} (hx : x ≠ []) (ht : t.length = k)
-    (hN : (Nat.digits b N).reverse = x ++ rep S (infixOverhead b S.length j + c) ++ t) :
+    (hN : (Nat.digits b N).reverse = x ++ rep S (infixOverheadQ b S.length q + c) ++ t) :
     OrderlyFriedman b N := by
   set ℓ := S.length with hℓ
   set σ := chunkValue b S with hσ
-  set R := σ ^ (j * σ) with hR
   have hℓ1 : 1 ≤ ℓ := List.length_pos_iff.mpr hS
   have hbq : (b : ℚ) ≠ 0 := by exact_mod_cast (show b ≠ 0 by omega)
   have hden : (b : ℚ) ^ ℓ - 1 ≠ 0 := by
     have : (1 : ℚ) < (b : ℚ) ^ ℓ := one_lt_pow₀ (by exact_mod_cast hb) (by omega)
     linarith
   -- the digits of `N` are base-`b` digits
-  have hdig : ∀ d ∈ x ++ rep S (infixOverhead b ℓ j + c) ++ t, d < b := by
+  have hdig : ∀ d ∈ x ++ rep S (infixOverheadQ b ℓ q + c) ++ t, d < b := by
     rw [← hN]
     intro d hd
     exact Nat.digits_lt_base (by omega) (List.mem_reverse.mp hd)
@@ -158,9 +163,9 @@ theorem orderlyFriedman_infix {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S �
   -- the pieces, left to right: x, then b^(ℓ R), W, b and k from the copies, then t
   have hB := makes_nat hS hS0 hSb hb (m := b) (by omega)
   have hL := makes_nat hS hS0 hSb hb (m := ℓ) hℓ1
-  have hA : Makes b (rep S ((b + 1) + ((ℓ + 1) + (1 + j)))) ((b : ℚ) ^ (ℓ * R)) := by
-    have hLR : Makes b (rep S ((ℓ + 1) + (1 + j))) ((ℓ * R : ℕ) : ℚ) := by
-      have := hL.mul (makes_r hS hS0 hSb hb hj)
+  have hA : Makes b (rep S ((b + 1) + ((ℓ + 1) + q))) ((b : ℚ) ^ (ℓ * R)) := by
+    have hLR : Makes b (rep S ((ℓ + 1) + q)) ((ℓ * R : ℕ) : ℚ) := by
+      have := hL.mul hRq
       rw [← rep_add] at this
       push_cast
       exact this
@@ -172,7 +177,7 @@ theorem orderlyFriedman_infix {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S �
     rw [← rep_add] at this
     exact this
   have h1 := makes_one hS hS0 hSb hb
-  have hW : Makes b (rep S (1 + ((b + 1 + (ℓ + 1 + (1 + j))) + 2) + ((b + 1 + (ℓ + 1)) + 2)))
+  have hW : Makes b (rep S (1 + ((b + 1 + (ℓ + 1 + q)) + 2) + ((b + 1 + (ℓ + 1)) + 2)))
       (σ * ((b : ℚ) ^ (ℓ * R) - 1) / ((b : ℚ) ^ ℓ - 1)) := by
     have := ((makes_copy hS hS0 hSb).mul (hA.sub h1)).div (hBl.sub h1) hden
     simp only [← rep_add] at this
@@ -184,7 +189,7 @@ theorem orderlyFriedman_infix {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S �
   have hE := (((Makes.self x hx hxb).mul hA).add hW).mul hBk
   apply orderlyFriedman_of_add hE (Makes.self t htne htb)
   · -- the value: N = (x b^(ℓ R) + W) b^k + t
-    have hNv : (N : ℚ) = chunkValue b (x ++ rep S (infixOverhead b ℓ j + c) ++ t) := by
+    have hNv : (N : ℚ) = chunkValue b (x ++ rep S (infixOverheadQ b ℓ q + c) ++ t) := by
       rw [← hN]
       simp [chunkValue, Nat.ofDigits_digits]
     rw [hNv, chunkValue_append, chunkValue_append, length_rep, ht, hr]
@@ -195,15 +200,32 @@ theorem orderlyFriedman_infix {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S �
     push_cast
     rw [hWv']
   · -- the digits: x, then the copies in order, then t
-    have hsplit : rep S (infixOverhead b ℓ j + c) =
-        rep S (b + 1 + (ℓ + 1 + (1 + j))) ++
-          (rep S (1 + ((b + 1 + (ℓ + 1 + (1 + j))) + 2) + ((b + 1 + (ℓ + 1)) + 2)) ++
+    have hsplit : rep S (infixOverheadQ b ℓ q + c) =
+        rep S (b + 1 + (ℓ + 1 + q)) ++
+          (rep S (1 + ((b + 1 + (ℓ + 1 + q)) + 2) + ((b + 1 + (ℓ + 1)) + 2)) ++
             rep S ((b + 1) + c)) := by
       rw [← rep_add, ← rep_add]
       congr 1
-      unfold infixOverhead
+      unfold infixOverheadQ
       omega
     rw [hN, hsplit]
     simp only [List.append_assoc]
+
+/-- The number of copies of `S` the infix spends on everything except `k`, with `R = σ ^ (j σ)`. -/
+def infixOverhead (b ℓ j : ℕ) : ℕ := 4 * b + 3 * ℓ + 2 * j + 14
+
+/-- The infix with `r = σ ^ (j σ)` copies, of which the last `c` make `k`: `1 + j` copies make `r`
+(`S ^ (S + … + S)`). -/
+theorem orderlyFriedman_infix {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S ≠ [])
+    (hS0 : S.head? ≠ some 0) (hSb : ∀ d ∈ S, d < b) {j c : ℕ} (hj : 1 ≤ j)
+    (hr : infixOverhead b S.length j + c = chunkValue b S ^ (j * chunkValue b S))
+    {k : ℕ} (hk : 1 ≤ k) (hK : Makes b (rep S c) k)
+    {x t : List ℕ} {N : ℕ} (hx : x ≠ []) (ht : t.length = k)
+    (hN : (Nat.digits b N).reverse = x ++ rep S (infixOverhead b S.length j + c) ++ t) :
+    OrderlyFriedman b N := by
+  have hO : infixOverhead b S.length j = infixOverheadQ b S.length (1 + j) := by
+    unfold infixOverhead infixOverheadQ; omega
+  rw [hO] at hr hN
+  exact orderlyFriedman_infix_q hb hS hS0 hSb (makes_r hS hS0 hSb hb hj) hr hk hK hx ht hN
 
 end PtpLean
