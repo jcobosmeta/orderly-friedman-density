@@ -37,7 +37,7 @@ jobs:
                    PtpLean/Cert7/W*.lean PtpLean/Cert7/Lists.lean PtpLean/Cert7/Tables.lean \
                    PtpLean/Cert7/P*.lean PtpLean/Cert7.lean \
                    PtpLean/Cert8/Tables.lean PtpLean/Cert8/Defs.lean PtpLean/Cert8/Chk*.lean \
-                   PtpLean/Cert8.lean; do
+                   PtpLean/Cert8.lean                    PtpLean/Cert9/Tables.lean PtpLean/Cert9/Defs.lean PtpLean/Cert9/Chk*.lean                    PtpLean/Cert9/All.lean PtpLean/Cert9.lean; do
             m="${f%.lean}"; m="${m//\//.}"
             echo "::group::$m"
             lake build "$m"

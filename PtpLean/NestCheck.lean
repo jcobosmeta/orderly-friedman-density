@@ -157,4 +157,38 @@ theorem table_le_dpCount3 {P Mx Mu My : ℕ} (K : SlotCounts) (Dt : ℕ → ℕ 
     · exact Nat.mul_le_mul_left _ (ih _ (by omega) (by omega) _ (Nat.mod_lt _ (by omega)))
     · exact le_rfl
 
+/-! ### Level tables with precomputed `y` options -/
+
+/-- `locB` with the `y` options read from a table `Yf k g Ly` (for level `k + 2`) instead of
+summing the levels below inside every term: the kernel's work per entry drops by the number of
+levels. -/
+def locBY (P Mx Mu : ℕ) (K : NestCounts) (T Yf : ℕ → ℕ → ℕ → ℕ) (ℓ h n : ℕ) : ℕ :=
+  match ℓ with
+  | 0 => 0
+  | 1 => ((List.range n).map fun i => K.base h (i + 1) (n - (i + 1))).sum
+  | k + 2 =>
+    ((List.range Mx).map fun i => ((List.range (Mu + 1)).map fun Lu =>
+      ((List.range n).map fun Ly =>
+        if i + 1 + Lu + Ly < n then
+          K.w h (i + 1) ((h + (n - (Lu + Ly))) % P) Lu *
+            (T (k + 1) ((h + (i + 1)) % P) (n - (i + 1 + Lu + Ly)) *
+              (if Ly = 0 then 1 else Yf k ((h + (n - Ly)) % P) Ly))
+        else 0).sum).sum).sum
+
+/-- With `y` options below the true ones, `locBY` is below `locB`. -/
+theorem locBY_le_locB (P Mx Mu : ℕ) (K : NestCounts) (T Yf : ℕ → ℕ → ℕ → ℕ)
+    (hY : ∀ k g Ly, Yf k g Ly ≤ K.yc g Ly + 2 * ((List.range (k + 2)).map fun j => T j g Ly).sum)
+    (ℓ h n : ℕ) : locBY P Mx Mu K T Yf ℓ h n ≤ locB P Mx Mu K T ℓ h n := by
+  rcases ℓ with _ | _ | k
+  · exact le_rfl
+  · exact le_rfl
+  · simp only [locBY, locB]
+    apply List.sum_le_sum; intro i _
+    apply List.sum_le_sum; intro Lu _
+    apply List.sum_le_sum; intro Ly _
+    split_ifs
+    · exact le_rfl
+    · exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (hY _ _ _))
+    · exact le_rfl
+
 end PtpLean

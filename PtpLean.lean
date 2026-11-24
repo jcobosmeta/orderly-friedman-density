@@ -18,6 +18,10 @@ import PtpLean.NestSlots
 import PtpLean.NestCheck
 import PtpLean.Cert8
 import PtpLean.Main8
+import PtpLean.Cert9
+import PtpLean.Main9
+import PtpLean.Reduction
+import PtpLean.Main10
 import PtpLean.SlotCheck
 import PtpLean.Cert6
 import PtpLean.Main6
@@ -25,13 +29,16 @@ import PtpLean.Cert7
 import PtpLean.Main7
 
 /-! What the main theorems rest on. It should be Lean's three standard axioms only:
-`propext`, `Classical.choice` and `Quot.sound`. Bases 6 to 8 also take Matveev's theorem, as the
-hypothesis `MatveevRational` of the statement (not an axiom); base 8 also takes its counts
-(`Base8Counts`), likewise a hypothesis. -/
+`propext`, `Classical.choice` and `Quot.sound`. Bases 6 to 9 also take Matveev's theorem, as the
+hypothesis `MatveevRational` of the statement (not an axiom); bases 8 and 9 also take their
+counts (`Base8Counts`, `Base9Counts`), likewise hypotheses. Base 10 takes one hypothesis,
+`Base10Counts`, which covers its counts and the decoding (Matveev's theorem included). -/
 #print axioms PtpLean.orderlyFriedman_density_one_base5
 #print axioms PtpLean.orderlyFriedman_density_one_base6
 #print axioms PtpLean.orderlyFriedman_density_one_base7
 #print axioms PtpLean.orderlyFriedman_density_one_base8
+#print axioms PtpLean.orderlyFriedman_density_one_base9
+#print axioms PtpLean.orderlyFriedman_density_one_base10
 
 /-! The steps, one by one. -/
 #print axioms PtpLean.TowerCert.exists_values
@@ -83,3 +90,6 @@ never appears among the axioms. -/
 #print axioms PtpLean.nest_growth_of_checks
 #print axioms PtpLean.growth8
 #print axioms PtpLean.base8_windows
+#print axioms PtpLean.growth9
+#print axioms PtpLean.base9_windows
+#print axioms PtpLean.hasDensityOne_of_runs
