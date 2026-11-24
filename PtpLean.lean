@@ -19,6 +19,10 @@ import PtpLean.Main8
 import PtpLean.Cert9
 import PtpLean.Main9
 import PtpLean.Reduction
+import PtpLean.Ctx10
+import PtpLean.Ctx10Levels
+import PtpLean.Ctx10Makes
+import PtpLean.Ctx10Decode
 import PtpLean.Main10
 import PtpLean.SlotCheck
 import PtpLean.Cert6
@@ -29,8 +33,8 @@ import PtpLean.Main7
 /-! What the main theorems rest on. It should be Lean's three standard axioms only:
 `propext`, `Classical.choice` and `Quot.sound`. Bases 6 to 9 also take Matveev's theorem, as the
 hypothesis `MatveevRational` of the statement (not an axiom); bases 8 and 9 also take their
-counts (`Base8Counts`, `Base9Counts`), likewise hypotheses. Base 10 takes one hypothesis,
-`Base10Counts`, which covers its counts and the decoding (Matveev's theorem included). -/
+counts (`Base8Counts`, `Base9Counts`), likewise hypotheses. Base 10 takes `MatveevRational`
+and its counts (`Base10Counts`: layouts and pairs with equal chains). -/
 #print axioms PtpLean.orderlyFriedman_density_one_base5
 #print axioms PtpLean.orderlyFriedman_density_one_base6
 #print axioms PtpLean.orderlyFriedman_density_one_base7
@@ -83,7 +87,7 @@ never appears among the axioms. -/
 #print axioms PtpLean.growth7
 #print axioms PtpLean.base7_windows
 
-/-! Nested slots (bases 8 to 10) and the base-8 certificate. -/
+/-! Nested slots (bases 8 and 9) and their certificates. -/
 #print axioms PtpLean.NestCert.lv_unique
 #print axioms PtpLean.NestCert.nest_growth
 #print axioms PtpLean.nest_growth_of_checks
@@ -92,3 +96,12 @@ never appears among the axioms. -/
 #print axioms PtpLean.growth9
 #print axioms PtpLean.base9_windows
 #print axioms PtpLean.hasDensityOne_of_runs
+
+/-! Base 10: layouts with contexts, their levels, their digits, decoding, and the second moment. -/
+#print axioms PtpLean.Ctx.levels_ok
+#print axioms PtpLean.Ctx.val_bounds
+#print axioms PtpLean.Ctx.val_makes
+#print axioms PtpLean.Ctx.slot_eq
+#print axioms PtpLean.Ctx.step_eq
+#print axioms PtpLean.Ctx.decode
+#print axioms PtpLean.card_sq_le_pairs
