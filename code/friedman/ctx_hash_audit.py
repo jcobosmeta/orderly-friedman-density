@@ -10,7 +10,7 @@ tables file:
   - the set sizes against tables.pkl's C (ties these context files to the ones the run used);
   - SHA-256 of every input.
 
-Usage: python -m ptp.ctx_hash_audit CTX_BELOW.npz CTX_LAST_DIR MC TABLES.pkl OUT.json
+Usage: python -m friedman.ctx_hash_audit CTX_BELOW.npz CTX_LAST_DIR MC TABLES.pkl OUT.json
 (one pass over the contexts per hash bucket: ~10 min and ~3 GB for 8-digit contexts)."""
 import hashlib
 import json

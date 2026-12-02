@@ -2288,7 +2288,7 @@ laptop; the times are wall-clock times of that run.</p>
 <table><tr><th>Base</th><th>Pattern</th><th>Pieces up to</th><th>Spectral radius</th><th>Passes at level</th><th>Time</th></tr><tr><td>5</td><td>234</td><td>6 digits</td><td>8.935</td><td>2</td><td>8 s</td></tr><tr><td>6</td><td>345</td><td>6 digits</td><td>2.909</td><td>2</td><td>11 s</td></tr><tr><td>7</td><td>3456</td><td>6 digits</td><td>1.244</td><td>2</td><td>16 s</td></tr><tr><td>8</td><td>357</td><td>7 digits</td><td>1.010</td><td>7</td><td>2.8 min</td></tr></table>
 <figcaption><b>Table 3.</b> Certificates for bases 5 to 8: slot encoding with nested sums, 64-bit cap. The radius is the
 spectral radius of the level map at $z = 1/b$ at the level where the certificate passes (it needs to exceed
-1). Command: <code>python -m ptp.orderly_base –cert B PATTERN [–max-len L]</code>.</figcaption>
+1). Command: <code>python -m friedman.orderly_base –cert B PATTERN [–max-len L]</code>.</figcaption>
 <a id="tab:b5to8"></a>
 </figure>
 <p>Bases 5 and 6 also pass with Brand's towers alone (base 5 with pattern 234 and 6-digit pieces in about 15
@@ -2725,8 +2725,8 @@ then $Y = Y'$. By induction on the level, $E$ and $Y$ (if nested) have the same 
  <span class="qed">∎</span></div></p>
 <h2 id="sec-50-x">Appendix B. The counting operators</h2>
 <p><a id="app:operators"></a></p>
-<p>This appendix describes what the generating functions count; the code is <code>ptp/ctx_ops.py</code>
-(operators) and <code>ptp/ctx_exact.py</code> (exact check). [This is a summary. A self-contained definition of the
+<p>This appendix describes what the generating functions count; the code is <code>friedman/ctx_ops.py</code>
+(operators) and <code>friedman/ctx_exact.py</code> (exact check). [This is a summary. A self-contained definition of the
 grammar and a proof that the pair operator counts every colliding pair are on the author's list of things to
 write; the brute-force comparison of Section <a href="#sec:checks">8.2</a> is evidence, not proof.]</p>
 <p><b>Tables.</b>  The input is a set of integer tables, all for the pattern 357 ($P = 3$ phases):</p>
@@ -2758,20 +2758,20 @@ $x$ and $U$ are known exactly.</p>
 <p><a id="app:repro"></a></p>
 <p>All commands run from the root of the repository [<a href="#bib-ParkerRepo">1</a>], with Python 3.12, numpy, mpmath and numba.</p>
 <p><b>Bases 5 to 9</b>  (minutes on a laptop):</p>
-<pre>python -m ptp.orderly_base --cert 5 234
-python -m ptp.orderly_base --cert 6 345
-python -m ptp.orderly_base --cert 7 3456
-python -m ptp.orderly_base --cert 8 357 --max-len 7
-python -m ptp.orderly_big --cert 9 357 --max-len 9 \
+<pre>python -m friedman.orderly_base --cert 5 234
+python -m friedman.orderly_base --cert 6 345
+python -m friedman.orderly_base --cert 7 3456
+python -m friedman.orderly_base --cert 8 357 --max-len 7
+python -m friedman.orderly_big --cert 9 357 --max-len 9 \
     --save sequences/A080035/certificate_b9_357_9digits.json
-python -m ptp.orderly_big --recheck \
+python -m friedman.orderly_big --recheck \
     sequences/A080035/certificate_b9_357_9digits.json</pre>
 <p><b>The upper bound $20.02^n$</b>  (seconds):</p>
-<pre>python -c &quot;from ptp.orderly_base import formal_counts, formal_growth;
+<pre>python -c &quot;from friedman.orderly_base import formal_counts, formal_growth;
 print(formal_counts(8)); print(formal_growth())&quot;</pre>
 <p><b>Base 10, the exact check</b>  (5 minutes, from the archived tables):</p>
-<pre>python -m ptp.ctx_ops tables.pkl          # floating-point rates
-python -m ptp.ctx_exact tables.pkl 10     # the exact check</pre>
+<pre>python -m friedman.ctx_ops tables.pkl          # floating-point rates
+python -m friedman.ctx_exact tables.pkl 10     # the exact check</pre>
 <p>Its output on the archived tables (progress lines left out):</p>
 <pre>floats: layouts mu 10.1403, pairs rho 10.2573, distinct &gt;= 10.0246
   layouts grow faster than 10.1353^n: True (level 64, radius 1.00022)
@@ -2789,8 +2789,8 @@ $10.00226$, and the script now prints it rounded down ($10.0022$).</p>
 <p>which runs the context engine (8-digit contexts), the piece builders (10-digit pieces in memory, 11-digit pieces
 out of core), the table builder, the floating-point rates and the exact check.</p>
 <p><b>Checks.</b></p>
-<pre>python -m ptp.ctx_hash_audit below_8.npz CTX_DIR 8 tables.pkl audit.json
+<pre>python -m friedman.ctx_hash_audit below_8.npz CTX_DIR 8 tables.pkl audit.json
                                     # context hash audit (10 min)
-python -m ptp.ctx_bruteforce        # brute force vs operators (2.5 min)
+python -m friedman.ctx_bruteforce        # brute force vs operators (2.5 min)
 python -m unittest -v               # unit tests</pre>
 </body></html>

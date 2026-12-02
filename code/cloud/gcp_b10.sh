@@ -3,14 +3,14 @@
 # pieces up to 10 digits with their keys, contexts up to 8 digits, then the 11-digit pieces.
 # Every step resumes where it stopped: after a Spot stop, start the VM and run this again.
 # Then the tables (pieces up to 11 digits, contexts up to 8), the growth rates and the exact check.
-# Small results (counts, growth rates, logs) are pushed to the branch cloud/b10 after each step.
+# With PUSH_RESULTS=1, small results (counts, growth rates, logs) are pushed to the branch
+# cloud/b10 of the clone's origin after each step (needs push rights); otherwise they stay in
+# cloud/out/b10. The 8 Nov 2026 run (data/proof_b10_357/) was made by this script in the project's
+# working repository, where the package was still called ptp.
 #
 # Once per VM (in the SSH window):
-#   sudo apt-get update && sudo apt-get install -y gh git python3-venv tmux
-#   gh auth login --web -h github.com -p https          # shows a code: enter it at github.com/login/device
-#   gh auth setup-git
-#   gh repo clone jcobosmeta/parker-power-towers ptp && cd ptp      (main; the 8 Nov 2026 run used the then-unmerged
-#   branch claude/festive-brahmagupta-8426de, since merged)
+#   sudo apt-get update && sudo apt-get install -y git python3-venv tmux
+#   git clone https://github.com/jcobosmeta/orderly-friedman-density && cd orderly-friedman-density/code
 # Rerun after an update: git pull, then the line below.
 # Run (tmux keeps it going when the browser window closes; reattach with: tmux attach -t b10):
 #   tmux new -s b10 'bash cloud/gcp_b10.sh; bash'
@@ -50,6 +50,7 @@ exec > >(tee -a "$OUT/log.txt") 2>&1
 
 # commit cloud/out/b10 to the branch cloud/b10 and push it, without touching this checkout's branch or index
 push_out() {
+  [ "${PUSH_RESULTS:-0}" = 1 ] || return 0
   local idx; idx=$(mktemp)
   GIT_INDEX_FILE=$idx git read-tree HEAD
   GIT_INDEX_FILE=$idx git add -f cloud/out/b10
@@ -63,11 +64,11 @@ echo "== start $(date -u +%FT%TZ): $(nproc) cpus, $(free -g | awk '/Mem/{print $
 # 1 + 2 at the same time: contexts up to 8 digits (one thread, ~30 min, ~10 GB), and
 # pieces up to 10 digits with keys (~1 h on 8 threads), then one .npy per (piece, class)
 if [ ! -f "$CTX/below_8.npz" ]; then
-  $PY -m ptp.ctx_engine 10 357 8 "$CTX" stream > "$OUT/ctx_m8.log" 2>&1 &
+  $PY -m friedman.ctx_engine 10 357 8 "$CTX" stream > "$OUT/ctx_m8.log" 2>&1 &
   CTXPID=$!
 fi
 if [ ! -f "$KEYDIR/counts.json" ]; then
-  $PY -m ptp.ctx_pieces 10 357 10 8 "$KEYDIR"
+  $PY -m friedman.ctx_pieces 10 357 10 8 "$KEYDIR"
 fi
 $PY - "$KEYDIR" <<'EOF'
 import sys, numpy as np
@@ -89,7 +90,7 @@ if [ -n "${CTXPID:-}" ]; then wait "$CTXPID"; fi
 tail -2 "$OUT/ctx_m8.log" || true
 
 # 3. the 11-digit pieces: 4 threads, ~8 slices per piece (~20 GB each)
-$PY -m ptp.ctx_pieces_big 10 357 11 4 "$KEYDIR" "$WORK" 1.115e8
+$PY -m friedman.ctx_pieces_big 10 357 11 4 "$KEYDIR" "$WORK" 1.115e8
 
 # 4. the small results so far
 cp "$KEYDIR/counts.json" "$OUT/counts_L10.json"
@@ -98,14 +99,14 @@ push_out "pieces up to 11 digits"
 
 # 5. tables with pieces up to 11 digits and contexts up to 8 (nothing reused: REUSE none; every step resumes)
 TAB=$ROOT/data/checkpoints/tables_11_8
-$PY -m ptp.ctx_tables_big "$KEYDIR" 357 11 8 "$CTX/below_8.npz" "$CTX" none "$TAB"
+$PY -m friedman.ctx_tables_big "$KEYDIR" 357 11 8 "$CTX/below_8.npz" "$CTX" none "$TAB"
 rm -rf "$TAB/buckets" "$TAB/buckets_exact"
 
 # 6. growth rates in floats (layouts mu, pairs rho, distinct >= mu^2/rho; base 10 needs > 10)
 if [ ! -s "$OUT/summary_11_8.txt" ]; then
   $PY - "$TAB/tables.pkl" > "$OUT/summary_11_8.tmp" <<'EOF'
 import pickle, sys, time
-from ptp import ctx_ops as co
+from friedman import ctx_ops as co
 T = pickle.load(open(sys.argv[1], 'rb'))
 for u0, cls in ((True, None), (False, None), (False, (0,))):
     co.OPTS['u0'] = u0
@@ -121,7 +122,7 @@ push_out "growth rates, pieces 11, contexts 8"
 
 # 7. the exact check (proves the counting lemma if it passes)
 if [ ! -s "$OUT/exact_11_8.txt" ]; then
-  $PY -m ptp.ctx_exact "$TAB/tables.pkl" 10 > "$OUT/exact_11_8.tmp" 2>&1
+  $PY -m friedman.ctx_exact "$TAB/tables.pkl" 10 > "$OUT/exact_11_8.tmp" 2>&1
   mv "$OUT/exact_11_8.tmp" "$OUT/exact_11_8.txt"
 fi
 tail -5 "$OUT/exact_11_8.txt"

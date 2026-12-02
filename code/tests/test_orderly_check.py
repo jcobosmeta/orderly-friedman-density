@@ -1,4 +1,4 @@
-"""The independent value sets (ptp/orderly_check.py) against the other implementations, and the
+"""The independent value sets (friedman/orderly_check.py) against the other implementations, and the
 base-5 certificate they give on their own."""
 
 import json
@@ -7,7 +7,7 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-from ptp import orderly_base as ob, orderly_check as oc, orderly_engine as oe
+from friedman import orderly_base as ob, orderly_check as oc, orderly_engine as oe
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -122,7 +122,7 @@ class Base9Fingerprints(unittest.TestCase):
     over the lengths up to L, its counts can't be above the exact ones."""
 
     def test_certified_counts_are_not_above_the_exact_ones(self):
-        cert = json.loads((ROOT / "sequences/A080035/certificate_b9_357_9digits.json").read_text())
+        cert = json.loads((ROOT / "data/certificate_b9_357_9digits.json").read_text())
         self.assertEqual(cert["params"]["cap"], 4096)
         stats = oc.piece_stats(9, (3, 5, 7), 5, cap=4096)
         for h in range(3):

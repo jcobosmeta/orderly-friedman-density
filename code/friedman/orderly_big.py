@@ -1,5 +1,5 @@
 """Value sets past the 64-bit cap, by fingerprints: a lower bound on what digit strings make.
-Write-up: sequences/A080035/density.md ("Past the 64-bit cap").
+Write-up: notes/density.md ("Past the 64-bit cap").
 
 `orderly_engine` keeps every value exactly, so it stops at numerators and denominators of 64
 bits. Here a value of any size is kept by fingerprints instead:

@@ -1,6 +1,6 @@
 # A080035: how common are the terms?
 
-As N grows, does the share of numbers that are orderly Friedman numbers go to 0, to 1, or to something in between? And how does the answer depend on the number base? Code: `ptp/orderly_base.py` (A080035's rules in any base, and the checks below), `ptp/orderly_engine.py` (the same value sets compiled) and `ptp/orderly_big.py` (past the 64-bit cap, by fingerprints); tests in `tests/test_orderly_base.py`, `tests/test_orderly_engine.py` and `tests/test_orderly_big.py`. Work of 5–6 Nov 2026.
+As N grows, does the share of numbers that are orderly Friedman numbers go to 0, to 1, or to something in between? And how does the answer depend on the number base? Code: `friedman/orderly_base.py` (A080035's rules in any base, and the checks below), `friedman/orderly_engine.py` (the same value sets compiled) and `friedman/orderly_big.py` (past the 64-bit cap, by fingerprints); tests in `tests/test_orderly_base.py`, `tests/test_orderly_engine.py` and `tests/test_orderly_big.py`. Work of 5–6 Nov 2026.
 
 ## Short answer
 
@@ -66,9 +66,9 @@ The value sets are capped (64 or 256 bits, numerator and denominator), so the co
 Rows marked † were rerun on 11 Nov 2026 after the `Fraction(k, 1)` fix (`orderly._combine` now stores `2 × 3/2` as the integer 3, so it can be an exponent). The fix only adds values, so the other rows, computed before it, are lower bounds and still stand.
 
 ```bash
-python -m ptp.orderly_base --cert 5 234 --max-len 6 --encoding towers             # base 5: proved (~15 s)
-python -m ptp.orderly_base --cert 6 345 --max-len 8 --cap 256 --encoding towers   # base 6: proved (~35–50 min, 1.4 GB)
-python -m ptp.orderly_base --cert 10 2357 --max-len 7 --encoding towers           # base 10: λ = 5.85 (~5 min)
+python -m friedman.orderly_base --cert 5 234 --max-len 6 --encoding towers             # base 5: proved (~15 s)
+python -m friedman.orderly_base --cert 6 345 --max-len 8 --cap 256 --encoding towers   # base 6: proved (~35–50 min, 1.4 GB)
+python -m friedman.orderly_base --cert 10 2357 --max-len 7 --encoding towers           # base 10: λ = 5.85 (~5 min)
 ```
 
 The counts behind the two new proofs (new radical-free values per piece length, from each start of the pattern), so they can be rechecked without rerunning:
@@ -117,8 +117,8 @@ where x is a radical-free piece value, E is itself an encoded value, and u (a pi
 † Rerun on 11 Nov 2026 after the `Fraction(k, 1)` fix (before it: 1.233 for base 7; base 8 `357` passed at level 8 with 1.021). The other rows predate the fix, which only adds values, so they are lower bounds.
 
 ```bash
-python -m ptp.orderly_base --cert 7 3456                  # base 7: proved (~20 s)
-python -m ptp.orderly_base --cert 8 357 --max-len 7       # base 8: proved (~4 min)
+python -m friedman.orderly_base --cert 7 3456                  # base 7: proved (~20 s)
+python -m friedman.orderly_base --cert 8 357 --max-len 7       # base 8: proved (~4 min)
 ```
 
 The growth per digit of the slot encoding, with pieces up to 7 digits, is about 7.6 in bases 8, 9 and 10 alike (7.61, 7.58, 7.62): it measures what digit strings make, which hardly depends on the base. It rose by about 0.35 per extra piece digit. Base 9 would need pieces of about 9 digits, which is beyond pure Python (tens of millions of values per string); base 10 would need far more.
@@ -129,7 +129,7 @@ With this, the count is no longer a plain power of one matrix. Let G_h be the co
 
 ## A compiled engine: pieces of 8 to 10 digits
 
-`ptp/orderly_engine.py` builds the same value sets with numba. A set is closed under negation, so it keeps only its nonnegative half, as pairs of uint64 (numerator, denominator); the 64-bit cap is exactly what a uint64 holds. Sums and products go through exact 128-bit intermediates and are reduced before the cap test, results are deduplicated in a hash set, and the top piece is built as integers only (pairs that can't give an integer are skipped). The x | u pairs are counted by factoring every u (compiled Miller–Rabin and Pollard–Brent). A 7-digit set takes about a second instead of 40, and the whole 9-digit certificate about 5 minutes (10 digits: 34 minutes, 6.6 GB).
+`friedman/orderly_engine.py` builds the same value sets with numba. A set is closed under negation, so it keeps only its nonnegative half, as pairs of uint64 (numerator, denominator); the 64-bit cap is exactly what a uint64 holds. Sums and products go through exact 128-bit intermediates and are reduced before the cap test, results are deduplicated in a hash set, and the top piece is built as integers only (pairs that can't give an integer are skipped). The x | u pairs are counted by factoring every u (compiled Miller–Rabin and Pollard–Brent). A 7-digit set takes about a second instead of 40, and the whole 9-digit certificate about 5 minutes (10 digits: 34 minutes, 6.6 GB).
 
 **A bug in the Python sets, found on the way.** `orderly._combine` keeps a + b and a × b unnormalized, so two fractions that sum to an integer stay a `Fraction(k, 1)`. Such a value is then skipped as an exponent (`type(b) is int`) and as an integer in the counts. So the Python sets are slightly too small: on 296 random strings they lack values on 20 and integers on 89 (`357357` in base 9: 17,672 integers instead of 18,185). The certificates only got weaker from this, so bases 5 to 8 stand. The engine builds the normalized closure and matches a normalized copy of the Python reference on every test string (`tests/test_orderly_engine.py`). `orderly_fast.py`, behind the base-10 b-file, has the same `_combine`. Checked 10 Nov 2026 below 10^6: with `_combine` normalizing sums and products (`_norm(a + b)`, `_norm(a * b)` in both modules), `orderly_fast --digits 2-6` gives the same 648 terms as the approved b-file. The 7-digit list (b-file below 10^7) isn't rechecked yet: the same patch with `--digits 7 --cap3 96` (~3.7 h on 8 jobs).
 
@@ -147,7 +147,7 @@ Results (nested sums, cap 64; "λ" is the slot encoding's growth per digit, whic
 | 10 | `357` | 6 / 7 / 8 / 9 | 0.327 / 0.342 / 0.354 / 0.363 | 7.52 / 7.75 / 7.93 / 8.07 | 4 min, 0.9 GB (9 digits) |
 
 ```bash
-python -m ptp.orderly_engine --cert 9 357 --max-len 9    # base 9: radius 0.577 (~5 min)
+python -m friedman.orderly_engine --cert 9 357 --max-len 9    # base 9: radius 0.577 (~5 min)
 ```
 
 **Base 9 is out of reach at cap 64.** Each extra piece digit adds less to the radius (0.041, 0.037, 0.034, 0.026 from 6 to 10 digits), and the steps in λ shrink too (0.24, 0.18, 0.14, 0.10); λ would have to pass 9. The integers a piece makes grow about ×7 per digit (new positive integers of `357…` pieces: 59,000, 430,000, 3.2 million and 21 million at 7 to 10 digits), and the encoding can't grow much faster than that. Longer pieces don't fit either: 11-digit pieces need the full value sets of 10-digit strings, about 550 million values (9 GB) each. So at cap 64 base 9 needs more than longer pieces. A bigger cap does it (next section).
@@ -166,7 +166,7 @@ At cap 64 the radius grows by less each digit, and the integers a piece makes gr
 
 Level 1 lies in [a_1, b_1]: slot-free x^z ≥ 2^4097, slotted U·x^z + Y ≤ 2^4096·2^(4096·2^4000) + 2^4096. A level-(h+1) value U·x^E + Y has E in [a_h, b_h], U and x below 2^4096, and |Y| ≤ b_h (a piece, a context's Y, or ± a nested value of any level up to h). So it lies between 2^E − b_h and 2^(4096·b_h + 4096) + b_h, inside [a_(h+1), b_(h+1)] as long as b_h ≤ 2^(a_h/16). That holds at h = 1 (2^4013 ≤ 2^4093) and carries over, because 4096·b_h + 4098 ≤ 2^(a_h − 5). It also gives b_h < a_(h+1): levels never overlap, a value's level is read off its size, and so is whether a y is nested (at least 2^4097) or a piece or a context's Y (below 2^4096), and its sign. (Pairs where one side's Y is a piece and the other's a context's Y are counted by the CUY tables.) Decoding at level h + 1: if U·x^E + Y = U'·x'^E' + Y' with U·x^E ≠ U'·x'^E', then 0 < |U'·x'^E'/(U·x^E) − 1| ≤ 2·b_h/2^E ≤ 2^(1 − 15E/16), and max(E, E') ≤ 4096·E + 4098. Matveev's bound involves only x, x' and U'/U (still at most 4096 bits each), about −3.3·10^21·(1 + log(4096·E + 4098)), which is hopeless against −(15E/16 − 2)·ln 2 for E ≥ 2^4097. So U·x^E = U'·x'^E', the product step gives x = x', E = E', U = U', then Y = Y', and induction on the levels decodes E and Y. The counted family stays as it was; only the written argument was too narrow.
 
-**Fingerprints.** Exact 4096-bit arithmetic on tens of millions of values per string is out of reach, but a lower bound is enough. `ptp/orderly_big.py` keeps each value as
+**Fingerprints.** Exact 4096-bit arithmetic on tens of millions of values per string is out of reach, but a lower bound is enough. `friedman/orderly_big.py` keeps each value as
 
 - its residues mod two primes P1 = 8608456956238879741 and P2 = 3820166308847648761 (the key: different keys are different values, so a count can only come out low; P − 1 is divisible by every prime up to 47, resp. 43);
 - its residues mod M = 3^5·5^3·7^2·11·13·…·41 and mod 2^64, when the denominators allowed them;
@@ -192,19 +192,19 @@ Results, base 9, pattern `357`, cap 4096 (x, u and y up to 4096 bits):
 **Base 9 is proved**: the lemma holds, so A080035's rules in base 9 give density 1. The exact check passes at the 10th level of nesting (0.775, 0.824, …, 0.988, 1.008). Unlike every cap-64 run, the radius rose faster with each digit (+0.08, +0.11, +0.16, +0.14): a 10-digit piece makes about 87 million new integers (×8.7 on 9 digits), 65 million of them certified x.
 
 ```bash
-python -m ptp.orderly_big --cert 9 357 --max-len 10 --no-level1-slots --save sequences/A080035/certificate_b9_357.json   # ~2 h, 13 GB
-python -m ptp.orderly_big --recheck sequences/A080035/certificate_b9_357.json                           # the exact step alone, seconds
+python -m friedman.orderly_big --cert 9 357 --max-len 10 --no-level1-slots --save data/certificate_b9_357.json   # ~2 h, 13 GB
+python -m friedman.orderly_big --recheck data/certificate_b9_357.json                           # the exact step alone, seconds
 ```
 
-**Level 1 with slots: a second, cheaper certificate.** A single piece value can also be an exponent with slots, x^z·u + y, as long as z is large enough for Matveev's bound: at heights 4096 that is z ≥ 2^78 (`matveev_bits` computes it for any heights; at 16384 it would be 2^85). These values lie between the slot-free level 1 (now x^z with 4097 ≤ z < 2^63, all below 2^(2^75)) and level 2 (at least 2^(2^4097)), so the levels still separate. At 7 digits this adds little (radius 0.598 → 0.615), but near the threshold the nesting feeds on itself: with 9-digit pieces the radius goes from 0.868 to **1.0015**, passing at level 18 (4 minutes, 1.2 GB). So base 9 also follows from 9-digit pieces: [certificate_b9_357_9digits.json](certificate_b9_357_9digits.json). With both, 10-digit pieces and level-1 slots, it passes already at level 6 (radius 1.0186; growth λ* = 9.19 against the 9 needed, the widest margin of the three): [certificate_b9_357_10digits.json](certificate_b9_357_10digits.json) (1 h 40 min, 12.3 GB).
+**Level 1 with slots: a second, cheaper certificate.** A single piece value can also be an exponent with slots, x^z·u + y, as long as z is large enough for Matveev's bound: at heights 4096 that is z ≥ 2^78 (`matveev_bits` computes it for any heights; at 16384 it would be 2^85). These values lie between the slot-free level 1 (now x^z with 4097 ≤ z < 2^63, all below 2^(2^75)) and level 2 (at least 2^(2^4097)), so the levels still separate. At 7 digits this adds little (radius 0.598 → 0.615), but near the threshold the nesting feeds on itself: with 9-digit pieces the radius goes from 0.868 to **1.0015**, passing at level 18 (4 minutes, 1.2 GB). So base 9 also follows from 9-digit pieces: [certificate_b9_357_9digits.json](../code/data/certificate_b9_357_9digits.json). With both, 10-digit pieces and level-1 slots, it passes already at level 6 (radius 1.0186; growth λ* = 9.19 against the 9 needed, the widest margin of the three): [certificate_b9_357_10digits.json](../code/data/certificate_b9_357_10digits.json) (1 h 40 min, 12.3 GB).
 
 ```bash
-python -m ptp.orderly_big --cert 9 357 --max-len 9 --save sequences/A080035/certificate_b9_357_9digits.json   # ~5 min
-python -m ptp.orderly_big --cert 9 357 --max-len 10 --save sequences/A080035/certificate_b9_357_10digits.json  # ~1 h 40 min
-python -m ptp.orderly_big --cert 9 357 --max-len 10 --no-level1-slots --save sequences/A080035/certificate_b9_357.json   # ~2 h
+python -m friedman.orderly_big --cert 9 357 --max-len 9 --save data/certificate_b9_357_9digits.json   # ~5 min
+python -m friedman.orderly_big --cert 9 357 --max-len 10 --save data/certificate_b9_357_10digits.json  # ~1 h 40 min
+python -m friedman.orderly_big --cert 9 357 --max-len 10 --no-level1-slots --save data/certificate_b9_357.json   # ~2 h
 ```
 
-The counts behind it are in [certificate_b9_357.json](certificate_b9_357.json): for each start h and length L the number of certified x, of y (both signs), of level-1 exponents, and W for every pair of pieces. `--recheck` reruns only the exact matrix step on them. New x per piece, by length 1 to 10:
+The counts behind it are in [certificate_b9_357.json](../code/data/certificate_b9_357.json): for each start h and length L the number of certified x, of y (both signs), of level-1 exponents, and W for every pair of pieces. `--recheck` reruns only the exact matrix step on them. New x per piece, by length 1 to 10:
 
 - h = 0: 1, 2, 18, 147, 1269, 11045, 91667, 857569, 7620098, 65012079
 - h = 1: 1, 4, 19, 149, 1308, 11642, 94556, 865665, 8028096, 66269692
@@ -245,7 +245,7 @@ What we tried, and what each is worth in λ* (at 7–10-digit pieces):
 
 Two new ideas (6 Nov 2026) take base 10 from λ* = 9.23 to 9.95. With 11-digit pieces (7–8 Nov) the floats give 10.025, and the exact check proves that distinct values grow at least like 10.0022^n: **density 1 in base 10** (results at the end of this section).
 
-**1. Contexts.** In a level `U·x^E + Y`, U and Y came from one u piece and one y piece after E. Any digits around the tower can serve: a *context* is the map T ↦ U·T + Y that the digits before x (the pre part, p digits) and after E (the post part) make when T stands for x^E. For example `3 + T×5 − 7` gives (5, −4) and `(T×6 + 3)/3` gives (2, 1). The value is still U·x^E + Y with U and Y integers, so the decoding lemma reads back x, E, U and Y. Every step outward from T uses the value c of the next piece: on the right A ± c, A·c, A/c, on the left c ± A, c·A (the same maps, without the division). `ptp/ctx_engine.py` builds them exactly (64-bit rationals) for every start phase, pre-length class r = p mod 3 and post phase, new for each length m: 17.4 million new integer contexts with m = 7, in 4 minutes. The engine matches a direct implementation of the definition (`tests/test_ctx.py`).
+**1. Contexts.** In a level `U·x^E + Y`, U and Y came from one u piece and one y piece after E. Any digits around the tower can serve: a *context* is the map T ↦ U·T + Y that the digits before x (the pre part, p digits) and after E (the post part) make when T stands for x^E. For example `3 + T×5 − 7` gives (5, −4) and `(T×6 + 3)/3` gives (2, 1). The value is still U·x^E + Y with U and Y integers, so the decoding lemma reads back x, E, U and Y. Every step outward from T uses the value c of the next piece: on the right A ± c, A·c, A/c, on the left c ± A, c·A (the same maps, without the division). `friedman/ctx_engine.py` builds them exactly (64-bit rationals) for every start phase, pre-length class r = p mod 3 and post phase, new for each length m: 17.4 million new integer contexts with m = 7, in 4 minutes. The engine matches a direct implementation of the definition (`tests/test_ctx.py`).
 
 With p a multiple of 3, x starts at the level's own phase, and the decoding goes through as before: λ* 9.38 (pieces up to 10 digits, contexts up to 7). With p = 1 or 2 (mod 3), x starts at another phase, and the decoder can't tell which: long strings pad freely (`(3 + 5 − 7)^3 = 1` swallows four digits), so almost every short x value and short context is made from every phase. Making x values phase-exclusive throws away 92% of their weight.
 
@@ -255,9 +255,9 @@ With p a multiple of 3, x starts at the level's own phase, and the decoding goes
 
 By the decoding lemma, two layouts with the same value have the same chain of numbers (x, U, Y at every level, the same E), so the pairs are counted by a *pair* operator built from intersections: how many x values two pieces share, how many contexts two context sets share, and so on (by keys, so intersections can only come out high). Pairs where x divides U are subtracted (such layouts don't exist), for exact x and U only. If layouts grow like μ^n and pairs like ρ^n, distinct values grow at least like (μ²/ρ)^n, and the lemma holds when μ²/ρ > b.
 
-The check is exact: the layout count by the nested certificate's argument (exceeds_one at z = 1/μ), the pair count by computing the first few hundred levels exactly (rounded up) and bounding the rest by a super-solution. `ptp/ctx_exact.py` runs it; on a small test (6-digit pieces, 5-digit contexts) it proves distinct values ≥ 9.15^n.
+The check is exact: the layout count by the nested certificate's argument (exceeds_one at z = 1/μ), the pair count by computing the first few hundred levels exactly (rounded up) and bounding the rest by a super-solution. `friedman/ctx_exact.py` runs it; on a small test (6-digit pieces, 5-digit contexts) it proves distinct values ≥ 9.15^n.
 
-Results, base 10, pattern `357`, pieces up to 10 digits (values up to 4096 bits), contexts up to 7 digits (floats; [contexts_b10_357.json](contexts_b10_357.json)):
+Results, base 10, pattern `357`, pieces up to 10 digits (values up to 4096 bits), contexts up to 7 digits (floats; [contexts_b10_357.json](../code/data/contexts_b10_357.json)):
 
 | Layouts | μ (layouts) | ρ (pairs) | μ²/ρ (distinct) |
 |:--|--:|--:|--:|
@@ -267,7 +267,7 @@ Results, base 10, pattern `357`, pieces up to 10 digits (values up to 4096 bits)
 | (same, without the u-then-y pairs past 7 digits) | 9.980 | 10.097 | 9.863 |
 | (same, without nested y) | 9.563 | 9.655 | 9.471 |
 
-With contexts up to 8 digits (150.8 million new ones at m = 8, 31 min, 4.2 GB; tables by `ptp/ctx_tables_big.py` in 1.8 h, under 11 GB):
+With contexts up to 8 digits (150.8 million new ones at m = 8, 31 min, 4.2 GB; tables by `friedman/ctx_tables_big.py` in 1.8 h, under 11 GB):
 
 | Layouts | μ (layouts) | ρ (pairs) | μ²/ρ (distinct) |
 |:--|--:|--:|--:|
@@ -277,7 +277,7 @@ With contexts up to 8 digits (150.8 million new ones at m = 8, 31 min, 4.2 GB; t
 
 The layouts grow faster than 10^n, but collisions cost about 0.12 in every variant, so with 10-digit pieces distinct values are shown to grow only like 9.95^n. The 0.12 sits in the core (x values and contexts from different classes making the same value), not in the optional parts. Going from 6- to 7-digit contexts added about 0.07, from 7 to 8 digits 0.036: the gains halve, so longer contexts alone head for about 9.99, just short.
 
-**11-digit pieces close the gap.** The new integers of a piece grew about ×9.5 from 10 to 11 digits (87.0 million to 831 million for the pieces starting on 7), against ×8.7 per digit before. Each 11-digit piece makes about 820 million integers (630 million certified x, 770 million u), too many for 16 GB: `ptp/ctx_pieces_big.py` builds them out of core, in key-space slices saved as they finish, with the keys merged into one sorted file per class. It ran on a cloud machine (8 vCPUs, 128 GB, `cloud/gcp_b10.sh`): 7.5 h for the three pieces (4 slices at a time, ~60 GB), 7.3 h for the tables, then the floats and the exact check (5 min). Pieces up to 11 digits, contexts up to 8:
+**11-digit pieces close the gap.** The new integers of a piece grew about ×9.5 from 10 to 11 digits (87.0 million to 831 million for the pieces starting on 7), against ×8.7 per digit before. Each 11-digit piece makes about 820 million integers (630 million certified x, 770 million u), too many for 16 GB: `friedman/ctx_pieces_big.py` builds them out of core, in key-space slices saved as they finish, with the keys merged into one sorted file per class. It ran on a cloud machine (8 vCPUs, 128 GB, `cloud/gcp_b10.sh`): 7.5 h for the three pieces (4 slices at a time, ~60 GB), 7.3 h for the tables, then the floats and the exact check (5 min). Pieces up to 11 digits, contexts up to 8:
 
 | Layouts | μ (layouts) | ρ (pairs) | μ²/ρ (distinct) |
 |:--|--:|--:|--:|
@@ -285,18 +285,18 @@ The layouts grow faster than 10^n, but collisions cost about 0.12 in every varia
 | all pre lengths | 10.087 | 10.156 | 10.018 |
 | all pre lengths, and U-only contexts before a nested y | **10.140** | 10.257 | **10.025** |
 
-**The exact check passes** for the last row ([proof_b10_357/exact_11_8.txt](proof_b10_357/exact_11_8.txt)). It takes μ = 10.1353 (0.005 below the float) and t = 3.2047 (0.002 above √ρ). The layouts grow faster than 10.1353^n (`exceeds_one` at level 64, radius 1.00022). The pairs grow at most like t² = 10.2701^n (exact levels up to 349, the tail bounded by a super-solution). So μ/t = 3.16263 > √10 = 3.16228, and distinct values grow at least like **10.0022^n**. (The run's output says 10.0023: the script rounded to nearest. With μ/t = 3.16263 to five places, the square lies between 10.00225 and 10.00226, so 10.0022 is what is proved. Until 16 Nov 2026 these pages said 10.0023; the script now rounds down.) The counting lemma holds in base 10, and by Brand's argument A080035 has density 1 in base 10. The VM's log, the float growth rates and the 11-digit counts are in [proof_b10_357/](proof_b10_357/).
+**The exact check passes** for the last row ([proof_b10_357/exact_11_8.txt](../code/data/proof_b10_357/exact_11_8.txt)). It takes μ = 10.1353 (0.005 below the float) and t = 3.2047 (0.002 above √ρ). The layouts grow faster than 10.1353^n (`exceeds_one` at level 64, radius 1.00022). The pairs grow at most like t² = 10.2701^n (exact levels up to 349, the tail bounded by a super-solution). So μ/t = 3.16263 > √10 = 3.16228, and distinct values grow at least like **10.0022^n**. (The run's output says 10.0023: the script rounded to nearest. With μ/t = 3.16263 to five places, the square lies between 10.00225 and 10.00226, so 10.0022 is what is proved. Until 16 Nov 2026 these pages said 10.0023; the script now rounds down.) The counting lemma holds in base 10, and by Brand's argument A080035 has density 1 in base 10. The VM's log, the float growth rates and the 11-digit counts are in [proof_b10_357/](../code/data/proof_b10_357/).
 
 **A referee's report (8 Nov 2026, [referee_report_1.md](referee_report_1.md))** found three gaps and one restart hazard, none fatal. What we did about each (9 Nov):
 
-- **Context hashes.** The context intersections CC and the x | U pairs BP grouped contexts by a 64-bit hash of (U, |Y|, sign). Different contexts can share a hash (the referee built two: (2, 0) and (3, 14321346784865822271)), and then pairs are lost and an x | U pair can be subtracted with the wrong U. We audited the run's own contexts (`python -m ptp.ctx_hash_audit`, [proof_b10_357/hash_audit_11_8.json](proof_b10_357/hash_audit_11_8.json), 10 min): 181,248,574 records, 34,789,661 distinct contexts, **no two distinct contexts share a hash**, and CC rebuilt with exact grouping equals the run's CC entry for entry (the set sizes match too, which ties the local context files to the VM's). So the run's tables are exactly what exact grouping gives. The code now groups by the whole context (the hash only picks a bucket), and repeated fingerprint keys count with their multiplicity, so the intersections are upper bounds whatever the data (tests in `tests/test_ctx.py`, including the referee's pair). Rerun on the 6 Nov data (10-digit pieces, 8-digit contexts, 1.4 h), the new builder gives tables identical to the old ones.
+- **Context hashes.** The context intersections CC and the x | U pairs BP grouped contexts by a 64-bit hash of (U, |Y|, sign). Different contexts can share a hash (the referee built two: (2, 0) and (3, 14321346784865822271)), and then pairs are lost and an x | U pair can be subtracted with the wrong U. We audited the run's own contexts (`python -m friedman.ctx_hash_audit`, [proof_b10_357/hash_audit_11_8.json](../code/data/proof_b10_357/hash_audit_11_8.json), 10 min): 181,248,574 records, 34,789,661 distinct contexts, **no two distinct contexts share a hash**, and CC rebuilt with exact grouping equals the run's CC entry for entry (the set sizes match too, which ties the local context files to the VM's). So the run's tables are exactly what exact grouping gives. The code now groups by the whole context (the hash only picks a bucket), and repeated fingerprint keys count with their multiplicity, so the intersections are upper bounds whatever the data (tests in `tests/test_ctx.py`, including the referee's pair). Rerun on the 6 Nov data (10-digit pieces, 8-digit contexts, 1.4 h), the new builder gives tables identical to the old ones.
 - **Nested y as long as E.** The operators let y have as many levels as E, which the written decoding lemma didn't cover. The level bounds above ("Nested y with as many levels as E") do; the counted family and the numbers stay the same.
 - **The infix's digit budget.** The formula used k twice, and with s = 357 the constants would eat too much of m. With S = 357357 the rate needed becomes λ^((S − 2)/S) > 10, and 10.0022 gives 10.0021 ("The digit budget", above).
 - **Restarts.** The x | U pairs were saved in two files (sum and progress), so a crash between the two writes could add a bucket twice on restart. They are now saved together in one atomic write. The run's tables were built in one go, with no restart (log), so it wasn't affected.
 
 The referee also reran the small certificate (9.15), checked the operators against a direct enumeration for small pieces and contexts (no pair missing), and found the exact check's rational inequalities and tail bound sound. What remains for an outside check is to rerun `ctx_exact` on the 11/8 tables (750 MB, SHA-256 in the audit file); we reran it locally and got the same output.
 
-**A brute-force check of the operators (9 Nov 2026).** The referee's enumeration covered pieces and contexts of up to 2 digits, one layer at a time. `ptp/ctx_bruteforce.py` checks the whole recursion against the definition (check 1 of [review_b10.md](review_b10.md)). On small exact tables it lists every layout of an n-digit run of `357…` from each start phase, by the rules: level 1, slotted level 1, contexts of all three pre-length classes, combos, U-only contexts, and nested y with as many levels as E. It groups the layouts by chain (x, E, U, Y at every level; by Step 4 of the review that is grouping by value), and counts layouts and ordered pairs with equal chains, per level, start and end phases and lengths. It compares these counts with the coefficients of the series built by the proof's own code: `single_parts` and the level recursion of `verify_single` for layouts, and `pair_bound`'s terms (every x | U correction included), the level 1 of `pair_parts` and the recursion of `_levels_then_tail` for pairs. For the comparison, z and s are set to truncated power series. The pair weights now go through `ctx_ops.pair_weight`. With one s it is s^(a+b), as before (the scalar output is unchanged, checked against the old code). With two variables it keeps the two layouts' lengths apart, so pairs are compared for every pair of lengths (a, b), not just by a + b. The tables are built three ways from the same sets: from plain Python sets, with ctx_tables' compiled helpers, and by `ctx_tables_big` itself (the builder of the 11/8 run). All three agree.
+**A brute-force check of the operators (9 Nov 2026).** The referee's enumeration covered pieces and contexts of up to 2 digits, one layer at a time. `friedman/ctx_bruteforce.py` checks the whole recursion against the definition (check 1 of [review_b10.md](review_b10.md)). On small exact tables it lists every layout of an n-digit run of `357…` from each start phase, by the rules: level 1, slotted level 1, contexts of all three pre-length classes, combos, U-only contexts, and nested y with as many levels as E. It groups the layouts by chain (x, E, U, Y at every level; by Step 4 of the review that is grouping by value), and counts layouts and ordered pairs with equal chains, per level, start and end phases and lengths. It compares these counts with the coefficients of the series built by the proof's own code: `single_parts` and the level recursion of `verify_single` for layouts, and `pair_bound`'s terms (every x | U correction included), the level 1 of `pair_parts` and the recursion of `_levels_then_tail` for pairs. For the comparison, z and s are set to truncated power series. The pair weights now go through `ctx_ops.pair_weight`. With one s it is s^(a+b), as before (the scalar output is unchanged, checked against the old code). With two variables it keeps the two layouts' lengths apart, so pairs are compared for every pair of lengths (a, b), not just by a + b. The tables are built three ways from the same sets: from plain Python sets, with ctx_tables' compiled helpers, and by `ctx_tables_big` itself (the builder of the 11/8 run). All three agree.
 
 | Tables | Layouts up to | Layouts | Levels | Pairs, brute force | Pairs, operator |
 |:--|--:|--:|--:|--:|--:|
@@ -315,37 +315,37 @@ The `357` tables are the exact value sets (cap 64) and contexts, thinned by a ha
 What it doesn't cover: the real run's tables themselves (their values come from the fingerprint engine, tested on its own); fingerprint-only x, of which the toy tables have none (all values are exact); the decoding lemma, which is assumed (chains stand for values); and the exact rational arithmetic, which the referee found sound.
 
 ```bash
-python -m ptp.ctx_bruteforce                      # rows 1 and 3, row 2 to 13 digits, random seed 1 (~2.5 min, 2 GB)
-python -m ptp.ctx_bruteforce --real 4 3 14 --rate 0.01 --ctx-rate 0.02 --small 8 --max-chains 12000000   # 14 digits (~1.5 min, 6 GB)
-python -m ptp.ctx_bruteforce --seeds 3-40 --no-big                                                         # random tables (~5 min)
+python -m friedman.ctx_bruteforce                      # rows 1 and 3, row 2 to 13 digits, random seed 1 (~2.5 min, 2 GB)
+python -m friedman.ctx_bruteforce --real 4 3 14 --rate 0.01 --ctx-rate 0.02 --small 8 --max-chains 12000000   # 14 digits (~1.5 min, 6 GB)
+python -m friedman.ctx_bruteforce --seeds 3-40 --no-big                                                         # random tables (~5 min)
 ```
 
 ```bash
-python -m ptp.ctx_engine 10 357 7 contexts.npz                  # contexts up to 7 digits (~4 min)
-python -m ptp.ctx_pieces 10 357 10 2 KEYDIR                      # pieces with their value keys (~1.6 h, 11 GB)
-python -m ptp.ctx_tables KEYDIR 357 10 7 contexts.npz OUT         # intersections, saved per step (~1.3 h, < 7 GB)
-python -m ptp.ctx_ops OUT/tables.pkl                              # mu, rho, mu^2/rho in floats
-python -m ptp.ctx_exact OUT/tables.pkl 10                         # the exact check
+python -m friedman.ctx_engine 10 357 7 contexts.npz                  # contexts up to 7 digits (~4 min)
+python -m friedman.ctx_pieces 10 357 10 2 KEYDIR                      # pieces with their value keys (~1.6 h, 11 GB)
+python -m friedman.ctx_tables KEYDIR 357 10 7 contexts.npz OUT         # intersections, saved per step (~1.3 h, < 7 GB)
+python -m friedman.ctx_ops OUT/tables.pkl                              # mu, rho, mu^2/rho in floats
+python -m friedman.ctx_exact OUT/tables.pkl 10                         # the exact check
 # the proof: 8-digit contexts, 11-digit pieces, ~15 h on 8 vCPUs and 128 GB (every step resumes)
 bash cloud/gcp_b10.sh      # ctx_engine 10 357 8 CTX stream; ctx_pieces 10 357 10; ctx_pieces_big 10 357 11 4 KEYDIR WORK 1.115e8;
                            # ctx_tables_big KEYDIR 357 11 8 CTX/below_8.npz CTX none OUT; ctx_ops; ctx_exact OUT/tables.pkl 10
 ```
 
 
-**An independent check of the value sets (16 Nov 2026).** `ptp/orderly_check.py` is a second implementation of the value sets: plain Python with exact Fractions (the value sets are about 60 lines; the whole file, with its certificates and comments, about 340), written from the rules alone, sharing no code with the other modules, at any cap. Three results:
+**An independent check of the value sets (16 Nov 2026).** `friedman/orderly_check.py` is a second implementation of the value sets: plain Python with exact Fractions (the value sets are about 60 lines; the whole file, with its certificates and comments, about 340), written from the rules alone, sharing no code with the other modules, at any cap. Three results:
 
-- **Base 5 by itself.** With pattern 234 and pieces of up to 6 digits it gives exactly the counts above, (1, 3, 14, 80, 663, 4433), (1, 3, 18, 89, 676, 4727), (0, 3, 15, 83, 576, 4762), and its own exact check of Brand's lemma passes (`python -m ptp.orderly_check 5 234 6`, 3 s). So density 1 in base 5 now rests on two unrelated programs, the second one short enough to read.
+- **Base 5 by itself.** With pattern 234 and pieces of up to 6 digits it gives exactly the counts above, (1, 3, 14, 80, 663, 4433), (1, 3, 18, 89, 676, 4727), (0, 3, 15, 83, 576, 4762), and its own exact check of Brand's lemma passes (`python -m friedman.orderly_check 5 234 6`, 3 s). So density 1 in base 5 now rests on two unrelated programs, the second one short enough to read.
 - **Bases 6, 7 and 8.** The same module rebuilds the nested slot encoding from its definition: the x, u, y and z tables, the pairs with x ∤ u (by trying every pair), the level map and its exact check (`--nested`). It passes at the same levels with the same radii as `orderly_base --cert`: base 6 (345) at level 2 with 2.909, base 7 (3456) at level 2 with 1.244, base 8 (357, 7-digit pieces) at level 7 with 0.810, 0.864, 0.907, 0.944, 0.978, 1.010 (4 min). So the counting behind bases 5 to 8 has been done twice. What both programs take from the write-up is the decoding lemma.
 - **The compiled engine.** On 163 digit strings of up to 6 digits in bases 2 to 16, the sets of `orderly_engine` (cap 64) are equal to its sets, value for value.
 - **The fingerprint engine.** In base 9 at cap 4096, for every piece of 357357… of up to 6 digits, `orderly_big` has the same number of values (for example 74,964, 77,467 and 76,950 at 6 digits). Its counts of integers, x values and u values are equal or a little lower, as they should be: it counts only the integers it can certify (11,045 certified x values for the 6-digit piece from phase 0, where 11,321 integers are new and not perfect powers). At 7 digits (about 5 minutes per piece in plain Python) the exact sets have 872,042, 884,910 and 867,581 values and `orderly_big` has 872,038, 884,886 and 867,555: it misses 4, 24 and 26 values. The likely reason (not checked value by value) is that it applies the cap to upper bounds on the sizes, and so drops a few values that would just fit. Fewer values is the safe direction either way.
 
-Also rerun on 16 Nov 2026, on another machine and Python version (Linux, Python 3.13): the certificates of bases 5 to 8 (the same radii), `--recheck` of the three saved base-9 certificates, and a fresh build of the 9-digit base-9 certificate, whose tables came out identical to [certificate_b9_357_9digits.json](certificate_b9_357_9digits.json). The base-10 tables weren't available there, so the base-10 exact check was not rerun.
+Also rerun on 16 Nov 2026, on another machine and Python version (Linux, Python 3.13): the certificates of bases 5 to 8 (the same radii), `--recheck` of the three saved base-9 certificates, and a fresh build of the 9-digit base-9 certificate, whose tables came out identical to [certificate_b9_357_9digits.json](../code/data/certificate_b9_357_9digits.json). The base-10 tables weren't available there, so the base-10 exact check was not rerun.
 
 ## Why base 10 is hard: how many values can n digits make?
 
 **An upper bound: 20^n.** Every value of an in-order expression is also the value of a "reduced" expression: sums and products flattened (`(a+b)+c = a+(b+c)`), minus and division written as signs and inverses, `(a^b)^c = a^(bc)`, `1/a^b = a^−b`, unary minus pushed out. Counting reduced expressions by digits (`formal_counts`) gives 1, 7, 71, 885, 12,369, … (up to sign), growing like **20.02^n** (`formal_growth`: the singular point of their generating functions). So no string of n digits makes more than about 20^n values. **In base 21 or more, Brand's count can never beat b^n**, which improves Brand's 28.
 
-**What strings really make (base 10, 64-bit cap).** Random strings make about 9 times more values per extra digit: 640, 5,541 and 52,883 on average for 4, 5 and 6 digits ([plan.md](plan.md)). A falling share of those are integers (47%, 33%, 22%). The new radical-free values per piece grow about ×7 per digit at 6–7 digits.
+**What strings really make (base 10, 64-bit cap).** Random strings make about 9 times more values per extra digit: 640, 5,541 and 52,883 on average for 4, 5 and 6 digits. A falling share of those are integers (47%, 33%, 22%). The new radical-free values per piece grow about ×7 per digit at 6–7 digits.
 
 So base 10 needs λ > 10, and we measure 5.85 with pieces up to 7 digits (Brand's towers) or about 7.6 with the slot encoding (above). There's room under the 20^n ceiling: if long strings made close to that many distinct values, the method would work in base 10 and the density would be 1. But nobody can list the values of 15-digit strings, and the cap hides the huge ones (towers like `9^9^9`) that make up most of the count. **Base 10 stayed open** this way; contexts and a second moment (above) settled it.
 
@@ -372,7 +372,7 @@ So base 10 looked out of reach of Brand-type counting with the tools of the time
 
 ## What the data says, in each base
 
-The share of D-digit numbers that are terms (`python -m ptp.orderly_base --shares B --digits …`). Base 10 is from the complete list; in other bases the 64-bit cap makes these lower bounds.
+The share of D-digit numbers that are terms (`python -m friedman.orderly_base --shares B --digits …`). Base 10 is from the complete list; in other bases the 64-bit cap makes these lower bounds.
 
 | Digits | Base 2 | Base 3 | Base 4 | Base 5 | Base 10 |
 |--:|--:|--:|--:|--:|--:|
@@ -392,7 +392,7 @@ In bases 2, 3 and 4 the share rises (base 2 with an even/odd see-saw); in base 5
 
 ## A model for the visible range
 
-The random-digits model of [THEORY.md](../../docs/THEORY.md), applied to expressions: a D-digit N is a term about as often as a random D-digit string makes a value inside the D-digit range, divided by the size of that range. We measured it by listing every value of random strings (`ob.values`, 64-bit cap):
+A random-digits model, applied to expressions: a D-digit N is a term about as often as a random D-digit string makes a value inside the D-digit range, divided by the size of that range. We measured it by listing every value of random strings (`ob.values`, 64-bit cap):
 
 | Digits | Values a random string makes in its own range (mean) | Predicted share | Found |
 |--:|--:|--:|--:|
@@ -417,7 +417,7 @@ What we searched (exact, 64-bit cap):
 - s1 one of the 12 three-digit strings that make 10^8 (`108`, `198`, `258`, `288`, `378`, `468`, `528`, `558`, `648`, `738`, `828`, `918`; for example `258` is (2 × 5)^8), with every 5-digit s2: **none** (1.2 million tests, about 4.5 CPU-hours).
 
 ```bash
-python -m ptp.orderly_base --suffixes 3 5    # the second search (checkpointed per prefix)
+python -m friedman.orderly_base --suffixes 3 5    # the second search (checkpointed per prefix)
 ```
 
 The trouble is that s2 has to make a number longer than itself that ends in its own digits. The odds per string are small (we'd guessed a few hits in 1.2 million and found none), and every extra digit of s multiplies the work by 10. So a suffix, if one exists, is probably longer than 8 digits. (It would have shown that A080035 doesn't have density 0 in base 10; density 1 is now proved, so that question is settled.)
@@ -425,12 +425,8 @@ The trouble is that s2 has to make a number longer than itself that ends in its 
 ## Still open
 
 - **Bases 11 to 20**: is the density 1? Base 10 needed contexts, a second moment, 11-digit pieces and a 128 GB machine to pass by 0.0022; base 11 needs distinct values to grow faster than 11^n, about 1 more per digit.
-- **Base 10, a second opinion**: the margin is thin and the proof rests on the context engine, the out-of-core pieces and the pair tables. One referee has read it (report 1, its gaps closed), and a brute-force enumeration confirms the operators at small sizes (above). Still to do: the list below.
-- **Before sharing or writing a paper** (as of 9 Nov 2026; the publishing plan, venue, AI policies and arXiv endorsement are in [paper_plan.md](paper_plan.md)):
-  1. A second referee pass: skipped (the fixes are documented, and the paper will be refereed anyway). Whoever reviews it can rerun `ctx_exact` on the 11/8 tables (`tables.pkl.gz`, 36 MB; SHA-256 of `tables.pkl` in [proof_b10_357/hash_audit_11_8.json](proof_b10_357/hash_audit_11_8.json)).
-  2. Prior work: a literature check ([literature.md](literature.md)) found no density result for orderly Friedman numbers in any base from 5 to 20 since Brand (2013, 2017), and no bound like 20.02^n. Not yet seen: Gupta's 2025 Springer chapter (a survey). Michael Brand replied (9 Nov 2026): he won't co-author (it's our result, and he has moved to other topics) but would like to see the proof when it's ready. Erich Friedman is retired.
-  3. Widen the margin (deferred, optional): contexts past 64 bits, roughly +0.045 to +0.08 by an extrapolation (not measured). No new mathematics: the decoding lemma already allows U up to 4096 bits. Work: the context engine past 64-bit integers (wider integers or fingerprints, as for pieces); the exact grouping, the CUY membership and the x | U check for bigger U (factoring is 64-bit only, so bigger U take the worst-case bound `_agg_bad` already uses for fingerprint-only values); tests. Then one more run on a 128 GB machine (~15 h, ~$6), which must rebuild the 11-digit pieces (the VM is deleted; only pieces up to 10 digits are saved locally).
-  4. Write it up self-contained (a reading draft written by Claude is in [paper/](paper/README.md); the author rewrites it for submission): the grammar of the layouts, the decoding lemma with the level bounds, the second-moment lemma, why the pair operator counts every colliding pair (the brute-force check is evidence, not proof; a written definition of the family and proofs for both operators are now in [operators.md](operators.md), 16 Nov 2026, to be checked), the infix's digit budget, and the computations with how to reproduce them. Bases 5–10 and the base-21 bound fit in one paper.
-  5. Archive the data on Zenodo (a DOI to cite; GitHub isn't meant for this) before submitting, so referees can use it: `tables.pkl.gz` (36 MB, enough to rerun the exact check), the 8-digit contexts (4.2 GB) and piece keys up to 10 digits (~7 GB) to rebuild the tables (both on the home PC, gitignored: `data/checkpoints/ctx357_m8/` and `data/checkpoints/orderly_big_keys/keys_b10_357/`), the checksums, and a git tag of the code.
-  6. An OEIS comment on A080035's density, once the paper is out.
+- **Base 10, a second opinion**: the margin is thin and the proof rests on the context engine, the out-of-core pieces and the pair tables. One referee has read it (report 1, its gaps closed), and a brute-force enumeration confirms the operators at small sizes (above).
+- **Widen the margin** (optional): contexts past 64 bits, roughly +0.045 to +0.08 by an extrapolation (not measured). No new mathematics: the decoding lemma already allows U up to 4096 bits. Work: the context engine past 64-bit integers (wider integers or fingerprints, as for pieces); the exact grouping, the CUY membership and the x | U check for bigger U (factoring is 64-bit only, so bigger U take the worst-case bound `_agg_bad` already uses for fingerprint-only values); tests. Then one more run on a 128 GB machine (~15 h).
+- **Prior work**: a literature check ([literature.md](literature.md)) found no density result for orderly Friedman numbers in any base from 5 to 20 since Brand (2013, 2017), and no bound like 20.02^n.
+- **Reproducing the base-10 check**: `ctx_exact` reruns in 5 minutes on the 11/8 tables (`tables.pkl.gz`, 36 MB; SHA-256 of `tables.pkl` in [proof_b10_357/hash_audit_11_8.json](../code/data/proof_b10_357/hash_audit_11_8.json)). The tables and the larger files that rebuild them (the 8-digit contexts, 4.2 GB, and the piece keys up to 10 digits, ~7 GB) are to be archived on Zenodo.
 - Without unary minus, or without joining ([A386936](https://oeis.org/A386936)): not studied. The lemma's counts would change and would need rerunning.

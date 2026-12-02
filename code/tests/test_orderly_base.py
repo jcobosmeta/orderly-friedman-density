@@ -1,12 +1,12 @@
 import unittest
 from fractions import Fraction
 
-from ptp import orderly, orderly_base as ob
+from friedman import orderly, orderly_base as ob
 from tests.test_orderly import TERMS_1E5
 
 
 class AnyBase(unittest.TestCase):
-    """ptp/orderly_base.py: A080035's rules in base b (sequences/A080035/density.md)."""
+    """friedman/orderly_base.py: A080035's rules in base b (notes/density.md)."""
 
     def test_base_10_value_sets(self):
         for s in ("7", "05", "127", "1285", "9999", "2050"):
@@ -39,7 +39,7 @@ class AnyBase(unittest.TestCase):
 
 
 class BrandLemma(unittest.TestCase):
-    """Brand's counting lemma, as in the docstring of ptp/orderly_base.py."""
+    """Brand's counting lemma, as in the docstring of friedman/orderly_base.py."""
 
     def test_brand_base_2_table(self):
         # Brand, arXiv:1310.2390, Table 1: 0, 2, 1, 3, 7, 23 new radical-free values of 1^n
@@ -56,7 +56,7 @@ class BrandLemma(unittest.TestCase):
             self.assertGreater(r["rho"], 1)
 
     def test_base_5_proved(self):
-        # sequences/A080035/density.md: base 5 with the pattern 234, pieces up to 6 digits
+        # notes/density.md: base 5 with the pattern 234, pieces up to 6 digits
         r = ob.certificate(5, (2, 3, 4), 6)
         self.assertTrue(r["proved"])
         self.assertGreater(r["growth"], 5)

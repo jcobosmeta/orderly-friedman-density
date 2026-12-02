@@ -28,14 +28,14 @@ computations it relies on, and the paper, *Orderly Friedman numbers have density
 - **Base 8, given the counts** (`OrderlyFriedman.orderlyFriedman_density_one_base8_proved`).
   The first base through the nested slot encoding. The value sets are not certified here: the
   hypothesis `Base8Counts` states that the pieces of `357…` make at least the computed numbers of
-  suitable values (from `code/ptp/orderly_check.py`, pairs by a tag rule). The
+  suitable values (from `code/friedman/orderly_check.py`, pairs by a tag rule). The
   rest is checked by the kernel: the table of level counts, the growth step at rate
   `1601/200 > 8`, the window, and everything from there to density 1. This is the shape planned
   for bases 9 and 10.
 - **Base 9, given the counts** (`OrderlyFriedman.orderlyFriedman_density_one_base9_proved`).
   The same shape with 4096-bit values: the hypothesis `Base9Counts` takes its counts from
-  `code/sequences/A080035/certificate_b9_357.json` (10-digit pieces, no slots at level 1, values by
-  fingerprints in `code/ptp/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
+  `code/data/certificate_b9_357.json` (10-digit pieces, no slots at level 1, values by
+  fingerprints in `code/friedman/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
   carry much of the growth); the kernel checks the level table, the growth step at
   `9001/1000 > 9`, the window, and everything from there to density 1.
 - **Base 10, given the counts** (`OrderlyFriedman.orderlyFriedman_density_one_base10_proved`). The paper's base-10 proof (contexts, a second
@@ -92,9 +92,9 @@ alongside `Defs.lean`:
 | Hypothesis | Used by | What it claims | Where its numbers come from | What to check |
 |:--|:--|:--|:--|:--|
 | `MatveevRational` (`Matveev.lean`) | **proved** (`matveevRational`, `MatveevProof.lean`); a hypothesis only of the theorems without `_proved` | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269; proved from `Matveev.matveev_additive_of_le` of lean-matveev-theorem | nothing here: the proof is checked; that repository's statement review covers Corollary 2.3 itself |
-| `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `code/ptp/orderly_check.py` (exact Fractions); pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
-| `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `code/sequences/A080035/certificate_b9_357.json` (`code/ptp/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
-| `Base10Counts` (`Main10.lean`) | base 10 | a `Ctx.Cert` for `357…` (value sets per piece, context sets per class) and, per start phase and length, a finite set of valid layouts (`Ctx.Valid`): at least `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs with equal chains (`Ctx.Lay.chain`) for every `n` | the paper's exact check (`code/ptp/ctx_exact.py` on the 11/8 tables; results in `code/sequences/A080035/proof_b10_357/`): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | that `Ctx.Cert`'s fields say what the computation's sets are (members made by their digits, below `2^4096`, `x` not a perfect power, `U ≥ 1`, the exponent ranges, a context made around any tower) and that `Ctx.Lay` and `Ctx.Valid` are the family of [`operators.md`](code/sequences/A080035/operators.md), section 2 (the Lean family may be larger: combos of any length); then the counts are the paper's Lemmas L and P (`operators.md`, sections 4 and 5) and the exact check. Making the layouts, the level bounds and the decoding (Matveev inside it) are proved in Lean |
+| `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `code/friedman/orderly_check.py` (exact Fractions); pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
+| `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `code/data/certificate_b9_357.json` (`code/friedman/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
+| `Base10Counts` (`Main10.lean`) | base 10 | a `Ctx.Cert` for `357…` (value sets per piece, context sets per class) and, per start phase and length, a finite set of valid layouts (`Ctx.Valid`): at least `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs with equal chains (`Ctx.Lay.chain`) for every `n` | the paper's exact check (`code/friedman/ctx_exact.py` on the 11/8 tables; results in `code/data/proof_b10_357/`): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | that `Ctx.Cert`'s fields say what the computation's sets are (members made by their digits, below `2^4096`, `x` not a perfect power, `U ≥ 1`, the exponent ranges, a context made around any tower) and that `Ctx.Lay` and `Ctx.Valid` are the family of [`operators.md`](notes/operators.md), section 2 (the Lean family may be larger: combos of any length); then the counts are the paper's Lemmas L and P (`operators.md`, sections 4 and 5) and the exact check. Making the layouts, the level bounds and the decoding (Matveev inside it) are proved in Lean |
 
 The tables in `Cert8/Tables.lean` and `Cert9/Tables.lean` are generated by
 `scripts/export_nest.py 8` and `scripts/export_nest.py 9`; only their first three lists (the
@@ -139,7 +139,7 @@ checked by the kernel.
 ## Two differences from the paper
 
 1. **"Other than the single chunk `N`"** isn't quite right as a rule: `-(-N)` is another
-   expression on the same digits with the value `N`. The code (`ptp/orderly.py`, `is_term`)
+   expression on the same digits with the value `N`. The code (`friedman/orderly.py`, `is_term`)
    asks for a binary operation at the top, so here a term needs **at least two chunks**.
 2. **The infix needs no digit budget.** The paper writes the copy count `r = σ r₀` as
    `σ + … + σ`, which spends a fixed share of the window. That is why it needs

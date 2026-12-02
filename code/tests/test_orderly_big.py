@@ -1,4 +1,4 @@
-"""Fingerprint value sets past the 64-bit cap (ptp/orderly_big.py): sound lower bounds."""
+"""Fingerprint value sets past the 64-bit cap (friedman/orderly_big.py): sound lower bounds."""
 
 import random
 import unittest
@@ -6,7 +6,7 @@ from fractions import Fraction
 
 import numpy as np
 
-from ptp import orderly, orderly_base as ob, orderly_big as big, orderly_engine as oe
+from friedman import orderly, orderly_base as ob, orderly_big as big, orderly_engine as oe
 from tests.test_orderly_engine import ref_values
 
 
@@ -113,7 +113,7 @@ class PairBound(unittest.TestCase):
 
     def test_xu_pairs_never_overcount(self):
         # W[x piece, u piece] <= the true number of pairs with x ∤ u (exact big integers)
-        from ptp.orderly_engine import piece
+        from friedman.orderly_engine import piece
         cap, pat, base, ML = 256, (3, 5, 7), 9, 4
         old = orderly.CAP_BITS, orderly.MAX_EXP
         orderly.CAP_BITS = orderly.MAX_EXP = cap

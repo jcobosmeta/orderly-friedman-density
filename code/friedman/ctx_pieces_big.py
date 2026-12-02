@@ -1,6 +1,6 @@
 """Pieces of one long length (11 digits and up) for the context tables, out of core.
 
-Like ptp/ctx_pieces.py (piece_data with the K1 keys of each class), but only for pieces of length L,
+Like friedman/ctx_pieces.py (piece_data with the K1 keys of each class), but only for pieces of length L,
 whose shorter pieces are already checkpointed (orderly_big_keys/v6_...). Each piece is built in
 key-space slices (orderly_big.ints_streamed); every slice is saved to WORKDIR as it finishes (its
 summary, and its keys per class cut into key-range buckets), so a restart loses one slice at most.
@@ -8,8 +8,8 @@ When a piece's slices are done, the buckets are sorted into KEYDIR/npy/<piece>_<
 summaries merged into the piece's checkpoint (without its integer keys, which only a longer piece
 would need: the file has keys_omitted = 1), and the slice files deleted.
 
-Usage: python -m ptp.ctx_pieces_big BASE PATTERN L JOBS KEYDIR WORKDIR [PART_SIZE]
-  e.g. python -m ptp.ctx_pieces_big 10 357 11 2 KEYDIR D:/.../pieces11
+Usage: python -m friedman.ctx_pieces_big BASE PATTERN L JOBS KEYDIR WORKDIR [PART_SIZE]
+  e.g. python -m friedman.ctx_pieces_big 10 357 11 2 KEYDIR D:/.../pieces11
 Writes KEYDIR/counts_L<L>.json (x, u, y, z1a, z1b counts of each new piece)."""
 import json
 import math
@@ -46,7 +46,7 @@ class Ctx:
 
 
 def class_keys(R, F, FL, cls, cx):
-    """The K1 keys of each class, as ptp/ctx_pieces.compact_keys takes them."""
+    """The K1 keys of each class, as friedman/ctx_pieces.compact_keys takes them."""
     isx, isu, isy, zok = cls[0], cls[1], cls[2], cls[3]
     ex = (FL & big.F_EX) != 0
     hn, lo = F[:, big.HN], F[:, big.LO]

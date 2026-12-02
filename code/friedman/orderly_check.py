@@ -1,7 +1,7 @@
 """A second, independent implementation of A080035's value sets, for checking the others.
-Write-up: sequences/A080035/density.md ("An independent check").
+Write-up: notes/density.md ("An independent check").
 
-It shares no code with `ptp/orderly.py`, `orderly_base.py`, `orderly_engine.py` or
+It shares no code with `friedman/orderly.py`, `orderly_base.py`, `orderly_engine.py` or
 `orderly_big.py` (it imports nothing from the package), it is short enough to read in one
 sitting (the value sets are about 60 lines; the whole file, with both certificates, the command
 line and the comments, about 340), and it works at any cap, in exact Fractions. It is slow: fine
@@ -25,7 +25,7 @@ What it does:
   as `orderly_base --cert`. The decoding lemma (Matveev's bound) is mathematics, not code.
 - `--compare`: the sizes of the sets and the exact counts of integers, x values (not perfect
   powers) and u values (>= 2) of each piece, to set against the lines the fingerprint engine
-  prints (`python -m ptp.orderly_big --cert 9 357 --max-len 9`). The engine's sets must have
+  prints (`python -m friedman.orderly_big --cert 9 357 --max-len 9`). The engine's sets must have
   the same size, and its certified counts must not be higher.
 
 Results (16 Nov 2026): base 5 gives the counts of density.md exactly and passes (2 s). The
@@ -38,10 +38,10 @@ engine has 4, 24 and 26 values fewer than the exact 872,042, 884,910 and 867,581
 its cap acts on upper bounds of the sizes): the safe direction.
 
 Usage:
-  python -m ptp.orderly_check 5 234 6                     # base 5, Brand's towers: counts and certificate (2 s)
-  python -m ptp.orderly_check 6 345 6 --nested            # base 6, nested slots (6 s); 7 3456 6 (13 s)
-  python -m ptp.orderly_check 8 357 7 --nested            # base 8 (~4 min)
-  python -m ptp.orderly_check 9 357 6 --cap 4096 --compare   # set sizes and exact counts (~1 min)
+  python -m friedman.orderly_check 5 234 6                     # base 5, Brand's towers: counts and certificate (2 s)
+  python -m friedman.orderly_check 6 345 6 --nested            # base 6, nested slots (6 s); 7 3456 6 (13 s)
+  python -m friedman.orderly_check 8 357 7 --nested            # base 8 (~4 min)
+  python -m friedman.orderly_check 9 357 6 --cap 4096 --compare   # set sizes and exact counts (~1 min)
 """
 
 from __future__ import annotations

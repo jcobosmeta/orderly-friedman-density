@@ -4,10 +4,10 @@ number of contexts. Every step saves its result in OUT and is skipped when rerun
 (I.npz) and the x | u pairs of u pieces (BPu.npy) don't depend on the contexts: they are copied from REUSE,
 or computed when REUSE is 'none' (needed for new piece lengths).
 
-Pieces longer than 10 digits (ptp/ctx_pieces_big.py) come from KEYDIR/counts_L<L>.json and their checkpoints;
+Pieces longer than 10 digits (friedman/ctx_pieces_big.py) come from KEYDIR/counts_L<L>.json and their checkpoints;
 their x | u counts W are computed here (W_new.json).
 
-Usage: python -m ptp.ctx_tables_big KEYDIR PATTERN ML MC CTX_BELOW.npz CTX_LAST_DIR REUSE_DIR|none OUT
+Usage: python -m friedman.ctx_tables_big KEYDIR PATTERN ML MC CTX_BELOW.npz CTX_LAST_DIR REUSE_DIR|none OUT
 (contexts up to MC - 1 digits from the npz, those of exactly MC digits from CTX_LAST_DIR/h_r_g_MC.npy)."""
 import json
 import os
@@ -187,7 +187,7 @@ def piece_ckpt(pattern, p):
 
 
 def load_counts(keydir):
-    """counts.json (pieces from ptp/ctx_pieces.py) with the longer pieces of counts_L<L>.json added."""
+    """counts.json (pieces from friedman/ctx_pieces.py) with the longer pieces of counts_L<L>.json added."""
     S = json.loads((keydir / 'counts.json').read_text())
     for f in sorted(keydir.glob('counts_L*.json')):
         for k, d in json.loads(f.read_text()).items():

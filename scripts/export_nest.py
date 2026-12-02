@@ -3,11 +3,11 @@
 Pattern 357. The counts per piece (x, u, y, z and the pairs (x, u) with x ∤ u) come from the main
 repository:
 
-- base 8: pieces of up to 7 digits, values below 2^64, from ptp/orderly_check.py (exact value
+- base 8: pieces of up to 7 digits, values below 2^64, from friedman/orderly_check.py (exact value
   sets); the pairs follow the tag rule: per x the better of "u < x" and "t does not divide u" for
   a tag t = p^a dividing x (p a prime below 64), either of which gives x ∤ u;
 - base 9: pieces of up to 10 digits, values below 2^4096, level-1 exponents in [4097, 2^4001), no
-  slots at level 1, from sequences/A080035/certificate_b9_357.json (ptp/orderly_big.py, by
+  slots at level 1, from code/data/certificate_b9_357.json (friedman/orderly_big.py, by
   fingerprints; counts can only come out low).
 
 In Lean these counts are the hypotheses Base8Counts and Base9Counts; everything below is checked
@@ -48,10 +48,10 @@ P = 3
 CONFIG = {
     8: dict(LMAX=7, LS=6, MY=40, MU=Fraction(1601, 200), ITERS=80, D_PART=32,
             T_PARTS=lambda l: [(0, 41)],
-            SOURCE="the main repository's `ptp/orderly_check.py` (pairs by the tag rule)"),
+            SOURCE="`code/friedman/orderly_check.py` (pairs by the tag rule)"),
     9: dict(LMAX=10, LS=8, MY=72, MU=Fraction(9001, 1000), ITERS=60, D_PART=8,
             T_PARTS=lambda l: [(0, 73)] if l < 2 else [(0, 37), (37, 12), (49, 9), (58, 8), (66, 7)],
-            SOURCE="the main repository's `certificate_b9_357.json`"),
+            SOURCE="`code/data/certificate_b9_357.json`"),
 }
 
 
@@ -111,7 +111,7 @@ def tag_pairs(xs, us):
 
 def tables8():
     sys.path.insert(0, MAIN)
-    import ptp.orderly_check as oc
+    import friedman.orderly_check as oc
     T = oc.slot_tables(BASE, (3, 5, 7), LMAX, 64)
     xs, us = T["x"], T["u"]
     base = [[[0] * (LMAX + 1) for _ in range(LMAX + 1)] for _ in range(P)]
@@ -130,7 +130,7 @@ def tables8():
 
 
 def tables9():
-    path = os.path.join(MAIN, "sequences", "A080035", "certificate_b9_357.json")
+    path = os.path.join(MAIN, "data", "certificate_b9_357.json")
     D = json.load(open(path, encoding="utf-8"))
     assert D["base"] == BASE and D["pattern"] == "357" and D["max_len"] == LMAX and D["proved"]
     pr = D["params"]

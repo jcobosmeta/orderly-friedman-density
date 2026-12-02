@@ -10,7 +10,7 @@ examples and which numbers go where.
 | File | What |
 |:--|:--|
 | `a080035_density.tex` | the draft (LaTeX, `article` 12 pt, ASCII only) |
-| `refs.bib` | references, each one listed in [literature.md](../code/sequences/A080035/literature.md) (plus Matveev 2000) |
+| `refs.bib` | references, each one listed in [literature.md](../notes/literature.md) (plus Matveev 2000) |
 | `a080035_density.html` | the same draft as one web page, to read without TeX (formulas by MathJax, needs internet) |
 | `fig_growth.pdf`, `.svg`, `.png` | Figure 1, made by `make_figures.py` |
 | `tex2html.py` | turns the `.tex` into the `.html` (only the LaTeX the draft uses) |

@@ -1,10 +1,10 @@
 """Orderly Friedman numbers (A080035's rules) in any number base, and their density.
-Write-up: sequences/A080035/density.md.
+Write-up: notes/density.md.
 
 Five tools:
 
 1. `is_term(n, base)` and `--shares`: the share of D-digit numbers that are terms in base b.
-   Same rules and cap as `ptp/orderly.py` (exact rationals, 64-bit numerators and
+   Same rules and cap as `friedman/orderly.py` (exact rationals, 64-bit numerators and
    denominators, |exponent| <= 64), with digits read in base b. In base 10 it agrees with the
    complete list; in other bases the cap makes the counts lower bounds.
 
@@ -36,13 +36,13 @@ Five tools:
    base-10 number ending in s is a term, as x × 10^len(s) + s (none found so far).
 
 Usage:
-  python -m ptp.orderly_base --shares 2 --digits 2-12      terms per digit length, base 2
-  python -m ptp.orderly_base --cert 5 234 --max-len 6 --encoding towers   base 5, Brand's towers
-  python -m ptp.orderly_base --cert 6 345 --max-len 8 --cap 256 --encoding towers   (~50 min)
-  python -m ptp.orderly_base --cert 7 3456                  base 7, slots (~30 s)
-  python -m ptp.orderly_base --cert 8 357 --max-len 7       base 8, nested sums (~4 min)
-  python -m ptp.orderly_base --formal                       the 20.02^n upper bound
-  python -m ptp.orderly_base --suffixes 3 5                 base-10 suffixes 3 + 5 digits (~4.5 CPU-h)
+  python -m friedman.orderly_base --shares 2 --digits 2-12      terms per digit length, base 2
+  python -m friedman.orderly_base --cert 5 234 --max-len 6 --encoding towers   base 5, Brand's towers
+  python -m friedman.orderly_base --cert 6 345 --max-len 8 --cap 256 --encoding towers   (~50 min)
+  python -m friedman.orderly_base --cert 7 3456                  base 7, slots (~30 s)
+  python -m friedman.orderly_base --cert 8 357 --max-len 7       base 8, nested sums (~4 min)
+  python -m friedman.orderly_base --formal                       the 20.02^n upper bound
+  python -m friedman.orderly_base --suffixes 3 5                 base-10 suffixes 3 + 5 digits (~4.5 CPU-h)
 """
 
 from __future__ import annotations
@@ -235,7 +235,7 @@ def certificate(base: int, pattern, max_len: int) -> dict:
 # where x is a radical-free piece value, E is itself an encoded value, and the slots u (a
 # piece value >= 2 that x doesn't divide) and y (a nonzero piece value) are optional. Every
 # piece value is new for its start (not made by a shorter piece from the same start), so
-# values tell where pieces end. Decoding lemma (sequences/A080035/density.md): with all piece
+# values tell where pieces end. Decoding lemma (notes/density.md): with all piece
 # values below 2^B (B = the cap), x^E·u + y determines x, E, u and y once E >= 2^(B+9)
 # (Matveev's bound for linear forms in three logarithms). The innermost level is x^z with a
 # piece z >= B + 9 and no slots; every level above has E >= 2^(B+9). `slot_certificate`

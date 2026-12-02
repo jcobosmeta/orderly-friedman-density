@@ -1,7 +1,7 @@
 """Compiled value sets for A080035's rules in any base, and the density certificate built on them.
-Write-up: sequences/A080035/density.md ("A compiled engine").
+Write-up: notes/density.md ("A compiled engine").
 
-`ptp/orderly_base.py` computes value sets in pure Python (exact Fractions, 64-bit cap), which
+`friedman/orderly_base.py` computes value sets in pure Python (exact Fractions, 64-bit cap), which
 stops at about 7 digits. This module builds the same sets with numba:
 
 - A value set is closed under negation, so only its nonnegative half is stored: two uint64
@@ -24,9 +24,9 @@ Base 9 is not proved this way: with pattern 357 the radius is 0.543, 0.577, 0.60
 to 8, 9, 10 digits (needs > 1), and each digit adds less (density.md).
 
 Usage:
-  python -m ptp.orderly_engine --cert 9 357 --max-len 8        base 9, pieces up to 8 digits (~1 min)
-  python -m ptp.orderly_engine --cert 9 357 --max-len 9        (~5 min, 1 GB)
-  python -m ptp.orderly_engine --cert 9 357 --max-len 10       (~34 min, 6.6 GB: 9-digit sets of ~55 million values)
+  python -m friedman.orderly_engine --cert 9 357 --max-len 8        base 9, pieces up to 8 digits (~1 min)
+  python -m friedman.orderly_engine --cert 9 357 --max-len 9        (~5 min, 1 GB)
+  python -m friedman.orderly_engine --cert 9 357 --max-len 10       (~34 min, 6.6 GB: 9-digit sets of ~55 million values)
 """
 
 from __future__ import annotations

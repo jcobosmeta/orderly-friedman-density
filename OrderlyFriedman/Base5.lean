@@ -3,7 +3,7 @@
 
 Pattern `234` (value 69 in base 5), pieces of 1 to 6 digits. `Q5 h L` is the number of values
 the certificate uses for the piece of phase `h` and length `L`: the counts of the paper
-(Section 5.1), from `python -m ptp.orderly_check 5 234 6`.
+(Section 5.1), from `python -m friedman.orderly_check 5 234 6` (in `code/`).
 
 The layout count then beats `5 ^ n` from about 650 digits on; at 900 digits it is 1.8 times
 `5 ^ 900`. That single comparison is all the computation the base-5 proof needs, besides

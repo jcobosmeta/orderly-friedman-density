@@ -1,6 +1,6 @@
-"""Brute-force check of the base-10 second-moment operators (ptp/ctx_ops.py) on small exact tables.
+"""Brute-force check of the base-10 second-moment operators (friedman/ctx_ops.py) on small exact tables.
 
-Check 1 of sequences/A080035/review_b10.md ("Operator against definition, small sizes").
+Check 1 of notes/review_b10.md ("Operator against definition, small sizes").
 
 The operators never look at values: they combine counts and intersection sizes (how many x two pieces
 share, how many contexts two context sets share, ...). This module starts from the sets themselves and
@@ -35,9 +35,9 @@ U-only context and a u piece (no table for those). `brute(..., model=True)` keep
 phantoms, tagged with their slot types at the x | U nodes, and counts the phantom pairs that are crossed at
 every such node: that count must equal the operator's on every entry, which accounts for all of the excess.
 
-    python -m ptp.ctx_bruteforce                  # the standard runs, ~2.5 min, 2 GB
-    python -m ptp.ctx_bruteforce --real 5 4 12    # pieces <= 5 digits, contexts <= 4, layouts up to 12 digits
-    python -m ptp.ctx_bruteforce --seeds 3-40     # random tables (memory: ~0.5 GB per million chains)
+    python -m friedman.ctx_bruteforce                  # the standard runs, ~2.5 min, 2 GB
+    python -m friedman.ctx_bruteforce --real 5 4 12    # pieces <= 5 digits, contexts <= 4, layouts up to 12 digits
+    python -m friedman.ctx_bruteforce --seeds 3-40     # random tables (memory: ~0.5 GB per million chains)
 """
 import argparse
 import sys

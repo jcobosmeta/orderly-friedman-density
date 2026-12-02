@@ -8,7 +8,7 @@ at 64 bits (A080035's rules otherwise). Each comes with one expression on the pi
 Lean checks every witness (digits, value, >= 2, not a perfect power) and that each phase's
 values are distinct, so nothing here has to be trusted: this script only proposes.
 
-Written from the rules alone (like ptp/orderly_check.py in the main repo); it imports nothing.
+Written from the rules alone (like code/friedman/orderly_check.py); it imports nothing.
 
 Usage (from the repo root):  python scripts/export_cert5.py   (about 10 s)
 Writes OrderlyFriedman/Cert5/Phase0.lean, Phase1.lean, Phase2.lean.

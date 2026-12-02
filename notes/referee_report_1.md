@@ -27,7 +27,7 @@ No gap identified here is proved fatal to the underlying theorem. “Fixable” 
 
 ## Finding 1: context hashing is not one-sided safe
 
-**Locations:** `ptp/ctx_tables.py:28,67,95,120,305`; `ptp/ctx_tables_big.py:37,51,77,101`.
+**Locations:** `friedman/ctx_tables.py:28,67,95,120,305`; `friedman/ctx_tables_big.py:37,51,77,101`.
 
 Context sets retain distinct exact `(U,Y)` maps. They are subsequently reduced to 64-bit hashes for intersection counting. `_cooc` and `_cooc_acc` count each set ID only once in a hash group. If two different maps in a set have the same hash, the diagonal is smaller than the number of maps. Thus the assertion that these intersections can only be too large is false.
 
@@ -75,7 +75,7 @@ For the independently rebuilt five-digit context data, I checked global hash inj
 
 ## Finding 2: an actual counted nested term violates the decoding hypothesis
 
-**Locations:** `density.md:120,155,187,303`; `review_b10.md`, Step 4; `ptp/ctx_exact.py:39,191`; the corresponding recurrences in `ctx_ops.py`.
+**Locations:** `density.md:120,155,187,303`; `review_b10.md`, Step 4; `friedman/ctx_exact.py:39,191`; the corresponding recurrences in `ctx_ops.py`.
 
 At outer level h, the single operator adds `G[h-1]` to the nested-Y sum before using it. The pair recurrence does the same explicitly. Thus Y may have the **same** level as E. The principal decoding argument instead assumes fewer levels and concludes `abs(Y)<E`. A later exploratory note acknowledges the richer shape, but does not supply the required argument for the certified recurrence.
 
@@ -215,7 +215,7 @@ The extra pairs are conservative, consistent with the incomplete subtraction of 
 
 All **59 supplied unit tests pass**, after installing the declared numba dependency. The tests do not themselves establish the final certificate.
 
-I also rebuilt the six-digit-piece/five-digit-context instance from scratch and reran `ptp.ctx_exact` on it. The layout check passed at level 75 (mu approximately 9.2857); the pair check passed with t approximately 3.0697, 400 exact levels, and a successful rational tail bound. The resulting distinct-value growth bound is approximately **9.1502**, reproducing the package's smaller benchmark. The command correctly prints `not proved` when asked to beat base 10: this smaller rate is below 10. This validates the small computational instance, subject to the mathematical repairs above, and does not verify the omitted 11/8 input.
+I also rebuilt the six-digit-piece/five-digit-context instance from scratch and reran `friedman.ctx_exact` on it. The layout check passed at level 75 (mu approximately 9.2857); the pair check passed with t approximately 3.0697, 400 exact levels, and a successful rational tail bound. The resulting distinct-value growth bound is approximately **9.1502**, reproducing the package's smaller benchmark. The command correctly prints `not proved` when asked to beat base 10: this smaller rate is below 10. This validates the small computational instance, subject to the mathematical repairs above, and does not verify the omitted 11/8 input.
 
 I found no flaw in the rational tail-super-solution argument, conditional on valid nonnegative pair terms. Write Q for an upper bound on the sum through H and g for the level-H bound. The code checks
 

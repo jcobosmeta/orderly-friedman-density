@@ -4,8 +4,8 @@
 Base 9 (pattern `357…`, pieces of up to 10 digits, values below `2^4096`, level-1 exponents `z` in
 `[4097, 2^4001)`, no slots at level 1) through the nested slot encoding. The value sets themselves
 are not certified here: the hypothesis `Base9Counts` states that the pieces make at least the
-counts of `Cert9/Tables.lean` of suitable values (from the main repository's certificate
-`certificate_b9_357.json`, computed by fingerprints in `ptp/orderly_big.py`). Everything after that
+counts of `Cert9/Tables.lean` of suitable values (from the certificate
+`code/data/certificate_b9_357.json`, computed by fingerprints in `code/friedman/orderly_big.py`). Everything after that
 is checked: the table of level counts `T9` and its `y` options (one entry at a time, by the
 kernel), the growth step at `μ = 9001/1000 > 9`, the window, and (`growth9`) the bound `c₉ μ^n` on
 the distinct values. Nested `y` reach 72 digits: at rate 9 the long ones carry much of the growth.

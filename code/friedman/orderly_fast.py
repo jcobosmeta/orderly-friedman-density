@@ -1,6 +1,7 @@
-"""Fast complete search for orderly Friedman numbers (OEIS A080035), step 2 of
-sequences/A080035/plan.md. Same rules and caps as the reference checker `ptp/orderly.py`
-(values are exact rationals, numerator and denominator below 2^64; `--cap3 96` lets 3-digit
+"""Fast complete search for orderly Friedman numbers (OEIS A080035), the search behind the
+sequence's terms up to 10^7. The density work uses only `ex_in` (in the suffix search of
+`orderly_base`). Same rules and caps as the reference checker `friedman/orderly.py` (values are
+exact rationals, numerator and denominator below 2^64; `--cap3 96` lets 3-digit
 subexpressions reach 2^96, the cap the 7-digit completeness argument needs).
 
 How it works. N is a term if N = L op R at the root, L made by the first i digits and R by the
@@ -22,9 +23,9 @@ cap) per string, keyed like the sets; b = 1 is a × 1. For a longer base side th
 exact, so its integer roots are taken directly.
 
 Usage:
-  python -m ptp.orderly_fast --digits 2-6 --jobs 4 --bfile sequences/A080035/b080035.txt
-  python -m ptp.orderly_fast --digits 7 --cap3 96 --jobs 4
-  python -m ptp.orderly_fast --digits 6 --range 100000 101000 --no-checkpoint   (timing, tests)
+  python -m friedman.orderly_fast --digits 2-6 --jobs 4 --bfile b080035.txt
+  python -m friedman.orderly_fast --digits 7 --cap3 96 --jobs 4
+  python -m friedman.orderly_fast --digits 6 --range 100000 101000 --no-checkpoint   (timing, tests)
 Work is done in units of 10,000 consecutive N; each finished unit is appended to
 data/checkpoints/orderly_D{D}[_c96].jsonl, and a rerun of the same command skips them.
 """

@@ -1,13 +1,13 @@
-"""Affine contexts and the second-moment certificate pieces (ptp/ctx_*.py)."""
+"""Affine contexts and the second-moment certificate pieces (friedman/ctx_*.py)."""
 
 import unittest
 from fractions import Fraction
 
 import numpy as np
 
-from ptp import ctx_engine as ce
-from ptp import ctx_tables as ct
-from ptp import orderly_engine as oe
+from friedman import ctx_engine as ce
+from friedman import ctx_tables as ct
+from friedman import orderly_engine as oe
 
 
 def _vals(dig, base):
@@ -105,7 +105,7 @@ class Helpers(unittest.TestCase):
         self.assertEqual([BP[0, 0, 2, 2], BP[0, 0, 2, 3], BP[0, 0, 1, 2]], [0, 0, 0])
 
     def test_big_buckets_group_exactly(self):
-        from ptp import ctx_tables_big as cb
+        from friedman import ctx_tables_big as cb
         A3 = np.array([[2, 0, 0], [3, 14321346784865822271, 0]], np.uint64)
         h = cb._hash3(A3)
         self.assertEqual(h[0], h[1])
@@ -146,17 +146,17 @@ class Helpers(unittest.TestCase):
 
 
 class BruteForce(unittest.TestCase):
-    """ctx_ops' layout and pair series against a direct enumeration of layouts by chain (ptp/ctx_bruteforce.py)."""
+    """ctx_ops' layout and pair series against a direct enumeration of layouts by chain (friedman/ctx_bruteforce.py)."""
 
     @classmethod
     def setUpClass(cls):
-        from ptp import ctx_bruteforce as cb
+        from friedman import ctx_bruteforce as cb
         cls.cb = cb
         cls.D = cb.random_sets(1)
         cls.T = cb.tables(cls.D)
 
     def test_pair_weight(self):
-        from ptp import ctx_ops
+        from friedman import ctx_ops
         s = Fraction(1, 3)
         self.assertEqual(ctx_ops.pair_weight(s)(2, 5), s ** 7)
         self.assertEqual(ctx_ops.pair_weight((Fraction(2), Fraction(3)))(2, 1), 12)
@@ -187,7 +187,7 @@ class BruteForce(unittest.TestCase):
         # ctx_exact's two decisions (the last step of the base-10 proof) on both sides of the float
         # growth rates: layouts diverge at z = 1/(0.99 mu), not at 1/(1.02 mu); pairs are bounded at
         # s = 1/(1.01 sqrt(rho)), not at 1/(0.98 sqrt(rho)) (~20 s)
-        from ptp import ctx_exact as cx, ctx_ops as co
+        from friedman import ctx_exact as cx, ctx_ops as co
         mu, rho, _ = co.summary(self.T)
         mu, t = Fraction(mu), Fraction(rho ** 0.5)
         self.assertTrue(cx.verify_single(self.T, 1 / (mu * Fraction(99, 100)), max_height=200, verbose=False)[0])

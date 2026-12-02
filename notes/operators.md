@@ -1,8 +1,8 @@
 # A080035 base 10: the counted family and its two operators
 
-A self-contained definition of what the base-10 proof counts, and proofs that the layout operator never counts too many layouts and the pair operator never counts too few colliding pairs. This is the part [the paper draft](paper/a080035_density.tex) leaves as a summary (its Appendix B), and item 4 of "Still open" in [density.md](density.md).
+A self-contained definition of what the base-10 proof counts, and proofs that the layout operator never counts too many layouts and the pair operator never counts too few colliding pairs. This is the part [the paper draft](../paper/a080035_density.tex) leaves as a summary (its Appendix B), and item 4 of "Still open" in [density.md](density.md).
 
-Written on 16 Nov 2026 by a review session (Claude), from the code: `ptp/ctx_ops.py` (the operators), `ptp/ctx_tables.py` (the tables), `ptp/ctx_exact.py` (the exact check), `ptp/ctx_engine.py` (contexts). Like the paper draft it is a reading draft, and it has been checked by us only. The brute-force comparison (`ptp/ctx_bruteforce.py`) tests the same statements on small tables; this page says why they hold.
+Written on 16 Nov 2026 by a review session (Claude), from the code: `friedman/ctx_ops.py` (the operators), `friedman/ctx_tables.py` (the tables), `friedman/ctx_exact.py` (the exact check), `friedman/ctx_engine.py` (contexts). Like the paper draft it is a reading draft, and it has been checked by us only. The brute-force comparison (`friedman/ctx_bruteforce.py`) tests the same statements on small tables; this page says why they hold.
 
 ## Short answer
 
@@ -173,7 +173,7 @@ All values are positive integers made by n digits of `357357…`, so this is the
 
 - That the tables are what section 1 says, in the stated directions. That is the code of `ctx_tables.py`, `ctx_tables_big.py`, `orderly_big.py` and `ctx_engine.py`, covered by their tests, the hash audit and the brute-force check.
 - The decoding theorem and the level bounds (paper, Appendix A).
-- The exact arithmetic of the final run (rerun `python -m ptp.ctx_exact tables.pkl 10` from the archived tables).
+- The exact arithmetic of the final run (rerun `python -m friedman.ctx_exact tables.pkl 10` from the archived tables).
 
 ## 8. For the paper
 

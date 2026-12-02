@@ -1,6 +1,6 @@
 # Review brief: A080035 has density 1 in base 10
 
-This page is written for an outside reviewer (a person or another AI model) whose job is to **find a gap**. Read it as a claim to attack, not as a result to confirm. The full working notes are in [density.md](density.md); the code is in `ptp/`.
+This page is written for an outside reviewer (a person or another AI model) whose job is to **find a gap**. Read it as a claim to attack, not as a result to confirm. The full working notes are in [density.md](density.md); the code is in `friedman/`.
 
 ## The claim
 
@@ -37,7 +37,7 @@ If the leftover run (n digits of `357357…`, starting at some phase) can make K
 Instead of listing k values directly (impossible: they're towers like `x^(x'^(…))`), we count **layouts**: ways to cut an n-digit run of `357…` into pieces, each piece contributing one of the values it makes. Each layout's value is a positive integer:
 
 - **Pieces**: substrings of `357357…`, fixed by the start phase (0, 1 or 2) and length L ≤ 11. For each piece we list every value its digits make (all expressions, digits in order), with values up to 4096 bits kept by fingerprints. We keep only values that are new for that start, meaning not made by a shorter piece from the same start.
-- **Levels**: a level is `U · x^E + Y`. Here x is a piece value that is not a perfect power, and E is a lower-level value (big enough; see Step 4). U·T + Y is a **context**: the integer affine map that the digits just before x (the pre part) and just after E (the post part) make, with T standing for the tower. Contexts are built exactly, as 64-bit rationals, by `ptp/ctx_engine.py`. Example: `3 + T×5 − 7` gives (U, Y) = (5, −4).
+- **Levels**: a level is `U · x^E + Y`. Here x is a piece value that is not a perfect power, and E is a lower-level value (big enough; see Step 4). U·T + Y is a **context**: the integer affine map that the digits just before x (the pre part) and just after E (the post part) make, with T standing for the tower. Contexts are built exactly, as 64-bit rationals, by `friedman/ctx_engine.py`. Example: `3 + T×5 − 7` gives (U, Y) = (5, −4).
 - **Level 1** is `x^z` with z a single piece value that is large enough. The y part may be a **nested** lower-level value (±). The options in the counted variant are listed in `ctx_ops.OPTS`: combos (a u piece then a y piece past the context length), nested y, contexts, and "U-only contexts before a nested y".
 
 *Attack:* for every layout shape, is the value really an integer made by the digits of the run, in order, with legal operations? Pay special attention to:
@@ -84,7 +84,7 @@ Layouts: at z = 1/μ with μ = 10.1353, the level operator passes `exceeds_one` 
 
 Pairs: at s = 1/t with t = 3.2047, the pair generating function is finite. Levels up to 349 are computed exactly, rounded up. The tail is bounded by a super-solution (a matrix B with G1 + L_B(B) ≤ B entrywise). So pairs_n ≤ C·t^(2n).
 
-Then μ/t = 3.16263 > √10 = 3.16228, so distinct values grow at least like 10.0022^n along a subsequence. Output: [proof_b10_357/exact_11_8.txt](proof_b10_357/exact_11_8.txt).
+Then μ/t = 3.16263 > √10 = 3.16228, so distinct values grow at least like 10.0022^n along a subsequence. Output: [proof_b10_357/exact_11_8.txt](../code/data/proof_b10_357/exact_11_8.txt).
 
 *Attack:*
 - Is the super-solution argument right? The y-factor at each level depends on lower levels, and the induction claims that B bounds them all.
@@ -106,19 +106,19 @@ Then μ/t = 3.16263 > √10 = 3.16228, so distinct values grow at least like 10.
 
 | Step | Files | Tests |
 |:--|:--|:--|
-| piece values (4096-bit fingerprints, certification of x, u, y) | `ptp/orderly_big.py`, `ptp/orderly_engine.py` | `tests/test_orderly_big.py`, `tests/test_orderly_engine.py` |
-| 11-digit pieces out of core | `ptp/ctx_pieces_big.py` | rebuilt piece 357357357 identical to the in-memory build |
-| contexts | `ptp/ctx_engine.py` | `tests/test_ctx.py` (`test_engine_matches_definition`) |
-| intersection tables, x \| U counts | `ptp/ctx_tables.py`, `ptp/ctx_tables_big.py` | `tests/test_ctx.py` |
-| layout and pair operators | `ptp/ctx_ops.py` | |
-| exact check | `ptp/ctx_exact.py`, `orderly_base.exceeds_one` | |
+| piece values (4096-bit fingerprints, certification of x, u, y) | `friedman/orderly_big.py`, `friedman/orderly_engine.py` | `tests/test_orderly_big.py`, `tests/test_orderly_engine.py` |
+| 11-digit pieces out of core | `friedman/ctx_pieces_big.py` | rebuilt piece 357357357 identical to the in-memory build |
+| contexts | `friedman/ctx_engine.py` | `tests/test_ctx.py` (`test_engine_matches_definition`) |
+| intersection tables, x \| U counts | `friedman/ctx_tables.py`, `friedman/ctx_tables_big.py` | `tests/test_ctx.py` |
+| layout and pair operators | `friedman/ctx_ops.py` | |
+| exact check | `friedman/ctx_exact.py`, `orderly_base.exceeds_one` | |
 | the run | `cloud/gcp_b10.sh` (about 15 h on 8 vCPUs, 128 GB) | |
 
 ## Checks a reviewer could run without our big machine
 
-1. **Operator against definition, small sizes.** Take pieces up to 5 digits, contexts up to 4, a small cap. By brute force, list every layout of n-digit runs for n up to about 15. Represent each layout's value by its chain (allowed, by Step 4), and count layouts and colliding pairs exactly. Compare those numbers with the coefficients of z^n in the generating functions that `ctx_ops` builds from the same tables. This is the strongest single test of Steps 3 and 5, and it doesn't use our code beyond the tables. *Done 9 Nov 2026 (`ptp/ctx_bruteforce.py`, up to 14 digits, pairs for every pair of lengths): layouts match exactly, no pair is undercounted, and the 0.006–0.13% excess is exactly the x | U pairs across slot kinds; see density.md, "A brute-force check of the operators". An independent reimplementation is still welcome.*
+1. **Operator against definition, small sizes.** Take pieces up to 5 digits, contexts up to 4, a small cap. By brute force, list every layout of n-digit runs for n up to about 15. Represent each layout's value by its chain (allowed, by Step 4), and count layouts and colliding pairs exactly. Compare those numbers with the coefficients of z^n in the generating functions that `ctx_ops` builds from the same tables. This is the strongest single test of Steps 3 and 5, and it doesn't use our code beyond the tables. *Done 9 Nov 2026 (`friedman/ctx_bruteforce.py`, up to 14 digits, pairs for every pair of lengths): layouts match exactly, no pair is undercounted, and the 0.006–0.13% excess is exactly the x | U pairs across slot kinds; see density.md, "A brute-force check of the operators". An independent reimplementation is still welcome.*
 2. **The small certificate.** 6-digit pieces and 5-digit contexts give distinct ≥ 9.15^n in minutes (density.md). Rerun it and perturb it: drop a context class, double a count, and see that the result moves the way it should.
-3. **Rerun the exact step.** `python -m ptp.ctx_exact tables.pkl 10` takes 5 minutes, given the 750 MB tables file from the run.
+3. **Rerun the exact step.** `python -m friedman.ctx_exact tables.pkl 10` takes 5 minutes, given the 750 MB tables file from the run.
 
 ## What we'd like back
 
@@ -126,6 +126,6 @@ For each of Steps 1–6: **sound**, **gap (fixable)** or **gap (fatal)**, with t
 
 ## Referee report 1 (8 Nov 2026)
 
-[referee_report_1.md](referee_report_1.md): no fatal gap. It found three fixable ones (the hash grouping of contexts, nested y with as many levels as E, the infix's digit budget) and a restart hazard in the table builder. All four are dealt with as of 9 Nov 2026: see density.md, "A referee's report" in "Contexts and a second moment". In short, the context hash turned out to be one-to-one on the run's 181 million context records (audit in [proof_b10_357/hash_audit_11_8.json](proof_b10_357/hash_audit_11_8.json)), so the certified numbers stand. The code now groups contexts exactly, the decoding argument covers the same-level y, and the infix uses S = 357357 (rate 10.0021 after the digit budget).
+[referee_report_1.md](referee_report_1.md): no fatal gap. It found three fixable ones (the hash grouping of contexts, nested y with as many levels as E, the infix's digit budget) and a restart hazard in the table builder. All four are dealt with as of 9 Nov 2026: see density.md, "A referee's report" in "Contexts and a second moment". In short, the context hash turned out to be one-to-one on the run's 181 million context records (audit in [proof_b10_357/hash_audit_11_8.json](../code/data/proof_b10_357/hash_audit_11_8.json)), so the certified numbers stand. The code now groups contexts exactly, the decoding argument covers the same-level y, and the infix uses S = 357357 (rate 10.0021 after the digit budget).
 
-Also since (9 Nov 2026): check 1 of "Checks a reviewer could run without our big machine", the brute-force comparison of the operators, has been done (`ptp/ctx_bruteforce.py`; layouts exact, pairs never undercounted, density.md "A brute-force check of the operators"), and a literature check found no earlier result ([literature.md](literature.md)).
+Also since (9 Nov 2026): check 1 of "Checks a reviewer could run without our big machine", the brute-force comparison of the operators, has been done (`friedman/ctx_bruteforce.py`; layouts exact, pairs never undercounted, density.md "A brute-force check of the operators"), and a literature check found no earlier result ([literature.md](literature.md)).

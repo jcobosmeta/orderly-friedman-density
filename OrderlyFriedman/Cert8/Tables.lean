@@ -3,7 +3,7 @@
 
 `tb8[h][L1][L]`, `tw8[h][L1][g][Lu]`, `ty8[g][Ly]`: the counts that the hypothesis `Base8Counts`
 promises (level-1 pairs, pairs `(x, U)` with `x ∤ U`, `y` values with both signs), from
-the main repository's `ptp/orderly_check.py` (pairs by the tag rule). `T8[l][h][n]`: layouts of level `l` (the paper's
+`code/friedman/orderly_check.py` (pairs by the tag rule). `T8[l][h][n]`: layouts of level `l` (the paper's
 recursion); `YL8[k][g][n]`: the `y` options of level `k + 2`; `vt8`: the growth vector at
 `μ = 1601/200`; `DP8`: the renewal family's count. The kernel checks all
 but the counts (`Cert8/Chk*.lean`).

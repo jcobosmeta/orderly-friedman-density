@@ -4,8 +4,8 @@ import OrderlyFriedman.Makes
 /-!
 # Base 10: layouts with contexts
 
-The family the base-10 proof counts (the paper's Section 6.4; `sequences/A080035/operators.md`,
-section 2, in the main repository), as a Lean type, with its values and chains.
+The family the base-10 proof counts (the paper's Section 6.4; `notes/operators.md`,
+section 2), as a Lean type, with its values and chains.
 
 * A certificate (`Ctx.Cert`) holds what the computation fixes: for each piece (phase `h`,
   length `L`) the values used as `x`, `u`, `y` and as level-1 exponents (`ZA` slot-free, `ZB`

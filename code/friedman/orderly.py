@@ -1,6 +1,6 @@
 """Orderly Friedman numbers (OEIS A080035): N written with its own digits in order, using
 + − × / ^, brackets, unary minus and concatenation of original digits (not of results).
-Example: 1285 = (1 + 2^8) × 5. Plan and rules: sequences/A080035/README.md.
+Example: 1285 = (1 + 2^8) × 5. The rules: paper/a080035_density.tex, Section 2.
 
 Step 1, the reference checker: for a digit string s, values(s) is every exact rational that
 s can make (a chunk, or values(left) op values(right) over every split, closed under unary
@@ -8,9 +8,9 @@ minus). N is a term if some split of its digits makes N with at least one operat
 sets are capped (CAP_BITS, MAX_EXP) to stay finite; see `--cap` to test how much that matters.
 
 Usage:
-  python -m ptp.orderly --check 1285        does 1285 have an expression?
-  python -m ptp.orderly --limit 1e5         every term up to the limit (compare with the 108)
-  python -m ptp.orderly --afile results/oeis/a080035/a080035.txt   check the table's entries
+  python -m friedman.orderly --check 1285        does 1285 have an expression?
+  python -m friedman.orderly --limit 1e5         every term up to the limit (compare with the 108)
+  python -m friedman.orderly --afile results/oeis/a080035/a080035.txt   check the table's entries
 """
 
 from __future__ import annotations

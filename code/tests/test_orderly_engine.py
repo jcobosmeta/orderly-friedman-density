@@ -1,4 +1,4 @@
-"""The compiled value sets (ptp/orderly_engine.py) against the pure-Python ones."""
+"""The compiled value sets (friedman/orderly_engine.py) against the pure-Python ones."""
 
 import random
 import unittest
@@ -7,7 +7,7 @@ from math import gcd
 
 import numpy as np
 
-from ptp import orderly, orderly_base as ob, orderly_engine as oe
+from friedman import orderly, orderly_base as ob, orderly_engine as oe
 
 U = np.uint64
 

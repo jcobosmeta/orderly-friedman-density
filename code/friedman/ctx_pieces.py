@@ -48,7 +48,7 @@ def compact_keys(R, F, FL, isx, isu, isy, zok, vex, vlo, Bz=None, T1b=None, Z1a=
 
 
 def main(argv=None):
-    """python -m ptp.ctx_pieces BASE PATTERN MAX_LEN JOBS KEYDIR"""
+    """python -m friedman.ctx_pieces BASE PATTERN MAX_LEN JOBS KEYDIR"""
     import json
     argv = sys.argv[1:] if argv is None else argv
     base = int(argv[0])

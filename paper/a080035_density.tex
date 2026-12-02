@@ -24,7 +24,7 @@
 
 \title{Orderly Friedman numbers have density 1 in bases 5 to 10}
 \author{Javier Cobos del \'Alamo}
-\date{Reading draft, 9 November 2026}
+\date{Reading draft, 2 December 2026}
 
 \begin{document}
 \maketitle
@@ -33,8 +33,10 @@
 \noindent\textbf{Draft written with Claude (Anthropic) from the project's notes; not for submission.}
 This is a reading and structure draft. Every sentence will be rewritten by the author before any
 submission (the Journal of Integer Sequences does not accept text written by a language model).
-Numbers are taken from the repository \cite{ParkerRepo} (mainly
-\texttt{sequences/A080035/density.md}) and were rechecked against it on 9 November 2026.
+Numbers are taken from the working notes in the repository \cite{Repo} (mainly
+\texttt{notes/density.md}) and were rechecked against them on 9 November 2026. Updated on 2 December
+2026 with the Lean proof (Section~\ref{sec:lean}) and the infix without a digit budget
+(Section~\ref{sec:infix}).
 \end{framed}
 
 \begin{abstract}
@@ -96,7 +98,7 @@ $N$ & expression & $N$ & expression\\
 \bottomrule
 \end{tabular}
 \caption{The first sixteen orderly Friedman numbers, with one expression each (from the
-expression table \texttt{a080035\_1.txt} in \cite{ParkerRepo}, in which every expression was checked
+expression table of A080035 in the OEIS \cite{OEIS_A080035}, in which every expression was checked
 by a separate evaluator). The digits of each expression, read left to right, are the digits of
 $N$ in order.}
 \label{tab:first}
@@ -113,7 +115,8 @@ another digit. Section~\ref{sec:rules} gives the exact rules.
 Among the 900 three-digit numbers, 3 are orderly Friedman numbers: one third of a percent. Among
 the 9,000 four-digit numbers, 11 are (0.12\%). The share keeps falling: 93 of the five-digit
 numbers (0.10\%), 541 of the six-digit numbers (0.060\%) and 3,706 of the seven-digit numbers
-(0.041\%). These counts come from a complete search \cite{ParkerRepo}. So you might guess that
+(0.041\%). These counts come from a complete search (the terms below $10^6$ are in the b-file of
+A080035 \cite{OEIS_A080035}, and the search code is in \cite{Repo}). So you might guess that
 orderly Friedman numbers become rarer and rarer, and that ``almost no'' large number is one.
 
 The main result of this paper says the opposite, at least in base 10 and the bases below it:
@@ -184,10 +187,10 @@ Base & Density of orderly Friedman numbers & Source\\
 \paragraph{The margin in base 10 is thin.} The heart of the base-10 proof is a lower bound on how
 fast the number of distinct values made by a block of repeated digits grows with its length.
 We need a growth rate above 10 per digit. A computation with exact rational arithmetic certifies
-$10.0022$ per digit. After paying for the digits that the rest of the construction uses up
-(Section~\ref{sec:budget}) the rate is still about $10.0021$, above 10, but only by about two parts
-in ten thousand. The proof is complete as it stands; a wider margin would make it more robust, and
-Section~\ref{sec:open} says what it would take.
+$10.0022$ per digit, above 10 by about two parts in ten thousand. Nothing is lost after that: the
+construction that turns the count into density 1 spends only a vanishing share of the digits
+(Section~\ref{sec:infix}), so any rate above 10 is enough. The proof is complete as it stands; a
+wider margin would make it more robust, and Section~\ref{sec:open} says what it would take.
 
 \subsection{The idea of the proof in one page}\label{sec:idea}
 
@@ -195,10 +198,10 @@ Here is the whole argument, without details. Brand's idea, which we keep, has th
 
 \begin{enumerate}
 \item \textbf{A gadget.} There is a block of digits $w$ (very long, made of many copies of a short
-pattern such as $357357$) with this property: whatever digits $x$ come before it, and whatever
+pattern such as $357$) with this property: whatever digits $x$ come before it, and whatever
 digits come after it, the whole number is an orderly Friedman number, \emph{provided} the number of
 digits after $w$ is one of the numbers $k$ that a part of $w$ itself can express. The expression
-reads the copies of the pattern as a supply of small constants ($357357/357357 = 1$, and so on),
+reads the copies of the pattern as a supply of small constants ($357/357 = 1$, and so on),
 uses them to rebuild $w$ and to shift it into place, and uses the rest of $w$ to write $k$
 (Section~\ref{sec:infix}).
 \item \textbf{Many positions.} If part of $w$ can express \emph{many} different values of $k$,
@@ -253,7 +256,9 @@ on a laptop reproduces the final inequality. The parts of the code whose errors 
 bound too optimistic have been tested against independent brute-force enumeration, and every
 approximation in the pipeline is one-sided, in the safe direction (Section~\ref{sec:checks}). An
 outside reviewer read the base-10 argument and found three gaps, all repaired
-(Section~\ref{sec:referee}).
+(Section~\ref{sec:referee}). Finally, the whole argument has been checked in the Lean proof
+assistant (Section~\ref{sec:lean}): every step, with the counts of bases 8 to 10 (the results of the
+large computations) taken as hypotheses, and Matveev's theorem proved rather than assumed.
 
 \subsection{Plan of the paper}
 
@@ -262,8 +267,8 @@ construction with the digits in order and reduces the theorem to a counting stat
 Section~\ref{sec:upper} proves the upper bound $20.02^n$ (Theorem~\ref{thm:upper}) and explains
 why base 10 is hard. Section~\ref{sec:decoding} introduces the encodings and the decoding lemma.
 Section~\ref{sec:b5to9} proves bases 5 to 9. Section~\ref{sec:b10} gives the base-10 argument, and
-Section~\ref{sec:computation} the computation and how it was checked. Section~\ref{sec:open} lists
-open questions. The full proof of the decoding lemma is in Appendix~\ref{app:decoding}, the
+Section~\ref{sec:computation} the computation and how it was checked. Section~\ref{sec:lean}
+describes the formal proof in Lean, and Section~\ref{sec:open} lists open questions. The full proof of the decoding lemma is in Appendix~\ref{app:decoding}, the
 definitions of the counting operators in Appendix~\ref{app:operators}, and the commands that
 reproduce every number in Appendix~\ref{app:repro}.
 
@@ -300,8 +305,7 @@ sign.
 \subsection{Patterns, pieces and phases}
 
 We work with long runs of a repeated \emph{pattern}, a short digit string $p$ of length $P$. In
-base 10 the pattern is $p = 357$ ($P = 3$); for the infix itself we use the doubled pattern
-$S = 357357$. A \emph{piece} is a substring of the infinite word $ppp\dots$. It is described by its
+base 10 the pattern is $p = 357$ ($P = 3$). A \emph{piece} is a substring of the infinite word $ppp\dots$. It is described by its
 \emph{phase} (where it starts inside $p$: phase 0 starts at a $3$, phase 1 at a $5$, phase 2 at a $7$)
 and its length $L$. For example, the piece of phase 1 and length 4 is $5735$.
 
@@ -332,70 +336,78 @@ every $n$. These two facts are all we need from generating functions.
 
 \subsection{A toy version}
 
-Copies of a digit string can make small constants. With $S = 357357$:
-\[ S/S = 1, \qquad S - S = 0, \qquad \underbrace{S/S + S/S + \dots + S/S}_{10 \text{ times}} = 10 . \]
-A run of copies, joined, is a number with a simple formula. For instance
-$357357 = 357 \times 1001 = 357 \times (10^6 - 1)/(10^3 - 1)$, and in general $r$ copies of a block
+Copies of a digit string can make small constants. With $S = 357$:
+\[ S/S = 1, \qquad S - S = 0, \qquad (\underbrace{S + S + \dots + S}_{10 \text{ copies}})/S = 10 . \]
+In general a positive integer $m$ is $(S + \dots + S)/S$ with $m$ copies on top, at a cost of $m + 1$
+copies. A run of copies, joined, is a number with a simple formula. For instance
+$357357 = 357 \times 1001 = 357 \times (10^6 - 1)/(10^3 - 1)$, and in general $R$ copies of a block
 $S$ of $\ell$ digits, joined, equal
-\[ \underbrace{SS\dots S}_{r \text{ copies}} = S \times \frac{10^{\ell r} - 1}{10^\ell - 1}. \]
-Brand's infix uses these two facts to make a block of digits that ``explains itself'', as we now
-show.
+\[ \underbrace{SS\dots S}_{R \text{ copies}} = S \times \frac{b^{\ell R} - 1}{b^\ell - 1} \]
+in base $b$. Brand's infix uses these two facts to make a block of digits that ``explains itself'',
+as we now show.
 
 \subsection{The infix}
 
 \begin{lemma}[the infix, digits in order]\label{lem:infix}
-Let $S = 357357$ ($\ell = 6$ digits), let $r_0 \ge 1$, and let $w$ be the block of $r = S r_0$
-copies of $S$. Suppose that a run of $c_k = (S-2) r_0 - 121$ consecutive copies of $S$ makes the
-positive integer $k$. Then every base-10 number of the form
+Let $b \ge 2$, let $S$ be a block of $\ell$ base-$b$ digits that does not start with $0$, and write $S$
+also for its value. Let $q, c \ge 1$, let $R = c + 4b + 3\ell + 2q + 12$, and let $w$ be the block of $R$
+copies of $S$. Suppose that $q$ consecutive copies of $S$ make $R$, and that $c$ consecutive copies make
+the positive integer $k$. Then every base-$b$ number of the form
 \[ N = x \,.\, w \,.\, \underbrace{0\dots0\,y}_{k \text{ digits}} \]
 (any nonempty digit string $x$ without leading zero, then $w$, then exactly $k$ more digits, which
 are some zeros followed by a number $y$, possibly empty) is an orderly Friedman number.
 \end{lemma}
 
 \begin{proof}
-The value of $N$ is $(x\cdot 10^{\ell r} + w)\cdot 10^k + y$, where $w$ also denotes the value of the
+The value of $N$ is $(x\cdot b^{\ell R} + w)\cdot b^k + y$, where $w$ also denotes the value of the
 block. Using the formula for a run of copies,
-\[ N = \Big(x \times 10^{\ell\cdot r} + \frac{10^{\ell\cdot r} - 1}{10^{\ell} - 1}\times S\Big)\times 10^{k}
+\[ N = \Big(x \times b^{\ell\cdot R} + S\times\frac{b^{\ell\cdot R} - 1}{b^{\ell} - 1}\Big)\times b^{k}
  + 0 + 0 + \dots + 0 + y . \]
 We show that this expression can be written with the digits of $N$ in order. The digits of $x$ are
 read as one chunk. Each leading zero of the tail is a separate term $+0$, and $y$ is the last
-chunk. Everything else (the constants $10$, $\ell$, $r$, $1$, $S$ and $k$) comes from the $r$ copies
-of $S$ in $w$, used from left to right in the order in which the expression needs them:
-\[ 10,\ \ell,\ r,\quad 10,\ \ell,\ r,\ 1,\ 10,\ \ell,\ 1,\quad S,\quad 10,\ k . \]
-Each $1$ is $S/S$ (2 copies), each $10$ is ten of those added (20 copies), $\ell = 6$ is six of them
-added (12 copies), $S$ is one copy, and each $r = S\cdot r_0$ is $S + S + \dots + S$ ($r_0$ copies).
-The constants other than the two $r$'s use $C = 4\cdot 20 + 3\cdot 12 + 2\cdot 2 + 1 = 121$ copies;
-the two $r$'s use $2r_0$. The remaining $S r_0 - 2r_0 - 121 = c_k$ copies, by hypothesis, make $k$.
+chunk. Everything else comes from the $R$ copies of $S$ in $w$, used from left to right in the order
+in which the expression needs them:
+\[ b,\ \ell,\ R,\quad S,\quad b,\ \ell,\ R,\ 1,\quad b,\ \ell,\ 1,\quad b,\ k . \]
+Each $b$ costs $b + 1$ copies and each $\ell$ costs $\ell + 1$ (as $(S + \dots + S)/S$), each $1$ is $S/S$
+(2 copies), $S$ is one copy, and each $R$ costs $q$ copies by hypothesis. That is
+$4(b+1) + 3(\ell+1) + 2q + 2\cdot 2 + 1 = 4b + 3\ell + 2q + 12$ copies; the remaining $c$ copies make $k$.
 \end{proof}
 
-This is Brand's construction \cite{Brand2013DAM}, written out with the digits in order and with its
-digit budget made explicit; Brand gives the same formula, with its budget, as Theorem~19 of his
-thesis \cite{BrandThesis}. An earlier version of our notes wrote the value as
-$x\cdot 10^{\ell r + k} + w\cdot 10^k + y$, which needs $k$ twice; one block of digits cannot make $k$
-twice, and the factored form above repairs this. The outside reviewer caught it
+This is Brand's construction \cite{Brand2013DAM}, written out with the digits in order; Brand gives
+the same formula as Theorem~19 of his thesis \cite{BrandThesis}. An earlier version of our notes wrote
+the value as $x\cdot b^{\ell R + k} + w\cdot b^k + y$, which needs $k$ twice; one block of digits cannot
+make $k$ twice, and the factored form above repairs this. The outside reviewer caught it
 (Section~\ref{sec:referee}).
 
-\subsection{The digit budget}\label{sec:budget}
+\subsection{Writing the number of copies cheaply}
 
-The constants use up copies of $S$, so $k$ is made from only part of $w$. Out of $S r_0$ copies,
-$c_k = (S-2) r_0 - 121$ make $k$. As $r_0$ grows the share tends to $(S-2)/S$. Suppose runs of
-$n$ digits make about $\lambda^n$ different values. Then the infix of $6 S r_0$ digits has about
-$\lambda^{6 c_k} \approx \big(\lambda^{(S-2)/S}\big)^{6 S r_0}$ usable values of $k$, and we need this to
-beat $10^{6 S r_0}$, that is,
-\[ \lambda^{(S-2)/S} > 10 . \]
-This is why we use $S = 357357$ rather than the pattern $357$: with $S = 357$ the exponent would be
-$355/357$, and a rate of $10.0022$ would drop to about $9.874$, below 10. With $S = 357357$, the
-certified rate of Section~\ref{sec:exact} becomes
-\[ 10.00225^{\,357355/357357} \approx 10.00212 > 10 . \]
-(In any base $b$, any rate $\lambda > b$ is enough, with $S$ long enough.)
+The only constant in the infix that grows is $R$, the number of copies, and it is needed twice.
+Earlier versions of this argument (ours and Brand's) wrote $R = S r_0$ as $S + S + \dots + S$, which
+spends the fixed share $2/S$ of the copies on $R$ and left only the share $(S-2)/S$ to make $k$. That
+imposed a \emph{digit budget}: a growth rate $\lambda$ had to satisfy $\lambda^{(S-2)/S} > b$, which in
+base 10 forced the doubled block $S = 357357$. Writing $R$ in base $b$ costs only $O(\log R)$ copies,
+and the budget disappears. The formal proof (Section~\ref{sec:lean}) found this simplification.
+
+\begin{lemma}[copy counts]\label{lem:copies}
+Let $S$ be as in Lemma~\ref{lem:infix} and $R \ge 1$. Then $q$ consecutive copies of $S$ make $R$ for
+every $q \ge (2b+3)(\lfloor \log_b R \rfloor + 1) + 2$.
+\end{lemma}
+
+\begin{proof}
+Write $R$ in base $b$ and evaluate it by Horner's rule, $R = (\dots(a_t\, b + a_{t-1})\, b + \dots)\, b
++ a_0$, leaving out the terms $+a_i$ with $a_i = 0$. The constant $b$ and each nonzero digit $a_i < b$
+are $(S + \dots + S)/S$, at most $b + 1$ copies each, so the whole uses at most
+$(2b+3)(\lfloor \log_b R \rfloor + 1)$ copies. More copies can be absorbed exactly: multiplying by
+$S/S$ uses 2 copies and by $S^{S-S}$ uses 3, and every $d \ge 2$ is a sum of 2s and 3s.
+\end{proof}
 
 \subsection{From many positions to density 1}
 
 \begin{lemma}[positions]\label{lem:positions}
-Let $w$ be a fixed block of $m$ digits and $K$ a set of positive integers. Suppose every number of the
-form $x . w . t$, with $x$ nonempty and $t$ any string of exactly $k$ digits for some $k \in K$,
+Let $w$ be a fixed block of $m$ base-$b$ digits and $K$ a set of positive integers. Suppose every number
+of the form $x . w . t$, with $x$ nonempty and $t$ any string of exactly $k$ digits for some $k \in K$,
 is an orderly Friedman number. Then the share of numbers below $X$ that are \emph{not} orderly Friedman
-numbers is at most $\exp\big(-|K|/(m\,10^{m})\big) + o(1)$ as $X \to \infty$.
+numbers is at most $\exp\big(-|K|/(m\,b^{m})\big) + o(1)$ as $X \to \infty$.
 \end{lemma}
 
 \begin{proof}[Sketch]
@@ -403,8 +415,8 @@ Choose greedily a subset $K' \subseteq K$ whose elements are at least $m$ apart;
 $|K'| \ge |K|/m$. For a number with enough digits, the windows of $m$ digits that end $k$ digits
 from the right, for $k \in K'$, do not overlap. For a random number the digits in disjoint windows
 are independent and uniform, so the chance that none of these windows equals $w$ is
-$(1 - 10^{-m})^{|K'|} \le \exp(-|K'|/10^{m})$. Fixing $w$ and $K'$ is a condition on a bounded number
-of trailing digits, so its density exists for arbitrary cutoffs $X$, not only powers of 10.
+$(1 - b^{-m})^{|K'|} \le \exp(-|K'|/b^{m})$. Fixing $w$ and $K'$ is a condition on a bounded number
+of trailing digits, so its density exists for arbitrary cutoffs $X$, not only powers of $b$.
 \end{proof}
 
 The reviewer (Section~\ref{sec:referee}) checked this step and noted the two points that make it
@@ -414,37 +426,37 @@ $\varepsilon$ one suitable block $w$ suffices.
 
 \subsection{The counting statement}
 
-Putting the two lemmas together:
+Putting the three lemmas together:
 
 \begin{proposition}[reduction to counting]\label{prop:reduction}
-Let $D_n$ be the number of distinct positive integers made by runs of $n$ digits of the pattern
-$357\,357\,357\dots$ (from any of the three start phases). If $D_n \ge c\,\lambda^n$ for infinitely many $n$, with
-$c > 0$ and $\lambda^{(S-2)/S} > 10$ for $S = 357357$, then the orderly Friedman numbers have density 1 in
-base 10. The same holds in base $b$ with $10$ replaced by $b$ and a suitable pattern.
+Let $b \ge 2$ and let $p$ be a pattern of $P$ nonzero base-$b$ digits. Suppose that for infinitely many
+$n$ some start phase $h$ has the property that runs of $n$ digits of $ppp\dots$ starting at phase $h$
+make at least $c\,\lambda^n$ distinct positive integers, with $c > 0$ and $\lambda > b$. Then the
+orderly Friedman numbers have natural density 1 in base $b$.
 \end{proposition}
 
 \begin{proof}[Sketch]
-Take $n$ with $D_n \ge c\lambda^n$. A run of $n$ digits is not exactly a run of $c_k$ whole copies of $S$
-starting at a $3$. We fix this at bounded cost: a few digits before and after the run multiply each
-value $k$ by a fixed positive constant (which keeps different values different), and the identities
-$S/S$ (2 copies) or $S^{S-S}$ (3 copies) fill whole copies of $S$, so every large enough length is
-reachable. The cost is bounded independently of $n$, so the count stays $\ge c'\lambda^n$. By
-pigeonhole over the $P^2 = 9$ pairs of start and end phases, one pair keeps a ninth of the values.
-Lemma~\ref{lem:infix} gives a block $w$ of $m = 6Sr_0$ digits with $|K| \ge c''(\lambda^{(S-2)/S})^{m}$
-usable positions, and Lemma~\ref{lem:positions} gives a share of non-terms at most
-$\exp(-c''(\lambda^{(S-2)/S}/10)^m/m)$, which tends to 0 as $r_0$ (and hence $m$) grows along the
-subsequence.
+Take such an $n$, large. A run of $n$ digits from phase $h$ is not exactly a run of whole copies of $p$.
+We fix this at bounded cost: the fewer than $P$ digits of the copy before the run and after it multiply
+each value $k$ by a fixed positive constant and add nothing (which keeps different values different),
+so the $c_n \approx n/P$ whole copies around the run make at least $c'\lambda^{n}$ positive integers.
+Take $S = p$, $\ell = P$, $q = \lceil (2b+3)(\log_b (2c_n) + 1)\rceil + 2$ and $R = c_n + 4b + 3\ell + 2q + 12$;
+for large $n$, $R \le 2c_n$, so $q$ copies make $R$ (Lemma~\ref{lem:copies}). Lemma~\ref{lem:infix} gives a
+block $w$ of $m = \ell R$ digits and a set $K$ of at least $c'\lambda^n$ usable positions. Since
+$m - n = O(\log n)$, the bound of Lemma~\ref{lem:positions} is
+\[ \exp\Big(-\frac{|K|}{m\, b^{m}}\Big) \le \exp\Big(-\frac{c'(\lambda/b)^{n}}{m\, b^{O(\log n)}}\Big), \]
+which tends to 0, because $(\lambda/b)^n$ grows exponentially and $m\, b^{O(\log n)}$ only polynomially.
 \end{proof}
 
-So the whole problem is to show that runs of a repeated pattern make many \emph{distinct} integers.
-That is what the rest of the paper does.
+So the whole problem is to show that runs of a repeated pattern make many \emph{distinct} integers,
+at any rate above $b$. That is what the rest of the paper does.
 
 \begin{remark}[how long are these numbers?]
-The block $w$ has $6\cdot 357357\cdot r_0$ digits, so at least about two million, and $r_0$ must be
-large for the count to win. The exponent $k$ is itself a tower of powers. The numbers that Lemma
-\ref{lem:infix} certifies are therefore far beyond any table. In base 5, for example, the repeated
-window alone has more than $10^{20}$ digits. This is why the falling shares in our tables say
-nothing about the limit.
+The block $w$ must be long enough that $(\lambda/b)^n$ beats the polynomial factors; in base 10, with
+$\lambda/b = 1.0002$, that already means tens of thousands of digits, and the exponent $k$ is itself
+a tower of powers. The numbers that Lemma~\ref{lem:infix} certifies are therefore far beyond any table.
+In base 5, for example, the repeated window alone has more than $10^{20}$ digits. This is why the
+falling shares in our tables say nothing about the limit.
 \end{remark}
 
 %======================================================================
@@ -700,7 +712,7 @@ Base & Pattern & Pieces up to & Spectral radius & Passes at level & Time\\
 \end{tabular}
 \caption{Certificates for bases 5 to 8: slot encoding with nested sums, 64-bit cap. The radius is the
 spectral radius of the level map at $z = 1/b$ at the level where the certificate passes (it needs to exceed
-1). Command: \texttt{python -m ptp.orderly\_base --cert B PATTERN [--max-len L]}.}
+1). Command: \texttt{python -m friedman.orderly\_base --cert B PATTERN [--max-len L]}.}
 \label{tab:b5to8}
 \end{table}
 
@@ -763,7 +775,7 @@ Orderly Friedman numbers have density 1 in bases 5, 6, 7, 8 and 9.
 For each base, the certificate of Table~\ref{tab:b5to8} or of the paragraph above shows that runs of the
 pattern make at least $c\lambda^n$ distinct integers for infinitely many $n$, with $\lambda > b$
 (Lemma~\ref{lem:posvec}, Theorem~\ref{thm:decoding}, Lemma~\ref{lem:levels}). Proposition~\ref{prop:reduction},
-in base $b$ with a doubled pattern as $S$, gives density 1.
+in base $b$, gives density 1.
 \end{proof}
 
 \subsection{Why this stops short of base 10}\label{sec:stall}
@@ -879,7 +891,7 @@ count, which is again the safe direction.
 \paragraph{Growth rates.} Write the layout counts and the pair counts as generating functions. If the layouts
 of $n$ digits grow like $\mu^n$ and the colliding pairs like $\rho^n$, Lemma~\ref{lem:secondmoment} gives
 distinct values growing at least like $(\mu^2/\rho)^n$. Proposition~\ref{prop:reduction} then needs
-$\mu^2/\rho > 10$ (and a bit more for the digit budget).
+$\mu^2/\rho > 10$.
 
 \subsection{What is counted}
 
@@ -979,7 +991,7 @@ By the decoding lemma with levels (Theorem~\ref{thm:decodelevels} in Appendix~\r
 values have equal chains, so the pair count by chains is an upper bound for the colliding pairs. By the exact
 check and Lemma~\ref{lem:secondmoment}, runs of the pattern 357 make at least $c\,\lambda^n$ distinct positive
 integers for infinitely many $n$, with $\lambda = 10.0022$ (any $\lambda < (\mu/t)^2$ works, and $(\mu/t)^2 > 10.00225$). Since
-$\lambda^{(S-2)/S} > 10.002 > 10$ for $S = 357357$, Proposition~\ref{prop:reduction} gives density 1.
+$\lambda > 10$, Proposition~\ref{prop:reduction} gives density 1.
 \end{proof}
 
 Together with Theorem~\ref{thm:b5to9}, this proves Theorem~\ref{thm:main}.
@@ -1094,7 +1106,8 @@ is unaffected) and by exact grouping in the code.
 the written decoding argument did not cover. Repaired by the level bounds of Lemma~\ref{lem:levels}, proposed by
 the reviewer; the counted family and the numbers are unchanged.
 \item \textbf{The infix's digit budget}: the infix formula used $k$ twice, and with $s = 357$ the constants would
-use too many digits. Repaired by the factored formula and $S = 357357$ (Section~\ref{sec:budget}).
+use too many digits. Repaired by the factored formula and, at the time, by the doubled block $S = 357357$;
+the budget is now gone altogether (Lemma~\ref{lem:copies}).
 \item \textbf{Restarts}: two files of the table builder were saved separately, so a crash between the two writes
 could count a bucket twice on restart. Now saved together; the run's log shows that this part of it ran without a
 restart.
@@ -1102,6 +1115,67 @@ restart.
 The reviewer also rebuilt the small instance (pieces up to 6 digits, contexts up to 5) and reran the exact check
 on it, reproducing its bound of $9.1502$; compared the operators with a direct enumeration for pieces and contexts
 of up to 2 digits; and found the rational inequalities and the tail argument of the exact check sound.
+
+%======================================================================
+\section{A formal proof in Lean}\label{sec:lean}
+%======================================================================
+
+The argument of Sections~\ref{sec:infix} to~\ref{sec:b10} has been checked in the Lean~4 proof assistant
+\cite{Lean4}, with its mathematical library Mathlib \cite{Mathlib}. The proof is in the folder
+\texttt{OrderlyFriedman/} of the repository \cite{Repo}. Lean's kernel checks every step down to the
+axioms; the main theorems use only Lean's three standard axioms (propositional extensionality, the axiom of
+choice and the soundness of quotients), and every build prints this.
+
+\paragraph{What the statements say.} The rules of Section~\ref{sec:rules} are defined in one short file,
+\texttt{Defs.lean} (about 100 lines): expressions on a digit string, their values, orderly Friedman numbers
+(an expression with at least two chunks) and natural density. A proof assistant checks that the proofs are
+right, not that the definitions say what we mean, so this file is the part a reader should compare with
+Section~\ref{sec:rules}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Base & Lean theorem & What it assumes\\
+\midrule
+5 & \texttt{orderlyFriedman\_density\_one\_base5} & nothing\\
+6, 7 & \texttt{orderlyFriedman\_density\_one\_base6\_proved}, \dots\texttt{base7\_proved} & nothing\\
+8 & \texttt{orderlyFriedman\_density\_one\_base8\_proved} & the counts of the base-8 certificate\\
+9 & \texttt{orderlyFriedman\_density\_one\_base9\_proved} & the counts of the base-9 certificate\\
+10 & \texttt{orderlyFriedman\_density\_one\_base10\_proved} & the layout and pair counts of the exact check\\
+\bottomrule
+\end{tabular}
+\caption{The main theorems of the Lean proof. Each concludes that the orderly Friedman numbers have natural
+density 1 in its base.}
+\label{tab:lean}
+\end{table}
+
+\paragraph{Bases 5 to 7: no hypotheses.} Base 5 uses Brand's towers (Section~\ref{sec:b5to9}); its 16,147
+certificate values are checked one by one by the kernel. Bases 6 and 7 use a slot encoding simpler than that of
+Section~\ref{sec:b5to9} (a single piece as $y$, and $u < x$ in place of $x \nmid u$), chosen so that the kernel
+can check its 25,250 and 40,159 values and certify growth at the rates $13/2 > 6$ and $351/50 > 7$.
+
+\paragraph{Matveev's theorem: proved.} The decoding lemma (Theorem~\ref{thm:decoding}) rests on Matveev's lower
+bound for linear forms in logarithms \cite{Matveev2000}. In the Lean proof it is not assumed: the rational case
+we need is derived from a complete formal proof of Matveev's theorem \cite{MatveevLean}.
+
+\paragraph{Bases 8 to 10: the counts as hypotheses.} For these bases the value sets are too large for the
+kernel, so each theorem takes the computed counts as an explicit hypothesis: that there are sets of piece values
+(and, in base 10, of contexts) with the properties the proof uses (made by the right digits, below the cap, $x$ not
+a perfect power, and so on) and at least the computed sizes. Everything from there is checked: the level
+recursion and the growth step (at the rates $1601/200 > 8$ and $9001/1000 > 9$), and for base 10 the family of
+layouts of Section~\ref{sec:b10}, that each layout is made by its digits, the level bounds, the decoding of equal
+values into equal chains, the second-moment inequality, and the reduction of Section~\ref{sec:infix}. The base-10
+hypothesis asks for at least $10.135^n$ layouts for infinitely many $n$ and at most $3.2047^{2n}$ pairs with equal
+chains for every $n$; the exact check gives $10.1353^n$ and $0.0762\cdot 3.2047^{2n}$ per pair of phases, so the
+hypothesis has a little room, and Lean derives distinct values growing like $(10.135/3.2047)^{2n} \approx
+10.0017^n$, still above $10^n$ because the infix has no digit budget. Base 8 counts the pairs with $x \nmid U$ by a
+rule that Lean can state simply ($x$ divisible by a small prime power that does not divide $U$).
+
+\paragraph{What the formalization changed.} Two simplifications came out of it. The infix needs no digit budget
+(Lemma~\ref{lem:copies}). And the towers argument needs only that the value sets of one phase be disjoint across
+lengths, not that every value be new (Section~\ref{sec:rules}); that is weaker, so it is easier to certify. The
+formalization found no error in the argument.
 
 %======================================================================
 \section{Open questions}\label{sec:open}
@@ -1126,6 +1200,10 @@ digits (and, for the 12 three-digit $s_1$ that make $10^8$, every 5-digit $s_2$)
 \item \textbf{Other rules.} Without unary minus, or without joining digits (OEIS A386936), the counts would change
 and the certificates would need to be rerun.
 \item \textbf{An independent implementation} of the base-10 counts would make the result much more robust.
+\item \textbf{The counts in Lean.} The Lean proof takes the counts of bases 8 to 10 as hypotheses
+(Section~\ref{sec:lean}). Checking them in the kernel, as for bases 5 to 7, would remove the last trust in the
+computation; for base 10 it would mean certifying hundreds of millions of piece values and the tables built
+from them.
 \end{enumerate}
 
 %======================================================================
@@ -1155,10 +1233,12 @@ the affine contexts, the second-moment bound, the fingerprint engine for values 
 pipeline for 11-digit pieces. [Author: confirm this list, and say which ideas were yours.]
 \item \textbf{Notes and this draft.} Claude drafted the project's working notes, the review brief, and this reading
 draft of the paper, from those notes.
+\item \textbf{Formal proof.} Claude wrote the Lean proof of Section~\ref{sec:lean}, and the formal proof of
+Matveev's theorem \cite{MatveevLean} that it uses. Lean's kernel checks both, so their correctness does not rest
+on the model; the definitions and the hypotheses of the main theorems still need a human reader.
 \item \textbf{Literature.} Claude helped search for prior work; every reference was checked by the author.
 \item \textbf{Review.} [Author: if the outside review of Section~\ref{sec:referee} was done by an AI model, say so
-here, and credit it for the repairs used: the level bounds of Lemma~\ref{lem:levels} and the digit budget with
-$S = 357357$.]
+here, and credit it for the repairs used: the level bounds of Lemma~\ref{lem:levels} and the factored infix formula.]
 \end{itemize}
 The author [Author: describe your role, for example: posed the problem, directed the work and chose which lines to
 pursue, ran and monitored the computations, including the cloud run, checked the results, contacted Michael Brand,
@@ -1168,7 +1248,7 @@ commissioned the review, and wrote the final text]. The author takes full respon
 \section*{Data availability}
 %======================================================================
 
-The code, the working notes and the smaller certificates are in the repository \cite{ParkerRepo}. The tables of
+The Lean proof, the code, the working notes and the smaller certificates are in the repository \cite{Repo}. The tables of
 the base-10 run (\texttt{tables.pkl.gz}, 36 MB, enough to rerun the exact check), the 8-digit contexts (4.2 GB), the
 piece keys up to 10 digits (about 7 GB) and the checksums are archived on Zenodo at
 \texttt{doi:10.5281/zenodo.XXXXXXX} [to be reserved]. The version of the code used for this paper is tagged
@@ -1268,8 +1348,8 @@ then $Y = Y'$. By induction on the level, $E$ and $Y$ (if nested) have the same 
 \section{The counting operators}\label{app:operators}
 %======================================================================
 
-This appendix describes what the generating functions count; the code is \texttt{ptp/ctx\_ops.py}
-(operators) and \texttt{ptp/ctx\_exact.py} (exact check). [This is a summary. A self-contained definition of the
+This appendix describes what the generating functions count; the code is \texttt{friedman/ctx\_ops.py}
+(operators) and \texttt{friedman/ctx\_exact.py} (exact check). [This is a summary. A self-contained definition of the
 grammar and a proof that the pair operator counts every colliding pair are on the author's list of things to
 write; the brute-force comparison of Section~\ref{sec:checks} is evidence, not proof.]
 
@@ -1305,30 +1385,31 @@ $x$ and $U$ are known exactly.
 \section{Reproducing the numbers}\label{app:repro}
 %======================================================================
 
-All commands run from the root of the repository \cite{ParkerRepo}, with Python 3.12, numpy, mpmath and numba.
+The Python commands run from the folder \texttt{code/} of the repository \cite{Repo}, with Python 3.12, numpy,
+mpmath and numba.
 
 \paragraph{Bases 5 to 9} (minutes on a laptop):
 \begin{verbatim}
-python -m ptp.orderly_base --cert 5 234
-python -m ptp.orderly_base --cert 6 345
-python -m ptp.orderly_base --cert 7 3456
-python -m ptp.orderly_base --cert 8 357 --max-len 7
-python -m ptp.orderly_big --cert 9 357 --max-len 9 \
-    --save sequences/A080035/certificate_b9_357_9digits.json
-python -m ptp.orderly_big --recheck \
-    sequences/A080035/certificate_b9_357_9digits.json
+python -m friedman.orderly_base --cert 5 234
+python -m friedman.orderly_base --cert 6 345
+python -m friedman.orderly_base --cert 7 3456
+python -m friedman.orderly_base --cert 8 357 --max-len 7
+python -m friedman.orderly_big --cert 9 357 --max-len 9 \
+    --save data/certificate_b9_357_9digits.json
+python -m friedman.orderly_big --recheck \
+    data/certificate_b9_357_9digits.json
 \end{verbatim}
 
 \paragraph{The upper bound $20.02^n$} (seconds):
 \begin{verbatim}
-python -c "from ptp.orderly_base import formal_counts, formal_growth;
+python -c "from friedman.orderly_base import formal_counts, formal_growth;
 print(formal_counts(8)); print(formal_growth())"
 \end{verbatim}
 
 \paragraph{Base 10, the exact check} (5 minutes, from the archived tables):
 \begin{verbatim}
-python -m ptp.ctx_ops tables.pkl          # floating-point rates
-python -m ptp.ctx_exact tables.pkl 10     # the exact check
+python -m friedman.ctx_ops tables.pkl          # floating-point rates
+python -m friedman.ctx_exact tables.pkl 10     # the exact check
 \end{verbatim}
 Its output on the archived tables (progress lines left out):
 \begin{verbatim}
@@ -1354,10 +1435,17 @@ out of core), the table builder, the floating-point rates and the exact check.
 
 \paragraph{Checks.}
 \begin{verbatim}
-python -m ptp.ctx_hash_audit below_8.npz CTX_DIR 8 tables.pkl audit.json
+python -m friedman.ctx_hash_audit below_8.npz CTX_DIR 8 tables.pkl audit.json
                                     # context hash audit (10 min)
-python -m ptp.ctx_bruteforce        # brute force vs operators (2.5 min)
+python -m friedman.ctx_bruteforce        # brute force vs operators (2.5 min)
 python -m unittest -v               # unit tests
+\end{verbatim}
+
+\paragraph{The Lean proof} (from the root of the repository, with Lean installed by \texttt{elan}; about 2 to 4 hours,
+mostly the certificates of bases 5 to 9):
+\begin{verbatim}
+lake exe cache get    # precompiled Mathlib
+lake build            # checks every proof, prints the axioms
 \end{verbatim}
 
 \end{document}

@@ -3,7 +3,7 @@
 
 `tb9[h][L1][L]`, `tw9[h][L1][g][Lu]`, `ty9[g][Ly]`: the counts that the hypothesis `Base9Counts`
 promises (level-1 pairs, pairs `(x, U)` with `x ∤ U`, `y` values with both signs), from
-the main repository's `certificate_b9_357.json`. `T9[l][h][n]`: layouts of level `l` (the paper's
+`code/data/certificate_b9_357.json`. `T9[l][h][n]`: layouts of level `l` (the paper's
 recursion); `YL9[k][g][n]`: the `y` options of level `k + 2`; `vt9`: the growth vector at
 `μ = 9001/1000`; `DP9`: the renewal family's count. The kernel checks all
 but the counts (`Cert9/Chk*.lean`).

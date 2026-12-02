@@ -4,7 +4,7 @@
 Base 8 (pattern `357…`, pieces of up to 7 digits, values below `2^64`) through the nested slot
 encoding. The value sets themselves are not certified here: the hypothesis `Base8Counts` states
 that the pieces make at least the counts of `Cert8/Tables.lean` of suitable values (computed by
-`ptp/orderly_check.py` in the main repository, pairs by the tag rule). Everything after that is
+`code/friedman/orderly_check.py`, pairs by the tag rule). Everything after that is
 checked: the table of level counts `T8` and its `y` options (one entry at a time, by the
 kernel, in the small modules put together by `Cert8/All.lean`), the growth step at
 `μ = 1601/200 > 8`, the window, and (`growth8`) the bound `c₈ μ^n` on the distinct values.
