@@ -1,0 +1,28 @@
+floats: layouts mu 10.1403, pairs rho 10.2573, distinct >= 10.0246 (needs > 10)
+  checking layouts at z = 1/10.1353
+  layouts grow faster than 10.1353^n: True (level 64, radius 1.00022)
+  checking pairs at s = 1/3.2047 (pairs grow at most 10.2701^n)
+    pair parts built [64s]
+    3519 terms, 81 after aggregation [116s]
+    floats: level sums settle by level 349; exact levels up to 349 [116s]
+      exact level 20 [127s]
+      exact level 40 [138s]
+      exact level 60 [149s]
+      exact level 80 [160s]
+      exact level 100 [172s]
+      exact level 120 [183s]
+      exact level 140 [194s]
+      exact level 160 [205s]
+      exact level 180 [217s]
+      exact level 200 [228s]
+      exact level 220 [239s]
+      exact level 240 [250s]
+      exact level 260 [261s]
+      exact level 280 [273s]
+      exact level 300 [284s]
+      exact level 320 [295s]
+      exact level 340 [306s]
+    tail check: OK (tail max 1.05e-12, total max 0.0762) [312s]
+  pairs bounded: True
+  mu/t = 3.16263 vs sqrt(10) = 3.16228: distinct values grow at least 10.0023^n
+LEMMA PROVED

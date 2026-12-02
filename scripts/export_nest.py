@@ -26,7 +26,7 @@ Base 8 has LS = 6, y up to 40 digits, MU = 1601/200 (radius 1.019). Base 9 needs
 digits: at rate 9 the long y's carry much of the growth (radius at 1/MU: 0.94 with y up to 40
 digits, 1.0098 at 72), with LS = 8 and MU = 9001/1000.
 
-Usage (from this repo's root; needs the main repo at ../power-tower-parker):
+Usage (from this repo's root; the Python it calls is in code/):
     python scripts/export_nest.py BASE [--write]   (base 8 about 20 minutes, base 9 one; writes all)
     python scripts/export_nest.py BASE --checks    (only CertB/Defs.lean, the checks, CertB/All.lean)
 """
@@ -39,7 +39,7 @@ import sys
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAIN = os.path.abspath(os.path.join(HERE, "..", "power-tower-parker"))
+MAIN = os.path.join(HERE, "code")
 P = 3
 
 # per base: piece length, levels with nested y (LS), y length, rate, float iterations for the
