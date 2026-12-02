@@ -173,7 +173,7 @@ All values are positive integers made by n digits of `357357…`, so this is the
 
 - That the tables are what section 1 says, in the stated directions. That is the code of `ctx_tables.py`, `ctx_tables_big.py`, `orderly_big.py` and `ctx_engine.py`, covered by their tests, the hash audit and the brute-force check.
 - The decoding theorem and the level bounds (paper, Appendix A).
-- The exact arithmetic of the final run (rerun `python -m friedman.ctx_exact tables.npz 10` from the archived tables).
+- The exact arithmetic of the final run (rerun `python -m friedman.ctx_exact data/proof_b10_357/tables.npz 10` from `code/`).
 
 ## 8. For the paper
 

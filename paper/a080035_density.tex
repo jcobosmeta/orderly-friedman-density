@@ -979,7 +979,7 @@ distinct values of $n$-digit layouts number at least
 (The check printed $\mu/t = 3.16263$ and, rounded to nearest, $10.0023$ for its square. Together these put
 $(\mu/t)^2$ between $10.00225$ and $10.00226$, so $10.0022$ is the figure that is proved.)
 
-The check takes about 5 minutes on one core, from a table file of 750 MB (36 MB compressed). Its full output
+The check takes 5 to 15 minutes on one core, from a table file of 36 MB. Its full output
 is reproduced in Appendix~\ref{app:repro}.
 
 \begin{theorem}\label{thm:b10}
@@ -1025,7 +1025,7 @@ slices.
 \subsection{What a reader has to trust, and what they can check}\label{sec:checks}
 
 \paragraph{The exact check can be rerun.} Building the tables took 15 hours on a large machine. Checking them
-takes 5 minutes on a laptop: the tables (36 MB compressed) are archived with their SHA-256 checksum, and the
+takes 5 to 15 minutes on a desktop computer: the tables (36 MB) are in the repository with their SHA-256 checksum, and the
 exact check reads only them.
 
 \paragraph{Every approximation is one-sided.} Table~\ref{tab:onesided} lists them.
@@ -1248,9 +1248,10 @@ commissioned the review, and wrote the final text]. The author takes full respon
 \section*{Data availability}
 %======================================================================
 
-The Lean proof, the code, the working notes and the smaller certificates are in the repository \cite{Repo}. The tables of
-the base-10 run (\texttt{tables.npz}, 36 MB, enough to rerun the exact check), the 8-digit contexts (4.2 GB), the
-piece keys up to 10 digits (about 7 GB) and the checksums are archived on Zenodo at
+The Lean proof, the code, the working notes, the certificates and the tables of the base-10 run
+(\texttt{code/data/proof\_b10\_357/tables.npz}, 36 MB, enough to rerun the exact check) are in the repository
+\cite{Repo}. The 8-digit contexts (4.2 GB), the piece keys up to 10 digits (about 7 GB) and their checksums are
+archived on Zenodo at
 \texttt{doi:10.5281/zenodo.XXXXXXX} [to be reserved]. The version of the code used for this paper is tagged
 \texttt{[tag]} in the repository.
 
@@ -1406,10 +1407,10 @@ python -c "from friedman.orderly_base import formal_counts, formal_growth;
 print(formal_counts(8)); print(formal_growth())"
 \end{verbatim}
 
-\paragraph{Base 10, the exact check} (5 minutes, from the archived tables):
+\paragraph{Base 10, the exact check} (5 to 15 minutes, from the tables in the repository):
 \begin{verbatim}
-python -m friedman.ctx_ops tables.npz          # floating-point rates
-python -m friedman.ctx_exact tables.npz 10     # the exact check
+python -m friedman.ctx_ops data/proof_b10_357/tables.npz          # floating-point rates
+python -m friedman.ctx_exact data/proof_b10_357/tables.npz 10     # the exact check
 \end{verbatim}
 Its output on the archived tables (progress lines left out):
 \begin{verbatim}

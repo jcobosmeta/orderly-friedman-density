@@ -30,5 +30,3 @@ final version. After editing the `.tex`: `python make_figures.py` and `python te
 
 - Placeholders: search the `.tex` for `[Author:` and `[to` (who the referee was, the author's role
   in the AI section, which ideas were the author's, the Zenodo DOI, the git tag).
-- Where the large base-10 tables live (Zenodo or this repository) is still open; the appendix says
-  only that they are not in the repository.
