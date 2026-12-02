@@ -176,7 +176,7 @@ class Certificate(unittest.TestCase):
 
     def test_saved_certificates_recheck(self):
         from pathlib import Path
-        root = Path(__file__).resolve().parent.parent / "sequences" / "A080035"
+        root = Path(__file__).resolve().parent.parent / "data"
         for name in ("certificate_b9_357.json", "certificate_b9_357_9digits.json", "certificate_b9_357_10digits.json"):
             r = big.recheck(root / name)
             self.assertTrue(r["proved"], name)
