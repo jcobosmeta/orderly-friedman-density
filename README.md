@@ -12,27 +12,27 @@ grows.
   `native_decide`. This is the pilot for the paper's base-10 proof. It uses the same
   definitions and the same three steps (infix, positions, counting), and it needs neither
   Matveev's theorem nor heavy computation.
-- **The same in bases 6 and 7, given Matveev's theorem**
-  (`PtpLean.orderlyFriedman_density_one_base6`, `PtpLean.orderlyFriedman_density_one_base7`).
-  Matveev's lower bound for linear forms in logarithms (rational case) is not proved here: it is
-  the hypothesis `MatveevRational` of both statements, checked against Matveev's paper
-  (`Matveev.lean`). Everything else, including the 65,409 witnesses of the two certificates, is
-  checked by the kernel.
-- **Base 8, given Matveev's theorem and the counts** (`PtpLean.orderlyFriedman_density_one_base8`).
+- **The same in bases 6 and 7**
+  (`PtpLean.orderlyFriedman_density_one_base6_proved`, `…_base7_proved`), with no hypotheses.
+  They use Matveev's lower bound for linear forms in logarithms (rational case), stated here as
+  `MatveevRational` (`Matveev.lean`) and proved in `MatveevProof.lean` from the Lean proof of
+  Matveev's theorem in [lean-matveev-theorem](https://github.com/jcobosmeta/lean-matveev-theorem),
+  a dependency of this project. Everything else, including the 65,409 witnesses of the two
+  certificates, is checked by the kernel.
+- **Base 8, given the counts** (`PtpLean.orderlyFriedman_density_one_base8_proved`).
   The first base through the nested slot encoding. The value sets are not certified here: the
   hypothesis `Base8Counts` states that the pieces of `357…` make at least the computed numbers of
   suitable values (from the main repository's `ptp/orderly_check.py`, pairs by a tag rule). The
   rest is checked by the kernel: the table of level counts, the growth step at rate
   `1601/200 > 8`, the window, and everything from there to density 1. This is the shape planned
   for bases 9 and 10.
-- **Base 9, given Matveev's theorem and the counts** (`PtpLean.orderlyFriedman_density_one_base9`).
+- **Base 9, given the counts** (`PtpLean.orderlyFriedman_density_one_base9_proved`).
   The same shape with 4096-bit values: the hypothesis `Base9Counts` takes its counts from the main
   repository's `certificate_b9_357.json` (10-digit pieces, no slots at level 1, values by
   fingerprints in `ptp/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
   carry much of the growth); the kernel checks the level table, the growth step at
   `9001/1000 > 9`, the window, and everything from there to density 1.
-- **Base 10, given Matveev's theorem and the counts**
-  (`PtpLean.orderlyFriedman_density_one_base10`). The paper's base-10 proof (contexts, a second
+- **Base 10, given the counts** (`PtpLean.orderlyFriedman_density_one_base10_proved`). The paper's base-10 proof (contexts, a second
   moment, an exact check on 750 MB of tables) gives layout counts above `10.1353^n` for
   infinitely many `n` and at most `C · 3.2047^(2n)` pairs of layouts with equal chains. The
   layouts are defined in Lean (`Ctx10.lean`: the five kinds of level, contexts, combos, nested
@@ -55,14 +55,16 @@ lake build            # checks every proof; prints what the main theorem rests o
 ```
 
 The build prints the axioms behind the three main theorems and each step: only Lean's three
-standard axioms, `propext`, `Classical.choice` and `Quot.sound` (for bases 6 and 7, Matveev's
-theorem is a hypothesis of the statement, not an axiom). Every computation runs in Lean's kernel
+standard axioms, `propext`, `Classical.choice` and `Quot.sound` (bases 8 to 10 take their counts
+as hypotheses of the statement, not axioms). The theorems without `_proved` in their names are
+the same results with `MatveevRational` as a hypothesis; `_proved` plugs in `matveevRational`. Every computation runs in Lean's kernel
 (`decide +kernel`), so the compiler isn't trusted either.
 
 Most of the build is the kernel checking certificates: base 5 about 3.5 minutes; bases 6 and 7
 about 25 minutes more on 8 cores; base 8 about 30 minutes more (40 small check modules, one at a
 time); base 9 about 2 hours more (177 small check modules, one at a time); base 10 takes seconds
-(its computation is in the hypothesis). **Memory:** each certificate file needs 4 to 7 GB, so on a
+(its computation is in the hypothesis). The Matveev dependency takes about 35 minutes the first
+time (the part of it that the additive form needs). **Memory:** each certificate file needs 4 to 7 GB, so on a
 16 GB machine build the certificate modules a few at a time (`lake build` runs as many in
 parallel as there are cores, and more than three at once can exhaust memory).
 
@@ -81,13 +83,13 @@ rules (leading zeros, `0 ^ 0`, integer exponents).
 
 ### The hypotheses, for a reader
 
-Base 5 rests on nothing but Lean. Every other base rests on hypotheses, stated as `Prop`s and
-taken as arguments of the theorem (never axioms). They are what a reader must check by hand,
+Bases 5, 6 and 7 rest on nothing but Lean (with the Matveev dependency). Bases 8, 9 and 10 rest
+on their counts, stated as `Prop`s and taken as arguments of the theorem (never axioms). They are what a reader must check by hand,
 alongside `Defs.lean`:
 
 | Hypothesis | Used by | What it claims | Where its numbers come from | What to check |
 |:--|:--|:--|:--|:--|
-| `MatveevRational` (`Matveev.lean`) | bases 6 to 10 | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269 | the constant `1.4 · 30^(n+3) · n^4.5`, the height `ratHeight`, the conditions on `Aⱼ` and `B`, against the paper |
+| `MatveevRational` (`Matveev.lean`) | **proved** (`matveevRational`, `MatveevProof.lean`); a hypothesis only of the theorems without `_proved` | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269; proved from `Matveev.matveev_additive_of_le` of lean-matveev-theorem | nothing here: the proof is checked; that repository's statement review covers Corollary 2.3 itself |
 | `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `ptp/orderly_check.py` (exact Fractions) in the main repository; pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
 | `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `sequences/A080035/certificate_b9_357.json` (`ptp/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
 | `Base10Counts` (`Main10.lean`) | base 10 | a `Ctx.Cert` for `357…` (value sets per piece, context sets per class) and, per start phase and length, a finite set of valid layouts (`Ctx.Valid`): at least `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs with equal chains (`Ctx.Lay.chain`) for every `n` | the paper's exact check (`ptp/ctx_exact.py` on the 11/8 tables): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | that `Ctx.Cert`'s fields say what the computation's sets are (members made by their digits, below `2^4096`, `x` not a perfect power, `U ≥ 1`, the exponent ranges, a context made around any tower) and that `Ctx.Lay` and `Ctx.Valid` are the family of `operators.md`, section 2 (the Lean family may be larger: combos of any length); then the counts are the paper's Lemmas L and P (`operators.md`, sections 4 and 5) and the exact check. Making the layouts, the level bounds and the decoding (Matveev inside it) are proved in Lean |
@@ -109,7 +111,9 @@ checked by the kernel.
 | `Cert.lean` | a checker for tower certificates, and its soundness: digits, value, `x ≥ 2`, not a perfect power (integer roots by bisection, checked), distinct values | done |
 | `Cert5.lean`, `Cert5/` | the base-5 certificate: 16,147 witnesses `⟨L, x, e⟩`, the counts of the paper exactly | done (kernel) |
 | `Decoding.lean` | the decoding lemma: `x^E u + y = x'^E' u' + y'` forces equal parts. Products by prime factorizations (`decode_products`); sums from an abstract lower bound for linear forms in logarithms (`LinFormBound`, a hypothesis that Matveev's theorem fills in), with `|y| < 2^T` for any `T` (`decode_sums`) | done |
-| `Matveev.lean` | Matveev's theorem (rational case, Corollary 2.3) **stated as a hypothesis**, and the bound it gives the decoding lemma | statement checked against Matveev's text; an outside reader should check it too |
+| `Matveev.lean` | Matveev's theorem (rational case, Corollary 2.3) stated as `MatveevRational`, and the bound it gives the decoding lemma | done |
+| `MatveevProof.lean` | `MatveevRational` proved, from Corollary 2.3 in lean-matveev-theorem (`Matveev.matveev_additive_of_le` with `K = ℚ`: `D = 1`, `χ = 1`, constant `(e/2) 30^(n+3) n^4.5 < 1.4 · 30^(n+3) n^4.5`; Mathlib's `logHeight₁` on `ℚ` is `ratHeight`) | done |
+| `Proved.lean` | the main theorems of bases 6 to 10 with `matveevRational` plugged in (`…_proved`) | done |
 | `Slots.lean` | slot certificates (`SlotCert`: the values of each piece used as `x`, `u`, `y`, `z`; pairs `u < x`), plain counts of layouts (`SlotCounts`, `slotCount`), and small helpers for the kernel's tables | done |
 | `Threshold.lean` | the decoding thresholds made explicit from Matveev's theorem, with decimal bounds on `log 2` and `3^4.5`: past `E > 4 (3 + K (a + k))` the exponential beats Matveev's bound for any `y` up to `2^(E/2)` (`matveev_threshold`); `K < 2^56` below `2^64`, `K < 2^74` below `2^4096`; and the paper's sharper `2^78` for 4096-bit values (`matveev_threshold_4096`, margin 0.86%) | done |
 | `SlotCheck.lean` | a slot certificate from checked witnesses (`SlotCert.ofWitnesses`), count tables checked against them (pairs `u < x` by one merge), the certificate as a nested one (`SlotCert.toNest`), and `nest_growth_of_witnesses`: at least `C₀ μ^n` distinct values from `n` digits | done |
