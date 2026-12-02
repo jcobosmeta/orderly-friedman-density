@@ -54,5 +54,6 @@ references:
         given-names: Javier
       - name: "The lean-matveev-theorem contributors"
     title: "Matveev's theorem in Lean 4: a formalization of Matveev's lower bound for linear forms in logarithms"
+    version: "0.1.0"
     repository-code: "https://github.com/jcobosmeta/lean-matveev-theorem"
     license: Apache-2.0

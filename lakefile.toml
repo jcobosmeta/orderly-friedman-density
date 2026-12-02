@@ -15,11 +15,11 @@ scope = "leanprover-community"
 rev = "v4.36.0"
 
 # Matveev's theorem, proved (no sorry, standard axioms): it proves `MatveevRational`
-# (`MatveevProof.lean`). Pinned to a commit; same Lean and Mathlib as here.
+# (`MatveevProof.lean`). Pinned to its release v0.1.0; same Lean and Mathlib as here.
 [[require]]
 name = "Matveev"
 git = "https://github.com/jcobosmeta/lean-matveev-theorem"
-rev = "de1cf1280facfc273e5b3ab91c95f4c01dc4d05b"
+rev = "v0.1.0"
 
 [[lean_lib]]
 name = "OrderlyFriedman"

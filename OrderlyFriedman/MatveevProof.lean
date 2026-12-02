@@ -8,7 +8,7 @@ import Mathlib.NumberTheory.Height.NumberField
 `MatveevRational` (`Matveev.lean`) was a hypothesis of every theorem from base 6 on. It is proved
 here from the Lean proof of Matveev's theorem in
 [lean-matveev-theorem](https://github.com/jcobosmeta/lean-matveev-theorem) (a dependency of this
-project, pinned to a commit): its Corollary 2.3 in additive form, `Matveev.matveev_additive_of_le`,
+project, pinned to its release v0.1.0): its Corollary 2.3 in additive form, `Matveev.matveev_additive_of_le`,
 specialized to `K = ℚ` with the real embedding.
 
 For `ℚ` the degree is `D = 1`, so `D² log(eD) = 1`, and `log(eB) = 1 + log B`; the embedding is
