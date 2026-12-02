@@ -8,10 +8,10 @@ at 64 bits (A080035's rules otherwise). Each comes with one expression on the pi
 Lean checks every witness (digits, value, >= 2, not a perfect power) and that each phase's
 values are distinct, so nothing here has to be trusted: this script only proposes.
 
-Written from the rules alone (like ptp/orderly_check.py in the main repo); it imports nothing.
+Written from the rules alone (like code/friedman/orderly_check.py); it imports nothing.
 
 Usage (from the repo root):  python scripts/export_cert5.py   (about 10 s)
-Writes PtpLean/Cert5/Phase0.lean, Phase1.lean, Phase2.lean.
+Writes OrderlyFriedman/Cert5/Phase0.lean, Phase1.lean, Phase2.lean.
 """
 
 from __future__ import annotations
@@ -126,10 +126,10 @@ def write_phase(h: int, ws: list, path: str) -> None:
         f"{len(ws)} witnesses `⟨L, x, e⟩`: the piece of `234…` from phase {h} of length `L` makes",
         f"`x` by the expression `e`. Sorted by `x`. Each chunk is checked by the kernel.",
         f"-/",
-        f"import PtpLean.Cert",
-        f"import PtpLean.Base5",
+        f"import OrderlyFriedman.Cert",
+        f"import OrderlyFriedman.Base5",
         f"",
-        f"namespace PtpLean.Cert5",
+        f"namespace OrderlyFriedman.Cert5",
         f"open Expr",
         f"",
     ]
@@ -154,14 +154,14 @@ def write_phase(h: int, ws: list, path: str) -> None:
     lines.append(f"theorem W{h}_sorted : strictInc (W{h}.map (·.x)) = true := by")
     lines.append("  decide +kernel")
     lines.append("")
-    lines.append("end PtpLean.Cert5")
+    lines.append("end OrderlyFriedman.Cert5")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
 
 def main() -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    outdir = os.path.join(root, "PtpLean", "Cert5")
+    outdir = os.path.join(root, "OrderlyFriedman", "Cert5")
     os.makedirs(outdir, exist_ok=True)
     for h in range(len(PATTERN)):
         ws = phase_witnesses(h)

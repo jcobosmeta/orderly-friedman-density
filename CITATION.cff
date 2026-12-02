@@ -1,0 +1,59 @@
+cff-version: 1.2.0
+message: >-
+  If you use this formalization, please cite it as below, and also cite the paper
+  it formalizes.
+title: "Orderly Friedman numbers have density 1 in bases 5 to 10: a Lean 4 formalization"
+type: software
+authors:
+  - family-names: "Cobos del Álamo"
+    given-names: Javier
+repository-code: "https://github.com/jcobosmeta/orderly-friedman-density"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - Mathlib
+  - formalization
+  - Friedman numbers
+  - orderly Friedman numbers
+  - natural density
+  - OEIS A080035
+  - linear forms in logarithms
+references:
+  - type: database
+    authors:
+      - name: "OEIS Foundation Inc."
+    title: "Entry A080035 in The On-Line Encyclopedia of Integer Sequences"
+    url: "https://oeis.org/A080035"
+  - type: article
+    authors:
+      - family-names: Brand
+        given-names: Michael
+    title: "Friedman numbers have density 1"
+    journal: "Discrete Applied Mathematics"
+    volume: 161
+    issue: "16-17"
+    start: 2389
+    end: 2395
+    year: 2013
+    doi: "10.1016/j.dam.2013.05.027"
+  - type: article
+    authors:
+      - family-names: Matveev
+        given-names: E. M.
+    title: "An explicit lower bound for a homogeneous rational linear form in the logarithms of algebraic numbers. II"
+    journal: "Izvestiya: Mathematics"
+    volume: 64
+    issue: "6"
+    start: 1217
+    end: 1269
+    year: 2000
+    doi: "10.1070/IM2000v064n06ABEH000314"
+  - type: software
+    authors:
+      - family-names: "Cobos del Álamo"
+        given-names: Javier
+      - name: "The lean-matveev-theorem contributors"
+    title: "Matveev's theorem in Lean 4: a formalization of Matveev's lower bound for linear forms in logarithms"
+    version: "0.1.0"
+    repository-code: "https://github.com/jcobosmeta/lean-matveev-theorem"
+    license: Apache-2.0

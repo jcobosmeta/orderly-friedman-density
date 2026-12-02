@@ -34,15 +34,15 @@ jobs:
       - name: Build the certificates one module at a time
         run: |
           set -e
-          for f in PtpLean/Cert5/*.lean PtpLean/Cert5.lean \
-                   PtpLean/Cert6/W*.lean PtpLean/Cert6/Lists.lean PtpLean/Cert6/Tables.lean \
-                   PtpLean/Cert6/P*.lean PtpLean/Cert6.lean \
-                   PtpLean/Cert7/W*.lean PtpLean/Cert7/Lists.lean PtpLean/Cert7/Tables.lean \
-                   PtpLean/Cert7/P*.lean PtpLean/Cert7.lean \
-                   PtpLean/Cert8/Tables.lean PtpLean/Cert8/Defs.lean PtpLean/Cert8/Chk*.lean \
-                   PtpLean/Cert8/All.lean PtpLean/Cert8.lean \
-                   PtpLean/Cert9/Tables.lean PtpLean/Cert9/Defs.lean PtpLean/Cert9/Chk*.lean \
-                   PtpLean/Cert9/All.lean PtpLean/Cert9.lean; do
+          for f in OrderlyFriedman/Cert5/*.lean OrderlyFriedman/Cert5.lean \
+                   OrderlyFriedman/Cert6/W*.lean OrderlyFriedman/Cert6/Lists.lean OrderlyFriedman/Cert6/Tables.lean \
+                   OrderlyFriedman/Cert6/P*.lean OrderlyFriedman/Cert6.lean \
+                   OrderlyFriedman/Cert7/W*.lean OrderlyFriedman/Cert7/Lists.lean OrderlyFriedman/Cert7/Tables.lean \
+                   OrderlyFriedman/Cert7/P*.lean OrderlyFriedman/Cert7.lean \
+                   OrderlyFriedman/Cert8/Tables.lean OrderlyFriedman/Cert8/Defs.lean OrderlyFriedman/Cert8/Chk*.lean \
+                   OrderlyFriedman/Cert8/All.lean OrderlyFriedman/Cert8.lean \
+                   OrderlyFriedman/Cert9/Tables.lean OrderlyFriedman/Cert9/Defs.lean OrderlyFriedman/Cert9/Chk*.lean \
+                   OrderlyFriedman/Cert9/All.lean OrderlyFriedman/Cert9.lean; do
             m="${f%.lean}"; m="${m//\//.}"
             echo "::group::$m"
             lake build "$m"

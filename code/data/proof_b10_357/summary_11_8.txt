@@ -1,0 +1,3 @@
+pieces 11, contexts 8, classes all, U-only before nested y True: layouts mu 10.1403, pairs rho 10.2573, distinct >= 10.0246  [508s]
+pieces 11, contexts 8, classes all, U-only before nested y False: layouts mu 10.0867, pairs rho 10.1556, distinct >= 10.0183  [473s]
+pieces 11, contexts 8, classes (0,), U-only before nested y False: layouts mu 9.4948, pairs rho 9.5180, distinct >= 9.4716  [399s]

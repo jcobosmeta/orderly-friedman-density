@@ -1,38 +1,44 @@
-# lean-parker-power-towers
+# orderly-friedman-density
 
-The Lean 4 home (with Mathlib) of the power-tower-parker project: formal proofs of the
-project's results, one result per part, each released with the paper or note that uses it.
-A paper cites a tagged release, so the version it relies on stays fixed while the repository
-grows.
+The orderly Friedman numbers (OEIS [A080035](https://oeis.org/A080035)'s rules) have natural
+density 1 in bases 5 to 10. This repository holds the proof in Lean 4 (with Mathlib), the
+computations it relies on, and the paper, *Orderly Friedman numbers have density 1 in bases 5 to
+10*. The paper cites a tagged release, so the version it relies on stays fixed.
+
+| Folder | What |
+|:--|:--|
+| [`OrderlyFriedman/`](OrderlyFriedman/) | the Lean proof (this README) |
+| [`code/`](code/) | the Python computations behind the counts that the Lean proof takes as hypotheses, with their data and working notes |
+| [`paper/`](paper/) | the paper (a reading draft for now) |
 
 ## Results
 
 - **Orderly Friedman numbers (OEIS A080035's rules) have natural density 1 in base 5**
-  (`PtpLean.orderlyFriedman_density_one_base5`), proved with no `sorry` and no
+  (`OrderlyFriedman.orderlyFriedman_density_one_base5`), proved with no `sorry` and no
   `native_decide`. This is the pilot for the paper's base-10 proof. It uses the same
   definitions and the same three steps (infix, positions, counting), and it needs neither
   Matveev's theorem nor heavy computation.
 - **The same in bases 6 and 7**
-  (`PtpLean.orderlyFriedman_density_one_base6_proved`, `…_base7_proved`), with no hypotheses.
+  (`OrderlyFriedman.orderlyFriedman_density_one_base6_proved`, `…_base7_proved`), with no hypotheses.
   They use Matveev's lower bound for linear forms in logarithms (rational case), stated here as
   `MatveevRational` (`Matveev.lean`) and proved in `MatveevProof.lean` from the Lean proof of
   Matveev's theorem in [lean-matveev-theorem](https://github.com/jcobosmeta/lean-matveev-theorem),
   a dependency of this project. Everything else, including the 65,409 witnesses of the two
   certificates, is checked by the kernel.
-- **Base 8, given the counts** (`PtpLean.orderlyFriedman_density_one_base8_proved`).
+- **Base 8, given the counts** (`OrderlyFriedman.orderlyFriedman_density_one_base8_proved`).
   The first base through the nested slot encoding. The value sets are not certified here: the
   hypothesis `Base8Counts` states that the pieces of `357…` make at least the computed numbers of
-  suitable values (from the main repository's `ptp/orderly_check.py`, pairs by a tag rule). The
+  suitable values (from `code/friedman/orderly_check.py`, pairs by a tag rule). The
   rest is checked by the kernel: the table of level counts, the growth step at rate
   `1601/200 > 8`, the window, and everything from there to density 1. This is the shape planned
   for bases 9 and 10.
-- **Base 9, given the counts** (`PtpLean.orderlyFriedman_density_one_base9_proved`).
-  The same shape with 4096-bit values: the hypothesis `Base9Counts` takes its counts from the main
-  repository's `certificate_b9_357.json` (10-digit pieces, no slots at level 1, values by
-  fingerprints in `ptp/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
+- **Base 9, given the counts** (`OrderlyFriedman.orderlyFriedman_density_one_base9_proved`).
+  The same shape with 4096-bit values: the hypothesis `Base9Counts` takes its counts from
+  `code/data/certificate_b9_357.json` (10-digit pieces, no slots at level 1, values by
+  fingerprints in `code/friedman/orderly_big.py`). Nested `y` must reach 72 digits (at rate 9 the long ones
   carry much of the growth); the kernel checks the level table, the growth step at
   `9001/1000 > 9`, the window, and everything from there to density 1.
-- **Base 10, given the counts** (`PtpLean.orderlyFriedman_density_one_base10_proved`). The paper's base-10 proof (contexts, a second
+- **Base 10, given the counts** (`OrderlyFriedman.orderlyFriedman_density_one_base10_proved`). The paper's base-10 proof (contexts, a second
   moment, an exact check on 750 MB of tables) gives layout counts above `10.1353^n` for
   infinitely many `n` and at most `C · 3.2047^(2n)` pairs of layouts with equal chains. The
   layouts are defined in Lean (`Ctx10.lean`: the five kinds of level, contexts, combos, nested
@@ -42,10 +48,6 @@ grows.
   `Base10Counts`; from them Lean proves the second moment (distinct values
   `≥ layouts² / pairs`), the padding of runs to whole copies, and density 1 from counts along a
   subsequence of lengths.
-
-When a second result arrives, the files move into one folder per result (`PtpLean/A080035/`,
-…); the shared groundwork (expressions, what a digit string makes, density 1 from digit
-windows) stays at the top.
 
 ## Checking it
 
@@ -68,17 +70,17 @@ time (the part of it that the additive form needs). **Memory:** each certificate
 16 GB machine build the certificate modules a few at a time (`lake build` runs as many in
 parallel as there are cores, and more than three at once can exhaust memory).
 
-The witnesses (`PtpLean/Cert5/Phase0.lean` to `Phase2.lean`) are generated by
+The witnesses (`OrderlyFriedman/Cert5/Phase0.lean` to `Phase2.lean`) are generated by
 `python scripts/export_cert5.py` (about 5 s; no dependencies); those of bases 6 and 7
-(`PtpLean/Cert6/`, `PtpLean/Cert7/`) by `python scripts/export_slots.py 6 --write` (and `7`),
+(`OrderlyFriedman/Cert6/`, `OrderlyFriedman/Cert7/`) by `python scripts/export_slots.py 6 --write` (and `7`),
 with the count tables, the slot lists and the growth vector. Nothing in the scripts needs to be
 trusted: they only propose, and Lean checks every witness and every table entry.
 
 ## What to read
 
-Read `PtpLean/Defs.lean` by eye: it holds the rules, `OrderlyFriedman` and `HasDensityOne`.
+Read `OrderlyFriedman/Defs.lean` by eye: it holds the rules, `OrderlyFriedman` and `HasDensityOne`.
 Lean checks that the proofs prove the statement, not that the statement says what the paper
-means. `PtpLean/Sanity.lean` tests the definitions on known terms (127, 343, 24576) and on the
+means. `OrderlyFriedman/Sanity.lean` tests the definitions on known terms (127, 343, 24576) and on the
 rules (leading zeros, `0 ^ 0`, integer exponents).
 
 ### The hypotheses, for a reader
@@ -90,9 +92,9 @@ alongside `Defs.lean`:
 | Hypothesis | Used by | What it claims | Where its numbers come from | What to check |
 |:--|:--|:--|:--|:--|
 | `MatveevRational` (`Matveev.lean`) | **proved** (`matveevRational`, `MatveevProof.lean`); a hypothesis only of the theorems without `_proved` | Matveev's lower bound for `b₁ log α₁ + … + bₙ log αₙ ≠ 0`, rationals `αⱼ > 0`, `≠ 1` (Corollary 2.3 with `D = 1`) | Matveev 2000, *Izvestiya: Mathematics* 64:6, pp. 1217–1269; proved from `Matveev.matveev_additive_of_le` of lean-matveev-theorem | nothing here: the proof is checked; that repository's statement review covers Corollary 2.3 itself |
-| `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `ptp/orderly_check.py` (exact Fractions) in the main repository; pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
-| `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `sequences/A080035/certificate_b9_357.json` (`ptp/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
-| `Base10Counts` (`Main10.lean`) | base 10 | a `Ctx.Cert` for `357…` (value sets per piece, context sets per class) and, per start phase and length, a finite set of valid layouts (`Ctx.Valid`): at least `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs with equal chains (`Ctx.Lay.chain`) for every `n` | the paper's exact check (`ptp/ctx_exact.py` on the 11/8 tables): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | that `Ctx.Cert`'s fields say what the computation's sets are (members made by their digits, below `2^4096`, `x` not a perfect power, `U ≥ 1`, the exponent ranges, a context made around any tower) and that `Ctx.Lay` and `Ctx.Valid` are the family of `operators.md`, section 2 (the Lean family may be larger: combos of any length); then the counts are the paper's Lemmas L and P (`operators.md`, sections 4 and 5) and the exact check. Making the layouts, the level bounds and the decoding (Matveev inside it) are proved in Lean |
+| `Base8Counts` (`Cert8.lean`) | base 8 | a `NestCert` for `357…` with `B = 64`, `zmin = 73`, `Bz = 64`, at least the counts of `Cert8/Tables.lean` (`tb8`, `tw8`, `ty8`) | `code/friedman/orderly_check.py` (exact Fractions); pairs `x ∤ U` by the tag rule | that `NestCert`'s fields say what the paper's value sets are (made by the piece's digits, `x` not a perfect power, `y ≠ 0`, ranges, disjoint across lengths, `x ∤ U`); then the counts are a computation anyone can rerun |
+| `Base9Counts` (`Cert9.lean`) | base 9 | the same with `B = 4096`, `zmin = 4097`, `Bz = 4001`, counts `tb9`, `tw9`, `ty9` | `code/data/certificate_b9_357.json` (`code/friedman/orderly_big.py`, fingerprints; counts can only come out low) | as for base 8; also that fingerprint counts are lower bounds (`orderly_big`'s docstring and its check against `orderly_check`) |
+| `Base10Counts` (`Main10.lean`) | base 10 | a `Ctx.Cert` for `357…` (value sets per piece, context sets per class) and, per start phase and length, a finite set of valid layouts (`Ctx.Valid`): at least `10.135^n` of them for infinitely many `n`, at most `3.2047^(2n)` ordered pairs with equal chains (`Ctx.Lay.chain`) for every `n` | the paper's exact check (`code/friedman/ctx_exact.py` on the 11/8 tables; results in `code/data/proof_b10_357/`): layouts beyond `10.1353^n`, pairs below `0.0762 · 3.2047^(2n)` per pair of phases | that `Ctx.Cert`'s fields say what the computation's sets are (members made by their digits, below `2^4096`, `x` not a perfect power, `U ≥ 1`, the exponent ranges, a context made around any tower) and that `Ctx.Lay` and `Ctx.Valid` are the family of [`operators.md`](notes/operators.md), section 2 (the Lean family may be larger: combos of any length); then the counts are the paper's Lemmas L and P (`operators.md`, sections 4 and 5) and the exact check. Making the layouts, the level bounds and the decoding (Matveev inside it) are proved in Lean |
 
 The tables in `Cert8/Tables.lean` and `Cert9/Tables.lean` are generated by
 `scripts/export_nest.py 8` and `scripts/export_nest.py 9`; only their first three lists (the
@@ -137,7 +139,7 @@ checked by the kernel.
 ## Two differences from the paper
 
 1. **"Other than the single chunk `N`"** isn't quite right as a rule: `-(-N)` is another
-   expression on the same digits with the value `N`. The code (`ptp/orderly.py`, `is_term`)
+   expression on the same digits with the value `N`. The code (`friedman/orderly.py`, `is_term`)
    asks for a binary operation at the top, so here a term needs **at least two chunks**.
 2. **The infix needs no digit budget.** The paper writes the copy count `r = σ r₀` as
    `σ + … + σ`, which spends a fixed share of the window. That is why it needs
@@ -152,3 +154,14 @@ checked by the kernel.
 The paper also counts values that are "new" (not made by a shorter piece from the same phase).
 The towers argument only needs the sets of one phase to be disjoint across lengths
 (`TowerCert.disjoint`). That is weaker, so it is easier to certify.
+
+## Citing
+
+Citation data is in [CITATION.cff](CITATION.cff). This repository formalizes the paper's proof, so
+cite the paper too.
+
+## License
+
+Released under the [Apache License 2.0](LICENSE), the same license as Mathlib and
+lean-matveev-theorem: you may use, modify and redistribute this work, including commercially,
+provided you keep the copyright and license notice and mark the files you changed.

@@ -1,1 +1,7 @@
 /.lake
+
+# Python: bytecode, and the checkpoints and caches that code/ writes while it runs
+__pycache__/
+/code/data/checkpoints/
+/code/data/cache/
+/code/cloud/out/

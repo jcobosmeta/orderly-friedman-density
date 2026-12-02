@@ -1,0 +1,1452 @@
+\documentclass[12pt]{article}
+% Reading draft. ASCII-only source. Build: see README.md in this folder.
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{framed}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{plain}
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+
+\title{Orderly Friedman numbers have density 1 in bases 5 to 10}
+\author{Javier Cobos del \'Alamo}
+\date{Reading draft, 2 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{framed}
+\noindent\textbf{Draft written with Claude (Anthropic) from the project's notes; not for submission.}
+This is a reading and structure draft. Every sentence will be rewritten by the author before any
+submission (the Journal of Integer Sequences does not accept text written by a language model).
+Numbers are taken from the working notes in the repository \cite{Repo} (mainly
+\texttt{notes/density.md}) and were rechecked against them on 9 November 2026. Updated on 2 December
+2026 with the Lean proof (Section~\ref{sec:lean}) and the infix without a digit budget
+(Section~\ref{sec:infix}).
+\end{framed}
+
+\begin{abstract}
+A number is an \emph{orderly} (or ``nice'') Friedman number if its own digits, kept in their
+original order, can be cut into at least two numbers that combine, with $+$, $-$, $\times$, $/$,
+powers, brackets and unary minus, into an expression equal to the number.
+For example $1285 = (1+2^8)\times 5$. These numbers form the sequence A080035 of the OEIS. In 2013
+Michael Brand proved that ordinary Friedman numbers (digits in any order) have natural density 1 in
+every base, and that orderly ones have density 1 in bases 2, 3 and 4. He showed that his method
+cannot work in base 28 or more, and he left the bases from 5 to 27, base 10 among them, open.
+We prove that orderly Friedman numbers have density 1 in every base from 5 to 10. Bases 5 to 8 need
+only a stronger way of counting the values a block of repeated digits can make, checked by computer
+in seconds or minutes. Base 9 needs values of up to 4096 bits, handled through modular
+fingerprints. Base 10 needs two further ideas: ``contexts'' (the integer affine maps that the digits
+around a power tower make) and a second-moment bound, which shows that many \emph{distinct} values
+exist without proving that every counted expression gives a different one. The base-10 bound is
+computer-assisted and thin: distinct values grow at least like $10.0022^n$ against the $10^n$
+needed. We also show that no counting argument of Brand's type can work in base 21 or more,
+since $n$ digits never make more than about $20.02^n$ values.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+%======================================================================
+
+\subsection{Numbers that write themselves}
+
+Take the number $25$. Its digits are $2$ and $5$, and
+\[ 25 = 5^2 . \]
+So $25$ can be written using its own digits and one operation. Numbers like this are called
+\emph{Friedman numbers}, after Erich Friedman, who collected them on his web page
+\cite{FriedmanPOTM}. The digits may be used in any order, each exactly once, and the allowed tools are
+addition, subtraction, multiplication, division, powers, brackets and joining digits into longer
+numbers. Other examples are $126 = 6 \times 21$ and $736 = 7 + 3^6$. They form the sequence A036057
+of the OEIS \cite{OEIS_A036057}.
+
+In $25 = 5^2$ the digits come out in the wrong order: $5$ before $2$. In $736 = 7 + 3^6$ they
+stay in order: $7$, $3$, $6$. Friedman numbers that can be written with their digits \emph{in
+their original order} are called \emph{nice} or \emph{orderly} Friedman numbers. They are the
+sequence A080035 \cite{OEIS_A080035}, and they are the subject of this paper. Table~\ref{tab:first}
+lists the first few.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rl@{\qquad}rl}
+\toprule
+$N$ & expression & $N$ & expression\\
+\midrule
+127 & $-1 + 2^7$ & 3125 & $(3 + 1\times 2)^5$\\
+343 & $(3+4)^3$ & 3685 & $(3^6 + 8)\times 5$\\
+736 & $7 + 3^6$ & 3864 & $3\times(-8 + 6^4)$\\
+1285 & $(1+2^8)\times 5$ & 3972 & $3 + (9\times 7)^2$\\
+2187 & $(2 + 1^8)^7$ & 4096 & $4^{(0^9 + 6)}$\\
+2502 & $2 + 50^2$ & 6455 & $(6^4 - 5)\times 5$\\
+2592 & $2^5\times 9^2$ & 11264 & $11\times 2^{(6+4)}$\\
+2737 & $(2\times 7)^3 - 7$ & 14641 & $(1+4+6)^{(4\times 1)}$\\
+\bottomrule
+\end{tabular}
+\caption{The first sixteen orderly Friedman numbers, with one expression each (from the
+expression table of A080035 in the OEIS \cite{OEIS_A080035}, in which every expression was checked
+by a separate evaluator). The digits of each expression, read left to right, are the digits of
+$N$ in order.}
+\label{tab:first}
+\end{table}
+
+A few things are allowed that might surprise a newcomer. Digits can be joined ($50$ in
+$2502 = 2 + 50^2$), a single digit can be negated ($127 = -1 + 2^7$), and a digit can be
+``swallowed'' by an operation that does nothing ($1^8 = 1$ in $2187$, $0^9 = 0$ in $4096$).
+Only the original digits may be joined: we cannot join the \emph{result} of a calculation to
+another digit. Section~\ref{sec:rules} gives the exact rules.
+
+\subsection{How common are they?}
+
+Among the 900 three-digit numbers, 3 are orderly Friedman numbers: one third of a percent. Among
+the 9,000 four-digit numbers, 11 are (0.12\%). The share keeps falling: 93 of the five-digit
+numbers (0.10\%), 541 of the six-digit numbers (0.060\%) and 3,706 of the seven-digit numbers
+(0.041\%). These counts come from a complete search (the terms below $10^6$ are in the b-file of
+A080035 \cite{OEIS_A080035}, and the search code is in \cite{Repo}). So you might guess that
+orderly Friedman numbers become rarer and rarer, and that ``almost no'' large number is one.
+
+The main result of this paper says the opposite, at least in base 10 and the bases below it:
+\emph{almost every} large number is an orderly Friedman number. To make ``almost every'' precise
+we use \emph{natural density}. A set $A$ of positive integers has density $d$ if the fraction of
+the numbers $1, 2, \dots, X$ that lie in $A$ tends to $d$ as $X$ grows:
+\[ \lim_{X\to\infty} \frac{\#\{N \le X : N \in A\}}{X} = d . \]
+Density 1 means that, if you pick a number at random below a huge bound, the chance that it is
+in $A$ tends to certainty. The even numbers have density $1/2$; the perfect squares have density 0;
+the numbers that are not perfect squares have density 1.
+
+How can the share fall from 0.33\% to 0.041\% and still tend to 100\%? Because the numbers that
+make it tend to 100\% are unimaginably long. In our proof, a ``typical'' long number is shown to
+be an orderly Friedman number because somewhere inside it sits a special block of millions of
+digits, and the expression uses that block to rebuild the rest of the number. Such blocks only
+become common in numbers with far more digits than there are atoms in the universe. Every table
+of terms, however long, shows the falling share; the limit is invisible to computation and has to
+be reached by proof.
+
+\subsection{What was known}
+
+Michael Brand proved in 2013 that ordinary Friedman numbers (digits in any order) have density 1,
+in every base \cite{Brand2013DAM}; an expository version is in \cite{Brand2017Parabola}. In a
+second paper \cite{Brand2013nice} (an arXiv preprint; the same results are in Appendix~B of his
+thesis \cite{BrandThesis}) he turned to orderly Friedman numbers. He proved density 1 in bases 2,
+3 and 4, showed that his method cannot work in any base $b \ge 28$, and wrote that the bases from 5
+to 27 still needed to be addressed and that ``the interesting case of decimal nice Friedman
+numbers remains open''. His 2017 article \cite{Brand2017Parabola} and the Wikipedia page
+\cite{WikipediaFriedman} still describe the decimal case as open. A literature search (arXiv, OEIS,
+OpenAlex, Semantic Scholar and the open web, November 2026) found no later result on the density
+of orderly Friedman numbers in any base from 5 to 27.
+
+\subsection{Our results}
+
+\begin{mainthm}\label{thm:main}
+In every base $b$ with $5 \le b \le 10$, the orderly Friedman numbers have natural density 1.
+\end{mainthm}
+
+\begin{mainthm}\label{thm:upper}
+Any string of $n$ digits, in any base, makes at most $2A_n$ different values with the rules of
+A080035, where $A_n$ is the number of ``reduced'' expressions on $n$ digits (Section~\ref{sec:upper})
+and $A_n^{1/n} \to 20.022\ldots$. Consequently Brand's method, in any variant that needs a block of
+$n$ digits to make more than $b^n$ different values, cannot work in a base $b \ge 21$.
+\end{mainthm}
+
+Theorem~\ref{thm:upper} improves Brand's bound of 28 to 21. It says only that this
+\emph{method} fails in base 21 and above, not that the density is smaller than 1 there.
+Table~\ref{tab:status} summarizes the situation.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Base & Density of orderly Friedman numbers & Source\\
+\midrule
+2, 3, 4 & 1 & Brand \cite{Brand2013nice}\\
+5, 6, 7, 8 & 1 & this paper, Section~\ref{sec:b5to9} (seconds to minutes of computing)\\
+9 & 1 & this paper, Section~\ref{sec:b5to9} (fingerprints, about 5 minutes)\\
+10 & 1 & this paper, Sections~\ref{sec:b10} and~\ref{sec:computation}\\
+11 to 20 & open & \\
+21 and up & open; Brand-type counting cannot work & Theorem~\ref{thm:upper}\\
+\bottomrule
+\end{tabular}
+\caption{What is known about the density of orderly Friedman numbers, by base.}
+\label{tab:status}
+\end{table}
+
+\paragraph{The margin in base 10 is thin.} The heart of the base-10 proof is a lower bound on how
+fast the number of distinct values made by a block of repeated digits grows with its length.
+We need a growth rate above 10 per digit. A computation with exact rational arithmetic certifies
+$10.0022$ per digit, above 10 by about two parts in ten thousand. Nothing is lost after that: the
+construction that turns the count into density 1 spends only a vanishing share of the digits
+(Section~\ref{sec:infix}), so any rate above 10 is enough. The proof is complete as it stands; a
+wider margin would make it more robust, and Section~\ref{sec:open} says what it would take.
+
+\subsection{The idea of the proof in one page}\label{sec:idea}
+
+Here is the whole argument, without details. Brand's idea, which we keep, has three steps.
+
+\begin{enumerate}
+\item \textbf{A gadget.} There is a block of digits $w$ (very long, made of many copies of a short
+pattern such as $357$) with this property: whatever digits $x$ come before it, and whatever
+digits come after it, the whole number is an orderly Friedman number, \emph{provided} the number of
+digits after $w$ is one of the numbers $k$ that a part of $w$ itself can express. The expression
+reads the copies of the pattern as a supply of small constants ($357/357 = 1$, and so on),
+uses them to rebuild $w$ and to shift it into place, and uses the rest of $w$ to write $k$
+(Section~\ref{sec:infix}).
+\item \textbf{Many positions.} If part of $w$ can express \emph{many} different values of $k$,
+then $w$ ``works'' at many different positions inside a long number. A random long number is very
+likely to contain $w$ at one of them, as soon as the number of positions is large compared with
+$10^{\text{len}(w)}$ (the number of possible blocks of that length).
+\item \textbf{Counting.} So everything comes down to one question: \emph{how many different
+integers can a run of $n$ digits of the repeated pattern make?} If the answer grows faster than
+$10^n$, the density is 1.
+\end{enumerate}
+
+When the digits may be reordered, the answer to step 3 is ``plenty'', because there are so many
+orders. With the digits in order there is just one order, and the answer is much harder to get. A
+block of $n$ digits makes perhaps $9^n$ or $12^n$ \emph{expressions} that look different, but we must
+prove that more than $10^n$ of them have \emph{different values}, and the values are mostly
+gigantic towers of powers that no computer can write down.
+
+Our contribution is a way to answer step 3. We cut the run into short pieces, list by computer every
+value each short piece can make, and combine the pieces into towers of a special shape,
+$U\cdot x^E + Y$, nested inside one another. A theorem from transcendental number theory (Matveev's
+bound on linear forms in logarithms, Section~\ref{sec:decoding}) shows that two towers of this shape
+can only be equal if all their parts are equal. That turns the count of shapes into a count of
+values. In bases 5 to 9 this is enough. In base 10 it falls short (about $9.23$ per digit against $10$
+needed), and we add two ideas:
+\begin{itemize}
+\item \emph{contexts}: instead of using only a multiplier and an added term next to each tower, we
+use every affine map $T \mapsto U\cdot T + Y$ that the surrounding digits can make, such as
+$3 + T\times 5 - 7 = 5T - 4$;
+\item \emph{a second moment}: we no longer prove that every counted expression has a different value.
+We count the pairs of expressions that collide and use the inequality
+$\text{(distinct values)} \ge \text{(expressions)}^2 / \text{(colliding pairs)}$.
+\end{itemize}
+With pieces of up to 11 digits and contexts of up to 8 digits, this certifies growth $10.0022$.
+Figure~\ref{fig:growth} shows how each idea moved the base-10 growth rate.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{fig_growth.pdf}
+\caption{Growth per digit of the distinct values that a run of repeated digits is proved to make,
+in base 10, for each method of this paper. Base 10 needs more than 10. The first two rows use the
+pattern 2357 and the others 357. All but the last row are floating-point estimates of the same
+quantity; the last row is the exact rational check of the row above it (Section~\ref{sec:exact}).}
+\label{fig:growth}
+\end{figure}
+
+\subsection{A word on the computer}
+
+Much of this proof is computation, and the base-10 part needed about 15 hours on a cloud machine
+with 128 GB of memory. We have tried to make the result checkable without trusting that run.
+The tables it produced are archived; from them, a 5-minute computation in exact rational arithmetic
+on a laptop reproduces the final inequality. The parts of the code whose errors could make the
+bound too optimistic have been tested against independent brute-force enumeration, and every
+approximation in the pipeline is one-sided, in the safe direction (Section~\ref{sec:checks}). An
+outside reviewer read the base-10 argument and found three gaps, all repaired
+(Section~\ref{sec:referee}). Finally, the whole argument has been checked in the Lean proof
+assistant (Section~\ref{sec:lean}): every step, with the counts of bases 8 to 10 (the results of the
+large computations) taken as hypotheses, and Matveev's theorem proved rather than assumed.
+
+\subsection{Plan of the paper}
+
+Section~\ref{sec:rules} fixes the rules and notation. Section~\ref{sec:infix} redoes Brand's
+construction with the digits in order and reduces the theorem to a counting statement.
+Section~\ref{sec:upper} proves the upper bound $20.02^n$ (Theorem~\ref{thm:upper}) and explains
+why base 10 is hard. Section~\ref{sec:decoding} introduces the encodings and the decoding lemma.
+Section~\ref{sec:b5to9} proves bases 5 to 9. Section~\ref{sec:b10} gives the base-10 argument, and
+Section~\ref{sec:computation} the computation and how it was checked. Section~\ref{sec:lean}
+describes the formal proof in Lean, and Section~\ref{sec:open} lists open questions. The full proof of the decoding lemma is in Appendix~\ref{app:decoding}, the
+definitions of the counting operators in Appendix~\ref{app:operators}, and the commands that
+reproduce every number in Appendix~\ref{app:repro}.
+
+%======================================================================
+\section{Rules and notation}\label{sec:rules}
+%======================================================================
+
+\subsection{The rules of A080035}
+
+Fix a base $b \ge 2$. A \emph{digit string} is a finite sequence of base-$b$ digits. An
+\emph{expression} on a digit string $d_1 d_2 \dots d_n$ is built as follows.
+
+\begin{itemize}
+\item The string is cut into consecutive \emph{chunks}; each chunk is read as a number in base $b$.
+A chunk may not start with $0$ unless it is the single digit $0$.
+\item The chunks are combined, keeping their order, with the binary operations $+$, $-$, $\times$,
+$/$ and $\wedge$ (power), with any bracketing, and with unary minus.
+\item Every intermediate value is a rational number. Division by zero and $0^0$ are not allowed.
+An exponent must be an integer; negative exponents are allowed ($2^{-3} = 1/8$), and so are
+fractions along the way ($24576 = (2/4)^{(-5-7)}\times 6$).
+\end{itemize}
+
+A number $N$ is an \emph{orderly Friedman number} in base $b$ if some expression on its base-$b$
+digits that uses at least two chunks has the value $N$. Equivalently, the expression has at least
+one binary operation: unary minus alone doesn't count, since $-(-N)$ is an expression on the
+digits of $N$ with the value $N$, and so is the single chunk $N$. These are the rules that the
+known terms of A080035 follow; our complete list of terms below $10^7$ uses them. (Allowing
+rational exponents with rational results, such as $4^{1/2} = 2$, changes nothing below $10^5$.)
+
+We say that a digit string \emph{makes} a value $v$ if some expression on it has value $v$. The set
+of values a string makes is closed under negation (unary minus), so we often count values up to
+sign.
+
+\subsection{Patterns, pieces and phases}
+
+We work with long runs of a repeated \emph{pattern}, a short digit string $p$ of length $P$. In
+base 10 the pattern is $p = 357$ ($P = 3$). A \emph{piece} is a substring of the infinite word $ppp\dots$. It is described by its
+\emph{phase} (where it starts inside $p$: phase 0 starts at a $3$, phase 1 at a $5$, phase 2 at a $7$)
+and its length $L$. For example, the piece of phase 1 and length 4 is $5735$.
+
+A piece value is \emph{new} if no shorter piece with the same phase makes it. Keeping only new
+values does no harm, and it makes the count of collisions smaller.
+
+\subsection{Capped value sets}
+
+A computer can list every value a short piece makes, but only if it drops the huge ones: $9^{9^9}$
+has about 370 million digits. We therefore keep only values whose numerator and denominator have
+at most $B$ bits, for a \emph{cap} $B$ (64, 256 or 4096 in this paper), and only expressions whose
+intermediate values all respect the cap. A capped set is a subset of the true set of values. Every
+count in this paper is a lower bound for that reason, except where we count \emph{collisions},
+which we always over-estimate. Both errors point the safe way.
+
+\subsection{Growth rates and generating functions}
+
+Most of our counts are of the form ``the number of objects of length $n$''. If $c_n$ is such a count,
+its \emph{growth rate} is $\limsup_n c_n^{1/n}$: the factor by which the count grows per extra digit
+in the long run. We study it through the \emph{generating function} $\sum_n c_n z^n$, a power
+series in a variable $z$. If the series diverges at $z = 1/\mu$, then $c_n$ is larger than
+$(\mu-\varepsilon)^n$ for infinitely many $n$; if it converges at $z = 1/t$, then $c_n \le C t^n$ for
+every $n$. These two facts are all we need from generating functions.
+
+%======================================================================
+\section{Brand's infix, with the digits in order}\label{sec:infix}
+%======================================================================
+
+\subsection{A toy version}
+
+Copies of a digit string can make small constants. With $S = 357$:
+\[ S/S = 1, \qquad S - S = 0, \qquad (\underbrace{S + S + \dots + S}_{10 \text{ copies}})/S = 10 . \]
+In general a positive integer $m$ is $(S + \dots + S)/S$ with $m$ copies on top, at a cost of $m + 1$
+copies. A run of copies, joined, is a number with a simple formula. For instance
+$357357 = 357 \times 1001 = 357 \times (10^6 - 1)/(10^3 - 1)$, and in general $R$ copies of a block
+$S$ of $\ell$ digits, joined, equal
+\[ \underbrace{SS\dots S}_{R \text{ copies}} = S \times \frac{b^{\ell R} - 1}{b^\ell - 1} \]
+in base $b$. Brand's infix uses these two facts to make a block of digits that ``explains itself'',
+as we now show.
+
+\subsection{The infix}
+
+\begin{lemma}[the infix, digits in order]\label{lem:infix}
+Let $b \ge 2$, let $S$ be a block of $\ell$ base-$b$ digits that does not start with $0$, and write $S$
+also for its value. Let $q, c \ge 1$, let $R = c + 4b + 3\ell + 2q + 12$, and let $w$ be the block of $R$
+copies of $S$. Suppose that $q$ consecutive copies of $S$ make $R$, and that $c$ consecutive copies make
+the positive integer $k$. Then every base-$b$ number of the form
+\[ N = x \,.\, w \,.\, \underbrace{0\dots0\,y}_{k \text{ digits}} \]
+(any nonempty digit string $x$ without leading zero, then $w$, then exactly $k$ more digits, which
+are some zeros followed by a number $y$, possibly empty) is an orderly Friedman number.
+\end{lemma}
+
+\begin{proof}
+The value of $N$ is $(x\cdot b^{\ell R} + w)\cdot b^k + y$, where $w$ also denotes the value of the
+block. Using the formula for a run of copies,
+\[ N = \Big(x \times b^{\ell\cdot R} + S\times\frac{b^{\ell\cdot R} - 1}{b^{\ell} - 1}\Big)\times b^{k}
+ + 0 + 0 + \dots + 0 + y . \]
+We show that this expression can be written with the digits of $N$ in order. The digits of $x$ are
+read as one chunk. Each leading zero of the tail is a separate term $+0$, and $y$ is the last
+chunk. Everything else comes from the $R$ copies of $S$ in $w$, used from left to right in the order
+in which the expression needs them:
+\[ b,\ \ell,\ R,\quad S,\quad b,\ \ell,\ R,\ 1,\quad b,\ \ell,\ 1,\quad b,\ k . \]
+Each $b$ costs $b + 1$ copies and each $\ell$ costs $\ell + 1$ (as $(S + \dots + S)/S$), each $1$ is $S/S$
+(2 copies), $S$ is one copy, and each $R$ costs $q$ copies by hypothesis. That is
+$4(b+1) + 3(\ell+1) + 2q + 2\cdot 2 + 1 = 4b + 3\ell + 2q + 12$ copies; the remaining $c$ copies make $k$.
+\end{proof}
+
+This is Brand's construction \cite{Brand2013DAM}, written out with the digits in order; Brand gives
+the same formula as Theorem~19 of his thesis \cite{BrandThesis}. An earlier version of our notes wrote
+the value as $x\cdot b^{\ell R + k} + w\cdot b^k + y$, which needs $k$ twice; one block of digits cannot
+make $k$ twice, and the factored form above repairs this. The outside reviewer caught it
+(Section~\ref{sec:referee}).
+
+\subsection{Writing the number of copies cheaply}
+
+The only constant in the infix that grows is $R$, the number of copies, and it is needed twice.
+Earlier versions of this argument (ours and Brand's) wrote $R = S r_0$ as $S + S + \dots + S$, which
+spends the fixed share $2/S$ of the copies on $R$ and left only the share $(S-2)/S$ to make $k$. That
+imposed a \emph{digit budget}: a growth rate $\lambda$ had to satisfy $\lambda^{(S-2)/S} > b$, which in
+base 10 forced the doubled block $S = 357357$. Writing $R$ in base $b$ costs only $O(\log R)$ copies,
+and the budget disappears. The formal proof (Section~\ref{sec:lean}) found this simplification.
+
+\begin{lemma}[copy counts]\label{lem:copies}
+Let $S$ be as in Lemma~\ref{lem:infix} and $R \ge 1$. Then $q$ consecutive copies of $S$ make $R$ for
+every $q \ge (2b+3)(\lfloor \log_b R \rfloor + 1) + 2$.
+\end{lemma}
+
+\begin{proof}
+Write $R$ in base $b$ and evaluate it by Horner's rule, $R = (\dots(a_t\, b + a_{t-1})\, b + \dots)\, b
++ a_0$, leaving out the terms $+a_i$ with $a_i = 0$. The constant $b$ and each nonzero digit $a_i < b$
+are $(S + \dots + S)/S$, at most $b + 1$ copies each, so the whole uses at most
+$(2b+3)(\lfloor \log_b R \rfloor + 1)$ copies. More copies can be absorbed exactly: multiplying by
+$S/S$ uses 2 copies and by $S^{S-S}$ uses 3, and every $d \ge 2$ is a sum of 2s and 3s.
+\end{proof}
+
+\subsection{From many positions to density 1}
+
+\begin{lemma}[positions]\label{lem:positions}
+Let $w$ be a fixed block of $m$ base-$b$ digits and $K$ a set of positive integers. Suppose every number
+of the form $x . w . t$, with $x$ nonempty and $t$ any string of exactly $k$ digits for some $k \in K$,
+is an orderly Friedman number. Then the share of numbers below $X$ that are \emph{not} orderly Friedman
+numbers is at most $\exp\big(-|K|/(m\,b^{m})\big) + o(1)$ as $X \to \infty$.
+\end{lemma}
+
+\begin{proof}[Sketch]
+Choose greedily a subset $K' \subseteq K$ whose elements are at least $m$ apart; then
+$|K'| \ge |K|/m$. For a number with enough digits, the windows of $m$ digits that end $k$ digits
+from the right, for $k \in K'$, do not overlap. For a random number the digits in disjoint windows
+are independent and uniform, so the chance that none of these windows equals $w$ is
+$(1 - b^{-m})^{|K'|} \le \exp(-|K'|/b^{m})$. Fixing $w$ and $K'$ is a condition on a bounded number
+of trailing digits, so its density exists for arbitrary cutoffs $X$, not only powers of $b$.
+\end{proof}
+
+The reviewer (Section~\ref{sec:referee}) checked this step and noted the two points that make it
+work with overlapping windows and with growth only along a subsequence: thinning $K$ to spaced
+positions loses only a factor $m$, which is nothing against exponential growth, and for each
+$\varepsilon$ one suitable block $w$ suffices.
+
+\subsection{The counting statement}
+
+Putting the three lemmas together:
+
+\begin{proposition}[reduction to counting]\label{prop:reduction}
+Let $b \ge 2$ and let $p$ be a pattern of $P$ nonzero base-$b$ digits. Suppose that for infinitely many
+$n$ some start phase $h$ has the property that runs of $n$ digits of $ppp\dots$ starting at phase $h$
+make at least $c\,\lambda^n$ distinct positive integers, with $c > 0$ and $\lambda > b$. Then the
+orderly Friedman numbers have natural density 1 in base $b$.
+\end{proposition}
+
+\begin{proof}[Sketch]
+Take such an $n$, large. A run of $n$ digits from phase $h$ is not exactly a run of whole copies of $p$.
+We fix this at bounded cost: the fewer than $P$ digits of the copy before the run and after it multiply
+each value $k$ by a fixed positive constant and add nothing (which keeps different values different),
+so the $c_n \approx n/P$ whole copies around the run make at least $c'\lambda^{n}$ positive integers.
+Take $S = p$, $\ell = P$, $q = \lceil (2b+3)(\log_b (2c_n) + 1)\rceil + 2$ and $R = c_n + 4b + 3\ell + 2q + 12$;
+for large $n$, $R \le 2c_n$, so $q$ copies make $R$ (Lemma~\ref{lem:copies}). Lemma~\ref{lem:infix} gives a
+block $w$ of $m = \ell R$ digits and a set $K$ of at least $c'\lambda^n$ usable positions. Since
+$m - n = O(\log n)$, the bound of Lemma~\ref{lem:positions} is
+\[ \exp\Big(-\frac{|K|}{m\, b^{m}}\Big) \le \exp\Big(-\frac{c'(\lambda/b)^{n}}{m\, b^{O(\log n)}}\Big), \]
+which tends to 0, because $(\lambda/b)^n$ grows exponentially and $m\, b^{O(\log n)}$ only polynomially.
+\end{proof}
+
+So the whole problem is to show that runs of a repeated pattern make many \emph{distinct} integers,
+at any rate above $b$. That is what the rest of the paper does.
+
+\begin{remark}[how long are these numbers?]
+The block $w$ must be long enough that $(\lambda/b)^n$ beats the polynomial factors; in base 10, with
+$\lambda/b = 1.0002$, that already means tens of thousands of digits, and the exponent $k$ is itself
+a tower of powers. The numbers that Lemma~\ref{lem:infix} certifies are therefore far beyond any table.
+In base 5, for example, the repeated window alone has more than $10^{20}$ digits. This is why the
+falling shares in our tables say nothing about the limit.
+\end{remark}
+
+%======================================================================
+\section{How many values can \texorpdfstring{$n$}{n} digits make?}\label{sec:upper}
+%======================================================================
+
+\subsection{An upper bound: \texorpdfstring{$20.02^n$}{20.02 to the n}}
+
+Before trying to show that $n$ digits make more than $10^n$ values, we ask how many they can make
+at all. Different-looking expressions often have the same value: $(a+b)+c = a+(b+c)$, $a - b = a + (-b)$,
+$a / b = a\times b^{-1}$, $(a^b)^c = a^{bc}$, $1/a^b = a^{-b}$, $(-a)\times b = -(a\times b)$. Count
+expressions only up to these identities, and the number drops sharply.
+
+A \emph{reduced} expression is one of four kinds:
+\begin{itemize}
+\item a chunk (one for each length);
+\item a sum of at least two terms that are not sums, each with a sign (the first sign fixed);
+\item a product of at least two factors that are not products, each to the power $\pm 1$ except the
+first (and a factor that is itself a power only to the power $+1$, since its inverse is a power with
+the exponent negated);
+\item a power $a^e$, where $a$ is not itself a power (up to sign) and $e$ is any reduced expression with
+a sign.
+\end{itemize}
+
+\begin{lemma}\label{lem:reduced}
+Every value that a digit string makes is $\pm$ the value of some reduced expression on the same string.
+\end{lemma}
+
+\begin{proof}[Sketch]
+Flatten nested sums and products, rewrite subtraction and division as signs and inverses, merge
+$(a^b)^c$ into $a^{bc}$ and $1/a^b$ into $a^{-b}$, and push unary minus outward. Each rewrite keeps
+the digits in order and the value (up to sign), and the process ends in a reduced form.
+\end{proof}
+
+Counting reduced expressions by the number of digits gives a system of equations for their generating
+functions: if $C(z) = z/(1-z)$ counts chunks and $\Sigma, \Pi, W$ count sums, products and powers, then
+\[ \Sigma = \frac{2T^2}{1 - 2T},\qquad \Pi = \frac{(C+\Sigma+W)(2C+2\Sigma+W)}{1 - (2C+2\Sigma+W)},
+\qquad W = 2(C+\Sigma+\Pi)(C+\Sigma+\Pi+W), \]
+with $T = C + \Pi + W$. The total $A(z) = C + \Sigma + \Pi + W$ has coefficients
+\[ A_n = 1,\ 7,\ 71,\ 885,\ 12369,\ 185431,\ 2914031,\ 47370509,\ \dots \quad (n = 1, 2, \dots, 8), \]
+and its radius of convergence is the point where the system becomes singular, $z = 1/20.0222\ldots$
+So $A_n$ grows like $20.022^n$, and by Lemma~\ref{lem:reduced} a string of $n$ digits makes at most
+$2A_n$ values. This proves Theorem~\ref{thm:upper}: in base $b \ge 21$ the number of values of an
+$n$-digit block is eventually smaller than $b^n$, and no argument that needs more than $b^n$ values
+from $n$ digits can succeed.
+
+\begin{remark}
+Brand's bound \cite{Brand2013nice} counts expression trees: about $4^n$ shapes (a Catalan number) times
+7 choices of operation per node (six binary operations and a leading unary minus), giving $28^n$.
+Theorem~\ref{thm:upper} is sharper because it counts values, not trees. The same count without
+division and with positive exponents only (so that every value is an integer) gives
+$1, 5, 35, 301, 2911, 30245, 329647, \dots$, growing like $13.90^n$.
+\end{remark}
+
+\subsection{What strings actually make, and why base 10 is hard}
+
+The upper bound leaves room: in base 10 we need more than $10^n$ values, and up to about $20^n$ might
+exist. But the values we can \emph{use} are integers (they will be the position $k$), and we can only
+\emph{count} values a computer can list. Random strings of 4, 5 and 6 digits make on average 640, 5,541
+and 52,883 values (with a 64-bit cap), about 9 times more per extra digit, but a falling share of them
+are integers (47\%, 33\%, 22\%). At a 4096-bit cap the new integers made by pieces of the pattern
+$357$ (phase 0) number 1756, 14260, 120271, 1.08 million, 9.3 million and 81.5 million for 5 to 10
+digits: a factor of about 8.1 to 8.9 per digit.
+
+So base 10 sits in an awkward place. Brand's own encoding (Section~\ref{sec:towers}) reaches about
+$5.85$ per digit with pieces of up to 7 digits. The stronger encodings of Section~\ref{sec:decoding}
+reach $9.2$. Base 10 needs more than 10, which is why it took the two further ideas of
+Section~\ref{sec:b10}.
+
+%======================================================================
+\section{Encodings: turning ways of cutting into distinct integers}\label{sec:decoding}
+%======================================================================
+
+By Proposition~\ref{prop:reduction} we need many \emph{distinct} integers from a run of the pattern.
+We cannot list the values of a run of hundreds of digits. Instead we cut the run into short pieces,
+whose values a computer can list, and combine one value from each piece by a fixed rule. We call a
+choice of cuts and piece values a \emph{layout}. The art is to choose a rule for which different
+layouts provably give different integers (this section and Section~\ref{sec:b5to9}), or at least
+seldom give the same one (Section~\ref{sec:b10}).
+
+\subsection{Brand's towers}\label{sec:towers}
+
+Call an integer $x \ge 2$ \emph{radical-free} if it is not a perfect power: $6$, $12$ and $357$ are
+radical-free; $8 = 2^3$ and $36 = 6^2$ are not. Every integer $N \ge 2$ is $x^e$ for exactly one
+radical-free $x$ and one $e \ge 1$, and so the tower $x_1^{x_2^{\cdots^{x_c}}}$ (evaluated from the
+top) determines its base $x_1$ and its exponent, then by induction every $x_i$.
+
+\begin{example}
+Cut $357357$ into $3\,|\,57\,|\,357$. The values $3$, $57 = 3\cdot 19$ and $357 = 3\cdot 7\cdot 17$ are
+radical-free, and the layout gives the integer $3^{57^{357}}$. From this integer alone one can read back
+$3$, then $57^{357}$, then $57$ and $357$.
+\end{example}
+
+To read back the \emph{cuts} as well, Brand uses only values that are new for their piece (no shorter
+piece from the same start makes them): then the value tells where its piece ends. The layouts form a
+prefix code, and different layouts give different integers. Their number is counted with a small matrix.
+Let $Q_h(L)$ be the number of new radical-free values of the piece of phase $h$ and length $L$, and let
+\[ M(z)_{h,h'} = \sum_{L \,:\, h + L \equiv h' \ (\mathrm{mod}\ P)} Q_h(L)\, z^L . \]
+The generating function of layouts by length is a sum of powers of $M(z)$, so the number of layouts of
+$n$ digits grows faster than $b^n$ as soon as $M(1/b)$ has spectral radius above 1.
+
+\begin{lemma}[a certificate for growth]\label{lem:posvec}
+Let $A$ be a square matrix with nonnegative entries, and $v$ a vector with positive entries such that
+$Av > v$ entry by entry. Then $A^k v \ge c^k v$ for some $c > 1$ and all $k$, so $\sum_k A^k$ diverges.
+\end{lemma}
+
+\begin{proof}
+Let $c = \min_i (Av)_i / v_i > 1$. Then $Av \ge cv$, and since $A$ is nonnegative,
+$A^{k+1}v \ge c A^k v \ge c^{k+1} v$ by induction.
+\end{proof}
+
+The inequality $Av > v$ is checked in exact rational arithmetic, so a floating-point eigenvalue
+routine only proposes the vector $v$; it never decides. (Because $M(z)$ is a polynomial in $z$, a strict
+inequality at $z = 1/b$ persists at $z = 1/(b+\delta)$ for small $\delta$, which gives growth strictly
+above $b$.)
+
+\paragraph{Where Brand stopped.} In bases 2, 3 and 4 a repeated single digit already gives enough
+layouts. Our recount of Brand's tables under A080035's rules agrees exactly for base 2 and is lower than
+his for bases 3 and 4 (for instance $22$ in base 3 makes $8$, $4$, $0$ and $1$, none radical-free, where
+his table counts one value); our lower counts still pass, so his theorem stands. In base 5 a single
+repeated digit is not enough (growth $4.15$ per digit with the digit $3$, against 5 needed), but a
+repeated pattern is: with $p = 234$ and pieces of up to 6 digits the growth is $5.012$ per digit, and
+with 7 digits $5.34$. Base 5 therefore follows already from Brand's own encoding with a mixed pattern.
+The counts behind it (new radical-free values per piece length, from each of the three phases) are
+\[ (1, 3, 14, 80, 663, 4433),\quad (1, 3, 18, 89, 676, 4727),\quad (0, 3, 15, 83, 576, 4762). \]
+In base 10, the same encoding reaches only about $5.85$ per digit (pattern 2357, pieces up to 7 digits).
+
+\subsection{Using every integer: the slot encoding}
+
+Brand's towers keep one radical-free value per piece and throw everything else away. The
+\emph{slot encoding} uses more of what a piece makes. An encoded value is either a single piece value, or
+\[ x^{E}\cdot u + y, \]
+written with the digits in the order $x$, then the digits of $E$, then $u$, then $y$. Here $x$ is a
+radical-free piece value, $E$ is itself an encoded value (large enough), and the optional \emph{slots}
+$u$ (a piece value $\ge 2$ that $x$ does not divide) and $y$ (a nonzero piece value) are any integers the
+following pieces make.
+
+\begin{example}\label{ex:slot}
+Cut $357357357$ into $3\,|\,5735\,|\,7\,|\,357$. The piece $5735$ makes $5^{735}$ (a tower $x^z$ with
+$x = 5$ and $z = 735$). With $x = 3$, $u = 7$ and $y = 357$ the layout gives
+\[ 3^{\,5^{735}}\cdot 7 + 357 . \]
+The digits are in order: $3$, then $5735$, then $7$, then $357$.
+\end{example}
+
+\subsection{The decoding lemma}\label{sec:decodinglemma}
+
+Why should two different layouts of this kind give different numbers? Suppose
+$x^E u + y = x'^{E'} u' + y'$ with $(x, E, u, y) \neq (x', E', u', y')$. Two cases.
+
+\paragraph{The products are equal} ($x^E u = x'^{E'} u'$, so $y = y'$). Look at prime factorizations. For
+every prime $p$, the exponent of $p$ on both sides is $a_p E + v_p(u) = a'_p E' + v_p(u')$, where $a_p$ is
+the exponent of $p$ in $x$ and $v_p(u)$ in $u$. Because $u$ and $u'$ are small and $E, E'$ are huge, the
+vectors $(a_p)$ and $(a'_p)$ must be proportional, and since a radical-free number's exponents have no
+common factor, $x = x'$. Then $x \nmid u$ forces $E = E'$ and $u = u'$.
+
+\paragraph{The products differ.} Then $x^E u$ and $x'^{E'}u'$ are two gigantic numbers whose difference
+$y' - y$ is tiny. Their ratio is therefore extraordinarily close to 1: taking logarithms,
+\[ \Lambda = E'\log x' - E \log x + \log(u'/u) \]
+is a nonzero number of size about $2^{-E}$. Here number theory comes in. A \emph{linear form in
+logarithms} is a combination $b_1\log\alpha_1 + \dots + b_n\log\alpha_n$ with integer coefficients $b_j$.
+Baker's theory says that such a combination, if it is not zero, cannot be \emph{very} close to zero: it is
+at least $\exp(-C\,(1+\log \max|b_j|))$, where $C$ depends only on the numbers $\alpha_j$. The bound
+decays only like a power of the coefficients, while our $\Lambda$ decays exponentially in $E$. For $E$
+large enough the two are incompatible, and the products cannot differ. We use the explicit version of
+Matveev.
+
+\begin{theorem}[Matveev \cite{Matveev2000}, Corollary 2.3, rational case]\label{thm:matveev}
+Let $\alpha_1, \dots, \alpha_n$ be positive rational numbers, $b_1, \dots, b_n$ integers, and suppose
+$\Lambda = b_1\log\alpha_1 + \dots + b_n\log\alpha_n \neq 0$. Let $B \ge \max_j |b_j|$ and
+$A_j \ge \max\{h(\alpha_j), |\log\alpha_j|, 0.16\}$, where $h(r/s) = \log\max(|r|, |s|)$ for $r/s$ in lowest
+terms. Then
+\[ \log|\Lambda| > -1.4\cdot 30^{n+3}\cdot n^{4.5}\cdot (1 + \log B)\cdot A_1\cdots A_n . \]
+\end{theorem}
+
+For $n = 3$ the constant is $1.4\cdot 30^6\cdot 3^{4.5} \approx 1.432\cdot 10^{11}$.
+
+\begin{theorem}[decoding lemma]\label{thm:decoding}
+Let $x, x'$ be radical-free integers below $2^{B_x}$; let $1 \le u, u' < 2^{B_u}$ with $x \nmid u$ and
+$x' \nmid u'$; let $|y|, |y'| < 2^{B_y}$; and let $E, E' \ge E_0$. If
+$x^E u + y = x'^{E'} u' + y'$, then $x = x'$, $E = E'$, $u = u'$ and $y = y'$, provided $E_0 \ge 2B_xB_u$ and
+$E_0$ is large enough that
+\[ (E - B_y - 2)\log 2 \;>\; 1.432\cdot 10^{11}\,(B_x\log 2)^2 (B_u\log 2)\,\big(1 + \log(B_x E + B_u + 2)\big)
+\quad\text{for all } E \ge E_0 . \]
+In particular:
+\begin{itemize}
+\item with $B_x = B_u = B_y = 64$, $E_0 = 2^{73}$ suffices (the right side is about
+$1.25\cdot 10^{16}\,(1+\log(B_xE+B_u+2))$);
+\item with $B_x = B_u = B_y = 4096$, $E_0 = 2^{78}$ suffices: at $E = 2^{78}$ the two sides are about
+$2.095\cdot 10^{23}$ and $2.077\cdot 10^{23}$, a ratio of $1.0086$, and the left side grows faster.
+\end{itemize}
+\end{theorem}
+
+The proof, with the constants, is in Appendix~\ref{app:decoding}. The threshold $2^{78}$ is the one the
+code uses; the reviewer recomputed the ratio $1.0086$ at it.
+
+\subsection{Levels and nested sums}\label{sec:levels}
+
+The slot $y$ can hold more than a piece value: it can hold another encoded value, with a sign. The
+encodings then nest, like $x_1^{x_2^{(\dots)}u_2 + y_2}\cdot u_1 + y_1$, and we organize them by
+\emph{level}. A level-1 value is a tower $x^z$ whose exponent $z$ is a single (large) piece value; a level
+$(h+1)$ value is $U\cdot x^E + Y$ with $E$ of level $h$ and $Y$ either a small number or $\pm$ a nested value
+of level at most $h$. The point of levels is that they are separated by size: every value of level $h+1$
+is larger than every value of level $h$, so the level of a number can be read off its size. With the
+4096-bit cap, define
+\[ a_1 = 2^{4097},\quad b_1 = 2^{2^{4013}},\qquad a_{h+1} = 2^{a_h - 1},\quad b_{h+1} = 2^{4096\, b_h + 4098}. \]
+
+\begin{lemma}[level bounds]\label{lem:levels}
+Every level-$h$ value lies in $[a_h, b_h]$, $b_h \le 2^{a_h/16}$, and $b_h < a_{h+1}$. Single piece values and
+the small parts $U$, $Y$ lie below $2^{4096} < a_1$.
+\end{lemma}
+
+The proof (Appendix~\ref{app:decoding}) is an induction; the key inequality is that $2^{a_h} - b_h > 2^{a_h-1}$
+because $b_h$ is far smaller than $2^{a_h}$. With this lemma, the decoding lemma extends to nested values:
+two equal values have the same level; at that level the Matveev argument applies with
+$|Y - Y'| \le 2b_h$, which is negligible next to $2^E$; and induction on the level reads back everything
+else. In particular a nested $Y$ may have as many levels as $E$ (not only fewer). The first written version
+of our argument assumed $|Y| < E$, which fails for such $Y$; the reviewer found an actual example,
+\[ 3^{\,5^{(73^5)}} + 7^{\,3^{57}} \quad\text{from}\quad 3\,|\,5\,735\,|\,7\,357, \]
+in which $E = 5^{(73^5)}$ and $Y = 7^{(3^{57})} > E$ are both level-1 values, and proposed the bounds above.
+
+\subsection{Counting nested layouts}\label{sec:nestedcount}
+
+The layouts follow a recursive grammar (an $x$, then a lower-level value, then optional slots), so their
+generating functions satisfy recursive equations. Let $G_h(z)$ be the $P\times P$ matrix whose $(i,j)$ entry
+counts the level-$h$ layouts that start at phase $i$ and end at phase $j$, weighted by $z^{\text{length}}$.
+Then $G_{h+1}$ is obtained from $G_h$ by a linear map (``one more level'') whose coefficients involve the
+piece counts and the sum $G_1 + \dots + G_{h}$ (for the nested $y$). As $h$ grows the coefficients only grow.
+So if at some level the map has spectral radius above 1 at $z = 1/b$ (certified by Lemma~\ref{lem:posvec})
+and $G_h$ has no zero entry, then the $G_h$ grow without bound and the number of layouts grows faster than
+$b^n$. We say the certificate \emph{passes at level $h$}.
+
+%======================================================================
+\section{Bases 5 to 9}\label{sec:b5to9}
+%======================================================================
+
+\subsection{Bases 5 to 8}
+
+With the slot encoding and nested sums, values capped at 64 bits, bases 5 to 8 pass quickly.
+Table~\ref{tab:b5to8} lists one certificate per base. Each was rerun on 9 November 2026 for this draft on a
+laptop; the times are wall-clock times of that run.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rlrrrr}
+\toprule
+Base & Pattern & Pieces up to & Spectral radius & Passes at level & Time\\
+\midrule
+5 & 234 & 6 digits & 8.935 & 2 & 8 s\\
+6 & 345 & 6 digits & 2.909 & 2 & 11 s\\
+7 & 3456 & 6 digits & 1.244 & 2 & 16 s\\
+8 & 357 & 7 digits & 1.010 & 7 & 2.8 min\\
+\bottomrule
+\end{tabular}
+\caption{Certificates for bases 5 to 8: slot encoding with nested sums, 64-bit cap. The radius is the
+spectral radius of the level map at $z = 1/b$ at the level where the certificate passes (it needs to exceed
+1). Command: \texttt{python -m friedman.orderly\_base --cert B PATTERN [--max-len L]}.}
+\label{tab:b5to8}
+\end{table}
+
+Bases 5 and 6 also pass with Brand's towers alone (base 5 with pattern 234 and 6-digit pieces in about 15
+seconds; base 6 with pattern 345, 8-digit pieces and a 256-bit cap in about 50 minutes, growth $6.19$ per
+digit). In base 8 the radius climbs level by level, $0.810, 0.864, 0.907, 0.944, 0.978, 1.010$, and
+passes 1 at level 7: the nested $y$ slot feeds on the lower levels.
+
+\subsection{Base 9: past the 64-bit cap with fingerprints}\label{sec:fingerprints}
+
+At a 64-bit cap, base 9 does not pass: with pattern 357 the radius creeps up $0.465, 0.506, 0.543, 0.577,
+0.603$ for pieces of up to $6, \dots, 10$ digits, by smaller steps each time. Nothing is wrong with the
+encoding; the trouble is the cap. A piece of 10 digits makes many integers between $2^{64}$ and $2^{4096}$
+that a 64-bit computation drops. The decoding lemma works at any height (Theorem~\ref{thm:decoding} with
+$B = 4096$), so we only need to \emph{count} those integers. Storing them exactly is out of reach (tens of
+millions of values per piece, each up to 4096 bits), but a lower bound on the count is enough, and that is
+what \emph{fingerprints} give.
+
+\paragraph{Fingerprints.} Each value is stored not as itself but as a short record:
+\begin{itemize}
+\item its residues modulo two 63-bit primes $P_1 = 8608456956238879741$ and $P_2 = 3820166308847648761$.
+This pair is the \emph{key}. Two different keys certainly come from different values, so counting keys
+can only undercount values. (The primes are chosen so that $P_i - 1$ has many small prime factors, which
+helps the perfect-power tests below.)
+\item its residues modulo $2^{64}$ and modulo $M = 3^5\cdot 5^3\cdot 7^2\cdot 11\cdot 13\cdots 41$,
+when the denominators allow;
+\item the exact value when it fits in 64 bits (exponents must be exact);
+\item upper bounds on the bit sizes of the numerator and denominator (the cap is applied to these, so every
+value kept is a genuine value of the string with every intermediate below the cap), a lower bound on the size
+of integers, and an ``integer'' flag set only when integrality is proved.
+\end{itemize}
+Arithmetic modulo a prime respects $+$, $-$, $\times$, $/$ and integer powers, so the records of a sum or
+power are computed from the records of its parts. At a 64-bit cap this gives exactly the sets of the exact
+engine; at caps 256 and 4096 every record in the test runs was checked against exact big-integer
+arithmetic.
+
+\paragraph{Certifying the slots.} A value can be used as $u$ only if $|u| \ge 2$ (its residue is not
+$0$ or $\pm 1$), and as $y$ only if it is nonzero. To use it as $x$ we must prove it is not a perfect
+power without knowing it exactly. For each prime $k \le \log_2|x|$ we rule out $x = c^k$ by a
+valuation ($v_p(x)$ for $p = 2, 3, 5, 7$, not divisible by $k$), or for $k \le 47$ by a $k$-th power
+residue test modulo $P_1$, $P_2$ or a small prime dividing $M$, or for $k \ge 53$ by comparison with a list of
+all $c^k$ below $2^{1024}$. This certifies 99.3\% of the true radical-free integers. The pairs with $x \mid u$
+are counted from exact factorizations where possible and otherwise bounded from valuations and sizes, in the
+safe direction.
+
+\paragraph{Results.} With pattern 357, cap 4096, and level-1 values allowed to carry slots
+($x^z u + y$ with $z \ge 2^{78}$), the certificate passes with pieces of up to 9 digits: radius $1.0015$ at
+level 18, in about 5 minutes and 1.2 GB. Two more certificates confirm it with wider margins: 10-digit
+pieces without level-1 slots (radius $1.008$, passing at level 10; 1 h 45 min on 2 threads, 12.7 GB), and
+10-digit pieces with them (radius $1.0186$ at level 6, growth $9.19$ per digit against the 9 needed; 1 h 40
+min, 12.3 GB). The counts behind each certificate are saved, and the exact matrix step can be rerun from them
+in seconds. For example, the new certified $x$ values of the phase-0 pieces of lengths $1$ to $10$ are
+\[ 1,\ 2,\ 18,\ 147,\ 1269,\ 11045,\ 91667,\ 857569,\ 7620098,\ 65012079 . \]
+
+\begin{theorem}\label{thm:b5to9}
+Orderly Friedman numbers have density 1 in bases 5, 6, 7, 8 and 9.
+\end{theorem}
+
+\begin{proof}
+For each base, the certificate of Table~\ref{tab:b5to8} or of the paragraph above shows that runs of the
+pattern make at least $c\lambda^n$ distinct integers for infinitely many $n$, with $\lambda > b$
+(Lemma~\ref{lem:posvec}, Theorem~\ref{thm:decoding}, Lemma~\ref{lem:levels}). Proposition~\ref{prop:reduction},
+in base $b$, gives density 1.
+\end{proof}
+
+\subsection{Why this stops short of base 10}\label{sec:stall}
+
+The single number that sums up a certificate is $\lambda^*$, the growth per digit of the counted layouts.
+It barely depends on the base (with 9-digit pieces, the base-9 and base-10 counts give $8.95$ and $9.00$),
+so one table describes every base (Table~\ref{tab:lambdastar}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rccc}
+\toprule
+Pieces up to & cap 64 & cap 4096 & cap 4096, level-1 slots\\
+\midrule
+6 digits & 7.98 & 8.18 & \\
+7 & 8.20 & 8.50 & 8.58\\
+8 & 8.37 & 8.76 & \\
+9 & 8.49 & 8.95 & 9.04 (base-10 counts: 9.08)\\
+10 & & 9.10 & 9.19 (base-10 counts: 9.23)\\
+\bottomrule
+\end{tabular}
+\caption{Growth per digit $\lambda^*$ of the nested slot encoding, pattern 357 (floating point). Base $b$
+needs $\lambda^* > b$.}
+\label{tab:lambdastar}
+\end{table}
+
+The steps shrink by about a quarter per extra digit. A simple model (keep the counts of 10-digit pieces and
+let longer pieces grow by a constant factor $g$ per digit) gives limits of $9.76$, $9.87$ and $9.97$ for
+$g = 8.3$, $8.7$ and $9.0$. Base 10 would need $g \approx 9.25$ sustained over pieces of about 30 digits.
+The reason is that layouts can only use integers, and the integers a piece makes grow by a factor of about
+$8.7$ per digit at these lengths, while $\lambda^* \approx g + 0.4$. Several refinements were tried (bigger
+caps, other patterns, products in the $u$ slot, perfect powers as $x$) and each was worth at most about $0.1$.
+Base 10 needs a different idea.
+
+%======================================================================
+\section{Base 10: contexts and a second moment}\label{sec:b10}
+%======================================================================
+
+\subsection{Contexts}
+
+In the slot encoding, the multiplier $u$ and the added term $y$ come from two pieces \emph{after} the
+tower. But any digits around the tower can serve, before it or after it, combined in any legal way.
+
+\begin{definition}
+A \emph{context} is an integer affine map $T \mapsto U\cdot T + Y$ (with $U \ge 1$) that some digits
+before a tower (the \emph{pre part}) and some digits after it (the \emph{post part}) make, when $T$ stands
+for the tower. It is built from $T$ outward, one step at a time: each step takes the value $c$ of the next
+block of digits and forms, on the right, $A + c$, $A - c$, $A\times c$ or $A/c$, or, on the left, $c + A$,
+$c - A$ or $c\times A$, where $A$ is what has been built so far. ($c/A$ is not allowed: it is not affine in
+$T$.) The maps $(U, Y)$ and $(-U, -Y)$ are identified (unary minus), and we store the one with $U > 0$.
+\end{definition}
+
+\begin{example}
+With pre part $3$ and post part $57$, the expression $3 + T\times 5 - 7$ gives $5T - 4$, the context
+$(U, Y) = (5, -4)$. With the post part $6\,3\,3$ alone, $(T\times 6 + 3)/3 = 2T + 1$ gives the context
+$(2, 1)$; the intermediate map $6T + 3$ was not integral after division, but the final one is.
+\end{example}
+
+The value of a level is still $U\cdot x^E + Y$ with integers $U$ and $Y$, so the decoding lemma still
+reads back $x$, $E$, $U$ and $Y$. Contexts are much more numerous than slot pairs $(u, y)$: with the
+pattern 357, the contexts that are new at total length $m = 7$ number 17.4 million, and at $m = 8$, 150.8
+million. They are built exactly (64-bit rationals) by a separate program, which agrees with a direct
+implementation of the definition on test cases.
+
+\subsection{The trouble with phases}
+
+A pre part of length $p$ shifts where the tower's $x$ starts. If $p$ is a multiple of 3 (the pattern
+length), $x$ starts at the same phase as the level, and exact decoding works as before; this alone already
+improves $\lambda^*$ to $9.38$ (pieces up to 10 digits, contexts up to 7). But if $p \equiv 1$ or $2 \pmod 3$,
+the decoder cannot tell where $x$ starts. Long strings pad themselves freely: $(3 + 5 - 7)^3 = 1$ swallows
+four digits, so almost every short value can be made starting from any phase. Forcing $x$ values to be
+specific to one phase would throw away 92\% of their weight. We need a way to count values without insisting
+that every layout be decodable.
+
+\subsection{The second moment}
+
+\begin{lemma}[second moment]\label{lem:secondmoment}
+Let $F$ be a finite set of layouts and $\mathrm{val}\colon F\to\mathbb{Z}$ their values. Let $L = |F|$ and let
+$\Pi$ be the number of \emph{ordered} pairs $(\phi,\phi')\in F^2$ with $\mathrm{val}(\phi) = \mathrm{val}(\phi')$
+(the pairs $(\phi,\phi)$ included). Then the number of distinct values is at least $L^2/\Pi$.
+\end{lemma}
+
+\begin{proof}
+Let $m_v$ be the number of layouts with value $v$, and $D$ the number of values with $m_v > 0$. Then
+$L = \sum_v m_v$ and $\Pi = \sum_v m_v^2$. By the Cauchy--Schwarz inequality,
+$L^2 = (\sum_v m_v\cdot 1)^2 \le (\sum_v m_v^2)\cdot D = \Pi D$.
+\end{proof}
+
+\begin{example}[a toy collision count]
+Six layouts with values $12, 12, 12, 7, 7, 30$: $L = 6$ and $\Pi = 3^2 + 2^2 + 1^2 = 14$, so the lemma
+guarantees at least $36/14 \approx 2.57$, hence 3, distinct values. There are exactly 3. If all six values
+were different, $\Pi$ would be 6 and the bound would be exact; if all were equal, $\Pi$ would be 36 and the
+bound would be 1. The bound is good when collisions are rare.
+\end{example}
+
+This is the ``second moment'' method: the number of colliding pairs is the second moment of the
+multiplicities $m_v$. Its strength here is that we never need to know \emph{which} layouts collide, only how
+many pairs do, and we can over-estimate that.
+
+\paragraph{Counting pairs by chains.} When do two layouts have the same value? By the decoding lemma
+(extended to contexts and levels), only when they have the same \emph{chain}: the same $x$, $U$ and $Y$ at
+every level, and the same $E$. So we can count colliding pairs without ever computing a value, as pairs of
+layouts with equal chains. Two layouts can have the same chain while cutting the digits differently, using
+pieces of different lengths, different phases, different splits between pre and post parts. The pair count
+sums over all of these, using \emph{intersections}: how many $x$ values two pieces have in common, how many
+contexts two context sets have in common, how many $u$ and $y$ values two pieces share, and how many
+contexts coincide with a pair $(u, y)$ from pieces. All intersections are computed on fingerprint keys,
+and a shared key might hide two different values, so intersections can only come out too high: the pair
+count is an upper bound. Layouts in which $x$ divides $U$ are excluded (they are not in the counted family),
+and their pairs are subtracted only where $x$ and $U$ are known exactly; elsewhere they stay in the pair
+count, which is again the safe direction.
+
+\paragraph{Growth rates.} Write the layout counts and the pair counts as generating functions. If the layouts
+of $n$ digits grow like $\mu^n$ and the colliding pairs like $\rho^n$, Lemma~\ref{lem:secondmoment} gives
+distinct values growing at least like $(\mu^2/\rho)^n$. Proposition~\ref{prop:reduction} then needs
+$\mu^2/\rho > 10$.
+
+\subsection{What is counted}
+
+The counted family in base 10 is defined by the following grammar, with pieces of up to 11 digits (values up
+to 4096 bits) and contexts of total length up to 8 (Appendix~\ref{app:operators} gives the operators).
+
+\begin{itemize}
+\item \textbf{Level 1.} A slot-free tower $x^z$, where $x$ is a radical-free piece value and $z$ a piece
+value with $4097 \le z < 2^{63}$; or a \emph{slotted} level-1 value, which is any of the level forms below
+with $E = z$ a piece value with $2^{78} \le z < 2^{4000}$.
+\item \textbf{Level $h+1$.} Around a level-$h$ value $E$ and a radical-free piece value $x$ (with $x \nmid U$):
+  \begin{itemize}
+  \item $x^E$ alone;
+  \item a context: $U\cdot x^E + Y$ with $(U, Y)$ made by a pre part and a post part of total length at most 8,
+  the pre part of any length (so $x$ may start at any phase);
+  \item a \emph{combo}: $u\cdot x^E + y$ with a $u$ piece and a $y$ piece after $E$ (either optional) of total
+  length more than 8;
+  \item a nested $y$: $x^E\cdot u \pm Y$, with an optional $u$ piece, and $Y$ a counted value of any level up to $h$;
+  \item a \emph{U-only context} (a context with $Y = 0$) followed by a nested $y$: $U\cdot x^E \pm Y$.
+  \end{itemize}
+\end{itemize}
+
+Table~\ref{tab:b10float} shows the growth rates in floating point, for three nested variants of this grammar.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Layouts counted & $\mu$ (layouts) & $\rho$ (pairs) & $\mu^2/\rho$ (distinct)\\
+\midrule
+\multicolumn{4}{l}{\emph{pieces up to 10 digits, contexts up to 7}}\\
+pre length a multiple of 3 only & 9.379 & 9.402 & 9.355\\
+all pre lengths & 9.975 & 10.042 & 9.907\\
+all, and U-only contexts before a nested $y$ & 10.030 & 10.148 & 9.914\\
+\midrule
+\multicolumn{4}{l}{\emph{pieces up to 10 digits, contexts up to 8}}\\
+pre length a multiple of 3 only & 9.385 & 9.407 & 9.364\\
+all pre lengths & 10.014 & 10.085 & 9.943\\
+all, and U-only contexts before a nested $y$ & 10.068 & 10.188 & 9.950\\
+\midrule
+\multicolumn{4}{l}{\emph{pieces up to 11 digits, contexts up to 8}}\\
+pre length a multiple of 3 only & 9.495 & 9.518 & 9.472\\
+all pre lengths & 10.087 & 10.156 & 10.018\\
+all, and U-only contexts before a nested $y$ & \textbf{10.140} & 10.257 & \textbf{10.025}\\
+\bottomrule
+\end{tabular}
+\caption{Base 10, pattern 357: growth per digit of layouts, colliding pairs, and the resulting lower bound for
+distinct values (floating point). Base 10 needs the last column above 10.}
+\label{tab:b10float}
+\end{table}
+
+Two things stand out. First, the layouts grow faster than $10^n$ already with 10-digit pieces, but collisions
+cost about $0.12$ in every variant; that loss sits in the core of the grammar ($x$ values and contexts from
+different phases making the same value), not in the optional parts. Second, longer contexts help less and less
+(from 6 to 7 digits about $+0.07$, from 7 to 8 about $+0.036$), heading for about $9.99$, just short. What closed
+the gap was the 11-digit pieces: the new integers a piece makes grew by a factor of about $9.5$ from 10 to 11
+digits (from 87.0 million to 831 million for the pieces starting with a 7), against about $8.7$ per digit
+before.
+
+\subsection{The exact check}\label{sec:exact}
+
+Floating-point growth rates prove nothing. The exact check turns the last row of Table~\ref{tab:b10float}
+into a theorem, using only rational arithmetic on the tables (the counts and intersections, which are
+integers).
+
+\paragraph{Layouts.} Take $\mu = 10.1353$, about $0.005$ below the floating-point value. At $z = 1/\mu$ the
+level map of Section~\ref{sec:nestedcount} (with contexts) is certified by Lemma~\ref{lem:posvec} at level 64,
+where its spectral radius is $1.00022$, and the level-63 counts have no zero entry. So the layout counts grow
+without bound at $z = 1/\mu$, and the number of layouts of $n$ digits exceeds $(\mu - \varepsilon)^n$ for
+infinitely many $n$.
+
+\paragraph{Pairs.} Take $t = 3.2047$, about $0.002$ above $\sqrt{\rho}$, and $s = 1/t$. A pair of layouts of
+lengths $a$ and $b$ is weighted $s^{a+b}$. The pair counts of levels 1 to 349 are computed exactly (rounded up
+at each level). The remaining levels are bounded by a \emph{super-solution}: a matrix $X$ with
+$X \ge \mathcal{L}_{Q+X}(g + X)$ entry by entry, where $Q$ bounds the sum through level 349, $g$ is the
+level-349 bound, and $\mathcal{L}_Y$ is the one-level pair map with nested-$y$ term $Y$. If one partial tail is
+at most $X$, so is the next (the map is monotone in its nested-$y$ term and linear in its level input), so the
+whole tail is at most $X$ by induction. The check passes with tail at most $1.05\cdot 10^{-12}$ and total at
+most $0.0762$ per entry. So the pair generating function converges at $s = 1/t$, and the colliding pairs among
+layouts of $n$ digits number at most $C t^{2n}$ for every $n$.
+
+\paragraph{The comparison.} $\mu/t = 3.16263 > \sqrt{10} = 3.16228$. Hence, for infinitely many $n$, the
+distinct values of $n$-digit layouts number at least
+\[ \frac{(\mu-\varepsilon)^{2n}}{C\,t^{2n}} \ge c\,(10.0022)^n . \]
+(The check printed $\mu/t = 3.16263$ and, rounded to nearest, $10.0023$ for its square. Together these put
+$(\mu/t)^2$ between $10.00225$ and $10.00226$, so $10.0022$ is the figure that is proved.)
+
+The check takes 5 to 15 minutes on one core, from a table file of 36 MB. Its full output
+is reproduced in Appendix~\ref{app:repro}.
+
+\begin{theorem}\label{thm:b10}
+Orderly Friedman numbers have density 1 in base 10.
+\end{theorem}
+
+\begin{proof}
+By the decoding lemma with levels (Theorem~\ref{thm:decodelevels} in Appendix~\ref{app:decoding}), layouts with equal
+values have equal chains, so the pair count by chains is an upper bound for the colliding pairs. By the exact
+check and Lemma~\ref{lem:secondmoment}, runs of the pattern 357 make at least $c\,\lambda^n$ distinct positive
+integers for infinitely many $n$, with $\lambda = 10.0022$ (any $\lambda < (\mu/t)^2$ works, and $(\mu/t)^2 > 10.00225$). Since
+$\lambda > 10$, Proposition~\ref{prop:reduction} gives density 1.
+\end{proof}
+
+Together with Theorem~\ref{thm:b5to9}, this proves Theorem~\ref{thm:main}.
+
+%======================================================================
+\section{The computation, and how it is checked}\label{sec:computation}
+%======================================================================
+
+\subsection{What was computed}
+
+\paragraph{Value sets of pieces.} A compiled program lists every value of a digit string, with the digits in
+order, by combining the value sets of its two sides at every split point (the last operation of an expression
+splits the string in two). A set is closed under negation, so only its nonnegative half is kept, as pairs of
+64-bit integers; sums and products use exact 128-bit intermediates, results are deduplicated in a hash set, and
+the top piece is built as integers only. A 7-digit set takes about a second. Past 64 bits the same program runs
+on fingerprints (Section~\ref{sec:fingerprints}).
+
+\paragraph{Contexts.} Built exactly as 64-bit rationals, for every start phase, pre-length class (modulo 3) and
+post phase, and kept only when new for their length: 17.4 million at length 7 (4 minutes), 150.8 million at
+length 8 (31 minutes, 4.2 GB).
+
+\paragraph{11-digit pieces.} Each 11-digit piece of the pattern makes about 820 million integers (about 630
+million certified $x$ values and 770 million $u$ values), too many for a 16 GB laptop. They were built out of
+core: the key space is cut into slices, each slice is built and saved as it finishes, and the keys are merged
+into one sorted file per class. This ran on a cloud machine with 8 virtual CPUs and 128 GB of memory: about 7.5
+hours for the three 11-digit pieces (4 slices at a time, about 60 GB), 7.3 hours for the intersection tables,
+and 5 minutes for the floating-point rates and the exact check. Every step saves its progress and resumes after
+an interruption; the run did restart once after a crash in the piece builder, and resumed from its saved
+slices.
+
+\subsection{What a reader has to trust, and what they can check}\label{sec:checks}
+
+\paragraph{The exact check can be rerun.} Building the tables took 15 hours on a large machine. Checking them
+takes 5 to 15 minutes on a desktop computer: the tables (36 MB) are in the repository with their SHA-256 checksum, and the
+exact check reads only them.
+
+\paragraph{Every approximation is one-sided.} Table~\ref{tab:onesided} lists them.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{p{0.38\textwidth}p{0.18\textwidth}p{0.36\textwidth}}
+\toprule
+Approximation & Effect & Why it is safe\\
+\midrule
+values past 4096 bits dropped & fewer layouts & a subset of layouts; Lemma~\ref{lem:secondmoment} holds for any subset if pairs are counted in a superset\\
+contexts past 64 bits dropped & fewer layouts & same\\
+values deduplicated by fingerprint key & fewer layouts & two values with one key count once\\
+intersections by key & more pairs & a shared key may hide two values\\
+$x \mid U$ for values not known exactly & fewer layouts, more pairs & worst case subtracted from layouts, nothing from pairs\\
+floats replaced by rationals & $\mu$ lowered by $0.005$, $t$ raised by $0.002$ & everything after is exact\\
+\bottomrule
+\end{tabular}
+\caption{The direction of every approximation in the base-10 computation.}
+\label{tab:onesided}
+\end{table}
+
+\paragraph{The context hash audit.} The intersection tables grouped contexts by a 64-bit hash of
+$(U, |Y|, \mathrm{sign}\,Y)$. If two different contexts shared a hash, a pair could be lost, which is the unsafe
+direction. The reviewer showed that this can happen in principle, with two contexts $(2, 0)$ and
+$(3, 14321346784865822271)$ that share a hash. We therefore audited the run's own contexts: of 181,248,574
+records, forming 34,789,661 distinct contexts, \emph{no two distinct contexts share a hash}, and the context
+intersection table rebuilt with exact grouping equals the run's table entry for entry. So the run's tables are
+exactly what exact grouping gives. The code now groups by the full context in any case.
+
+\paragraph{A brute-force check of the operators.} The pair count is the part where a counting mistake is most
+likely, so we compared it with brute force on small tables. For runs of up to 12--14 digits we list every layout
+allowed by the grammar, group the layouts by chain, and count layouts and colliding pairs exactly, for every pair
+of lengths, phases and levels. We compare these counts with the coefficients of the generating functions built
+by the proof's own code from the same tables (Table~\ref{tab:brute}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Tables & up to & layouts & levels & pairs (brute force) & pairs (operator)\\
+\midrule
+357, pieces $\le 5$, contexts $\le 4$ & 12 digits & 3,875,189 & 11 & 5,146,299 & 5,149,947\\
+357, pieces $\le 4$, contexts $\le 3$ & 14 digits & 9,458,486 & 13 & 11,164,956 & 11,170,046\\
+random, pieces $\le 4$, contexts $\le 3$ & 13 digits & 889,402 & 8 & 1,355,596 & 1,355,678\\
+\bottomrule
+\end{tabular}
+\caption{Brute force against the operators. The 357 tables are the exact value sets, thinned by a hash of the
+value so that each value is kept or dropped everywhere at once; the random tables draw values from small ranges,
+so that collisions and $x \mid U$ are far more common than in real data. 39 more random tables (pieces up to 3
+digits, contexts up to 2, layouts up to 7--10 digits) were also checked.}
+\label{tab:brute}
+\end{table}
+
+The layout counts agree exactly, on every entry of every run. The operator's pair counts are never below the brute
+force, and exceed it by $0.006\%$ to $0.13\%$. The excess is fully explained: the operator does not subtract pairs
+whose $x$ divides $U$ when the two layouts use different \emph{kinds} of slot (a context against a combo, or a
+U-only context against a $u$ piece), because there is no table for those. Neither layout of such a pair exists,
+so these pairs are extra, which is safe. When the brute force counts these phantom pairs too, it matches the
+operator exactly. The check also detects errors: when a table is deliberately left out, it reports
+undercounts. It does not cover the real tables themselves, values known only by fingerprint, the decoding lemma
+(which it assumes), or the exact arithmetic.
+
+\paragraph{Tests.} The repository has unit tests for each component: the value-set engines against a slower
+reference implementation and against exact big integers, the certification of $x$, the $x\nmid u$ counts against
+brute force, the context engine against the definition, the out-of-core pieces against the in-memory build, and
+the table builders against each other.
+
+\subsection{The outside review}\label{sec:referee}
+
+Before writing this paper we sent the base-10 argument, with the code and a step-by-step brief written to
+invite attack, to an outside reviewer (8 November 2026). The report found no fatal gap and three fixable ones,
+plus a hazard in restarting the table builder:
+\begin{enumerate}
+\item \textbf{Context hashes} (above): the hash grouping was not safe in general. Repaired by the audit (the run
+is unaffected) and by exact grouping in the code.
+\item \textbf{Nested $y$ as long as $E$}: the counted family allows a nested $y$ with as many levels as $E$, which
+the written decoding argument did not cover. Repaired by the level bounds of Lemma~\ref{lem:levels}, proposed by
+the reviewer; the counted family and the numbers are unchanged.
+\item \textbf{The infix's digit budget}: the infix formula used $k$ twice, and with $s = 357$ the constants would
+use too many digits. Repaired by the factored formula and, at the time, by the doubled block $S = 357357$;
+the budget is now gone altogether (Lemma~\ref{lem:copies}).
+\item \textbf{Restarts}: two files of the table builder were saved separately, so a crash between the two writes
+could count a bucket twice on restart. Now saved together; the run's log shows that this part of it ran without a
+restart.
+\end{enumerate}
+The reviewer also rebuilt the small instance (pieces up to 6 digits, contexts up to 5) and reran the exact check
+on it, reproducing its bound of $9.1502$; compared the operators with a direct enumeration for pieces and contexts
+of up to 2 digits; and found the rational inequalities and the tail argument of the exact check sound.
+
+%======================================================================
+\section{A formal proof in Lean}\label{sec:lean}
+%======================================================================
+
+The argument of Sections~\ref{sec:infix} to~\ref{sec:b10} has been checked in the Lean~4 proof assistant
+\cite{Lean4}, with its mathematical library Mathlib \cite{Mathlib}. The proof is in the folder
+\texttt{OrderlyFriedman/} of the repository \cite{Repo}. Lean's kernel checks every step down to the
+axioms; the main theorems use only Lean's three standard axioms (propositional extensionality, the axiom of
+choice and the soundness of quotients), and every build prints this.
+
+\paragraph{What the statements say.} The rules of Section~\ref{sec:rules} are defined in one short file,
+\texttt{Defs.lean} (about 100 lines): expressions on a digit string, their values, orderly Friedman numbers
+(an expression with at least two chunks) and natural density. A proof assistant checks that the proofs are
+right, not that the definitions say what we mean, so this file is the part a reader should compare with
+Section~\ref{sec:rules}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Base & Lean theorem & What it assumes\\
+\midrule
+5 & \texttt{orderlyFriedman\_density\_one\_base5} & nothing\\
+6, 7 & \texttt{orderlyFriedman\_density\_one\_base6\_proved}, \dots\texttt{base7\_proved} & nothing\\
+8 & \texttt{orderlyFriedman\_density\_one\_base8\_proved} & the counts of the base-8 certificate\\
+9 & \texttt{orderlyFriedman\_density\_one\_base9\_proved} & the counts of the base-9 certificate\\
+10 & \texttt{orderlyFriedman\_density\_one\_base10\_proved} & the layout and pair counts of the exact check\\
+\bottomrule
+\end{tabular}
+\caption{The main theorems of the Lean proof. Each concludes that the orderly Friedman numbers have natural
+density 1 in its base.}
+\label{tab:lean}
+\end{table}
+
+\paragraph{Bases 5 to 7: no hypotheses.} Base 5 uses Brand's towers (Section~\ref{sec:b5to9}); its 16,147
+certificate values are checked one by one by the kernel. Bases 6 and 7 use a slot encoding simpler than that of
+Section~\ref{sec:b5to9} (a single piece as $y$, and $u < x$ in place of $x \nmid u$), chosen so that the kernel
+can check its 25,250 and 40,159 values and certify growth at the rates $13/2 > 6$ and $351/50 > 7$.
+
+\paragraph{Matveev's theorem: proved.} The decoding lemma (Theorem~\ref{thm:decoding}) rests on Matveev's lower
+bound for linear forms in logarithms \cite{Matveev2000}. In the Lean proof it is not assumed: the rational case
+we need is derived from a complete formal proof of Matveev's theorem \cite{MatveevLean}.
+
+\paragraph{Bases 8 to 10: the counts as hypotheses.} For these bases the value sets are too large for the
+kernel, so each theorem takes the computed counts as an explicit hypothesis: that there are sets of piece values
+(and, in base 10, of contexts) with the properties the proof uses (made by the right digits, below the cap, $x$ not
+a perfect power, and so on) and at least the computed sizes. Everything from there is checked: the level
+recursion and the growth step (at the rates $1601/200 > 8$ and $9001/1000 > 9$), and for base 10 the family of
+layouts of Section~\ref{sec:b10}, that each layout is made by its digits, the level bounds, the decoding of equal
+values into equal chains, the second-moment inequality, and the reduction of Section~\ref{sec:infix}. The base-10
+hypothesis asks for at least $10.135^n$ layouts for infinitely many $n$ and at most $3.2047^{2n}$ pairs with equal
+chains for every $n$; the exact check gives $10.1353^n$ and $0.0762\cdot 3.2047^{2n}$ per pair of phases, so the
+hypothesis has a little room, and Lean derives distinct values growing like $(10.135/3.2047)^{2n} \approx
+10.0017^n$, still above $10^n$ because the infix has no digit budget. Base 8 counts the pairs with $x \nmid U$ by a
+rule that Lean can state simply ($x$ divisible by a small prime power that does not divide $U$).
+
+\paragraph{What the formalization changed.} Two simplifications came out of it. The infix needs no digit budget
+(Lemma~\ref{lem:copies}). And the towers argument needs only that the value sets of one phase be disjoint across
+lengths, not that every value be new (Section~\ref{sec:rules}); that is weaker, so it is easier to certify. The
+formalization found no error in the argument.
+
+%======================================================================
+\section{Open questions}\label{sec:open}
+%======================================================================
+
+\begin{enumerate}
+\item \textbf{Bases 11 to 20.} Is the density 1? Base 10 passed by $0.0022$ with 11-digit pieces and 8-digit
+contexts; base 11 needs distinct values to grow faster than $11^n$, about one more per digit. Theorem~\ref{thm:upper}
+leaves room up to base 20.
+\item \textbf{A wider margin in base 10.} Contexts whose $U$ and $Y$ exceed 64 bits are allowed by the decoding
+lemma but not yet computed. A rough extrapolation (not a measurement) suggests $+0.045$ to $+0.08$. This needs no
+new mathematics, only a context engine past 64 bits and one more large run.
+\item \textbf{A computer-free proof.} A theorem saying that $n$ consecutive digits of some repeated pattern make at
+least $c\lambda^n$ distinct integers with $\lambda > 10$ would, with the slot encoding, prove base 10 without
+computation. Counting the integers of long strings without listing them seems to need new ideas.
+\item \textbf{Bases 21 and up.} Brand-type counting cannot work there (Theorem~\ref{thm:upper}). Is the density
+still 1? A different construction would be needed.
+\item \textbf{A visible lower density.} A \emph{suffix} $s$ such that every number ending in $s$ is an orderly
+Friedman number would give a lower density of at least $10^{-\mathrm{len}(s)}$ by an argument anyone could check. In
+base 10, a search of every $s = s_1 s_2$ with $s_1$ making $10^{\mathrm{len}(s)}$ and $s_2$ making $s$, both parts of up to 4
+digits (and, for the 12 three-digit $s_1$ that make $10^8$, every 5-digit $s_2$), found none.
+\item \textbf{Other rules.} Without unary minus, or without joining digits (OEIS A386936), the counts would change
+and the certificates would need to be rerun.
+\item \textbf{An independent implementation} of the base-10 counts would make the result much more robust.
+\item \textbf{The counts in Lean.} The Lean proof takes the counts of bases 8 to 10 as hypotheses
+(Section~\ref{sec:lean}). Checking them in the kernel, as for bases 5 to 7, would remove the last trust in the
+computation; for base 10 it would mean certifying hundreds of millions of piece values and the tables built
+from them.
+\end{enumerate}
+
+%======================================================================
+\section*{Acknowledgements}
+%======================================================================
+
+I thank Michael Brand for his correspondence about this work and for his encouragement, and the outside reviewer of
+the base-10 argument, whose report found three gaps and proposed two of the repairs used here.
+[Author: say who the reviewer was, or that it was an AI model, as the AI policies require; see the next section.]
+
+%======================================================================
+\section*{Use of AI tools}
+%======================================================================
+
+This section is required by the policies of arXiv and of the Journal of Integer Sequences. [Author: check every
+statement and rewrite it in your own words.]
+
+Claude, a large language model made by Anthropic, was used throughout this project, through the Claude Code
+programming environment. Its role was the following.
+\begin{itemize}
+\item \textbf{Code.} Claude wrote most of the code: the value-set engines (exact and fingerprint), the encodings and
+their certificates, the context engine, the out-of-core piece builder, the intersection tables, the exact check, the
+brute-force operator check, the hash audit, and the tests. The git history of the repository records this commit
+by commit (commits co-authored by Claude).
+\item \textbf{Techniques.} Claude proposed several of the techniques the proof uses: the slot and nested encodings,
+the affine contexts, the second-moment bound, the fingerprint engine for values past 64 bits, and the out-of-core
+pipeline for 11-digit pieces. [Author: confirm this list, and say which ideas were yours.]
+\item \textbf{Notes and this draft.} Claude drafted the project's working notes, the review brief, and this reading
+draft of the paper, from those notes.
+\item \textbf{Formal proof.} Claude wrote the Lean proof of Section~\ref{sec:lean}, and the formal proof of
+Matveev's theorem \cite{MatveevLean} that it uses. Lean's kernel checks both, so their correctness does not rest
+on the model; the definitions and the hypotheses of the main theorems still need a human reader.
+\item \textbf{Literature.} Claude helped search for prior work; every reference was checked by the author.
+\item \textbf{Review.} [Author: if the outside review of Section~\ref{sec:referee} was done by an AI model, say so
+here, and credit it for the repairs used: the level bounds of Lemma~\ref{lem:levels} and the factored infix formula.]
+\end{itemize}
+The author [Author: describe your role, for example: posed the problem, directed the work and chose which lines to
+pursue, ran and monitored the computations, including the cloud run, checked the results, contacted Michael Brand,
+commissioned the review, and wrote the final text]. The author takes full responsibility for the content.
+
+%======================================================================
+\section*{Data availability}
+%======================================================================
+
+The Lean proof, the code, the working notes, the certificates and the tables of the base-10 run
+(\texttt{code/data/proof\_b10\_357/tables.npz}, 36 MB, enough to rerun the exact check) are in the repository
+\cite{Repo}. The 8-digit contexts (4.2 GB), the piece keys up to 10 digits (about 7 GB) and their checksums are
+archived on Zenodo at
+\texttt{doi:10.5281/zenodo.XXXXXXX} [to be reserved]. The version of the code used for this paper is tagged
+\texttt{[tag]} in the repository.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\appendix
+
+%======================================================================
+\section{Proof of the decoding lemma}\label{app:decoding}
+%======================================================================
+
+\subsection{Products}
+
+\begin{lemma}\label{lem:products}
+Let $x, x' \ge 2$ be radical-free, $1 \le u, u' < 2^{B_u}$ with $x\nmid u$, $x'\nmid u'$, and
+$x, x' < 2^{B_x}$. If $x^E u = x'^{E'} u'$ with $E, E' \ge 2B_xB_u$, then $x = x'$, $E = E'$ and $u = u'$.
+\end{lemma}
+
+\begin{proof}
+Write $a_p$, $a'_p$ for the exponents of a prime $p$ in $x$, $x'$. For every $p$,
+\[ a_p E + v_p(u) = a'_p E' + v_p(u'), \qquad 0 \le v_p(u), v_p(u') < B_u . \]
+Suppose the vectors $a = (a_p)$ and $a' = (a'_p)$ are not proportional. Then there are primes $p, q$ with
+$\delta = a_p a'_q - a_q a'_p \ne 0$. Multiplying the equation for $p$ by $a'_q$, the one for $q$ by $a'_p$, and
+subtracting,
+\[ \delta E = a'_q\,(v_p(u') - v_p(u)) - a'_p\,(v_q(u') - v_q(u)), \]
+so $E \le |\delta| E < B_u (a'_p + a'_q) \le B_u B_x$, since $a'_p + a'_q \le \log_2 x' < B_x$. This contradicts
+$E \ge 2B_xB_u$. So $a' = \kappa a$ for a rational $\kappa > 0$. A radical-free number's exponent vector has
+greatest common divisor 1 (otherwise it would be a perfect power), so $\kappa = 1$ and $x = x'$. Now
+$x^E u = x^{E'} u'$; if, say, $E > E'$, then $u' = x^{E - E'} u$ is divisible by $x$, a contradiction. So $E = E'$
+and $u = u'$.
+\end{proof}
+
+\subsection{Sums}
+
+\begin{proof}[Proof of Theorem~\ref{thm:decoding}]
+Suppose $x^E u + y = x'^{E'} u' + y'$. If $x^E u = x'^{E'} u'$, Lemma~\ref{lem:products} gives $x = x'$, $E = E'$,
+$u = u'$, and then $y = y'$. Otherwise, by symmetry let $E \le E'$. Then
+$0 < |x'^{E'}u' - x^E u| = |y - y'| < 2^{B_y + 1}$, so with $R = x'^{E'}u'/(x^Eu)$,
+\[ 0 < |R - 1| < 2^{B_y + 1}/(x^E u) \le 2^{B_y + 1 - E} . \]
+For $|R - 1| \le 1/2$ we have $|\log R| \le 2|R - 1|$, so $\Lambda = E'\log x' - E\log x + \log(u'/u)$ satisfies
+$0 < |\Lambda| < 2^{B_y + 2 - E}$, that is, $\log|\Lambda| < -(E - B_y - 2)\log 2$. Since $R$ is close to 1,
+$E'\log x' \le E\log x + \log u + 1$, so $E' \le B_x E + B_u + 2$. Apply Theorem~\ref{thm:matveev} with $n = 3$,
+$\alpha = (x', x, u'/u)$, $b = (E', -E, 1)$, $B = B_xE + B_u + 2$, and $A_1, A_2 \le B_x\log 2$,
+$A_3 \le B_u\log 2$ (the height of $u'/u$ is at most $\log\max(u, u')$). This gives
+\[ \log|\Lambda| > -1.432\cdot 10^{11}\,(B_x\log 2)^2(B_u\log 2)\,(1 + \log(B_xE + B_u + 2)), \]
+which contradicts the upper bound under the hypothesis on $E_0$. For $B = 4096$ and $E = 2^{78}$: the right side is
+$-3.2769\cdot 10^{21}\cdot(1 + \log(2^{90} + 4098)) \approx -2.077\cdot 10^{23}$, and the upper bound is
+$-(2^{78} - 4098)\log 2 \approx -2.095\cdot 10^{23}$, smaller. The upper bound decreases linearly in $E$ and the lower
+bound only logarithmically, so the contradiction persists for every $E \ge 2^{78}$.
+\end{proof}
+
+\begin{remark}
+Matveev's theorem needs the $\alpha_j$ positive. The value sets are closed under negation, so we may always take
+$x > 0$, and contexts are stored with $U > 0$; all counted values are positive. [To check in the final version: say
+this where $x$, $u$ and $U$ are defined, and confirm that the code's $u$ and $U$ are positive.]
+\end{remark}
+
+\subsection{Levels}
+
+\begin{proof}[Proof of Lemma~\ref{lem:levels}]
+\emph{Level 1.} A slot-free value $x^z$ with $2 \le x < 2^{4096}$ and $4097 \le z < 2^{63}$ lies in
+$[2^{4097}, 2^{4096\cdot 2^{63}}] = [2^{4097}, 2^{2^{75}}]$. A slotted value $U x^z + Y$ with $2^{78}\le z < 2^{4000}$
+and $U, x, |Y| < 2^{4096}$ is at least $2^{2^{78}} - 2^{4096} > 2^{2^{75}}$ and at most
+$2^{4096}\cdot 2^{4096\cdot 2^{4000}} + 2^{4096} \le 2^{2^{4013}}$. So level 1 lies in $[a_1, b_1]$, and the slot-free
+and slotted parts do not overlap. Also $b_1 = 2^{2^{4013}} \le 2^{a_1/16} = 2^{2^{4093}}$.
+
+\emph{Induction.} Suppose level $h$ lies in $[a_h, b_h]$ with $b_h \le 2^{a_h/16}$. A level-$(h+1)$ value is
+$U x^E + Y$ with $E\in[a_h, b_h]$, $U, x < 2^{4096}$, and $|Y| \le b_h$ (a piece, a context's $Y$, or $\pm$ a nested
+value of level at most $h$). It is at least $2^{a_h} - b_h > 2^{a_h - 1} = a_{h+1}$ and at most
+$2^{4096}\cdot 2^{4096 b_h} + b_h \le 2^{4096 b_h + 4098} = b_{h+1}$. Moreover
+$4096 b_h + 4098 \le 4096\cdot 2^{a_h/16} + 4098 \le 2^{a_h - 5} = a_{h+1}/16$ because $a_h \ge 2^{4097}$, so
+$b_{h+1}\le 2^{a_{h+1}/16}$. Finally $b_h \le 2^{a_h/16} < 2^{a_h - 1} = a_{h+1}$.
+\end{proof}
+
+\begin{theorem}[decoding with levels]\label{thm:decodelevels}
+Two counted values that are equal have the same level and the same chain.
+\end{theorem}
+
+\begin{proof}
+The level is determined by the size (Lemma~\ref{lem:levels}); so is, for $Y$, whether it is nested (at least
+$2^{4097}$) or a piece or context value (below $2^{4096}$), and its sign. Single piece values are below $a_1$. At
+level 1, two slot-free values $x^z = x'^{z'}$ are equal only if $x = x'$ and $z = z'$ (as in Lemma~\ref{lem:products}),
+slot-free and slotted values do not overlap, and two slotted values decode by Theorem~\ref{thm:decoding} with
+$E_0 = 2^{78}$. At level $h+1 \ge 2$, suppose $U x^E + Y = U' x'^{E'} + Y'$ with $U x^E \ne U' x'^{E'}$. Both $E, E'$ lie
+in $[a_h, b_h]$ and $|Y - Y'| \le 2b_h$, so
+\[ 0 < \Big|\frac{U' x'^{E'}}{U x^{E}} - 1\Big| \le \frac{2 b_h}{2^E} \le 2^{1 - 15E/16}, \]
+and $\max(E, E') \le 4096E + 4098$. Matveev's bound, with heights at most 4096 bits, is about
+$-3.3\cdot 10^{21}(1 + \log(4096E + 4098))$, hopeless against $-(15E/16 - 2)\log 2$ for $E \ge 2^{4097}$. So
+$U x^E = U' x'^{E'}$, and Lemma~\ref{lem:products} (needing only $E \ge 2^{25}$) gives $x = x'$, $E = E'$ and $U = U'$;
+then $Y = Y'$. By induction on the level, $E$ and $Y$ (if nested) have the same chains.
+\end{proof}
+
+%======================================================================
+\section{The counting operators}\label{app:operators}
+%======================================================================
+
+This appendix describes what the generating functions count; the code is \texttt{friedman/ctx\_ops.py}
+(operators) and \texttt{friedman/ctx\_exact.py} (exact check). [This is a summary. A self-contained definition of the
+grammar and a proof that the pair operator counts every colliding pair are on the author's list of things to
+write; the brute-force comparison of Section~\ref{sec:checks} is evidence, not proof.]
+
+\paragraph{Tables.} The input is a set of integer tables, all for the pattern 357 ($P = 3$ phases):
+\begin{itemize}
+\item for each piece (phase $h$, length $L \le 11$): the number of new certified $x$ values, of $y$ values (both
+signs), of level-1 exponents $z$ in $[4097, 2^{63})$ and in $[2^{78}, 2^{4000})$; and for each pair of pieces, the
+number $W$ of pairs $(x, u)$ with $x\nmid u$;
+\item for each context class $(h, r, g, m)$ (start phase $h$ of the pre part, pre length $\equiv r$ modulo 3, phase
+$g$ where the post part starts, total length $m \le 8$): the number of new contexts, and of contexts with $Y = 0$;
+and the numbers of pairs (piece, context class) with $x \mid U$;
+\item intersections: $x$ values shared by two pieces, $u$ and $y$ values shared, contexts shared by two context
+classes, contexts equal to a $(u, y)$ pair from pieces, and the $x \mid U$ pairs inside these intersections.
+\end{itemize}
+
+\paragraph{Layouts.} With $z$ marking length, a level is a $P\times P$ matrix of generating functions from the
+phase where the level starts to the phase where it ends. For each start phase $h$, pre class $r$ and $x$ length
+$L_1$, the factor around $E$ is the sum of: the identity (if $r = 0$); for each context class, (number of $x$
+values) $\times$ (number of contexts) minus the $x\mid U$ pairs, times $z^{L_1 + m}$; for $r = 0$, combos
+$W\cdot\#y\cdot z^{L_1+L_2+L_3}$ with $L_2 + L_3 > 8$; and, for nested $y$, the factor ($x$ alone or $x$ with a $u$
+piece, or a U-only context) times $2(G_1 + \dots + G_h)$ (the 2 is the sign of $Y$). Level 1 is
+$\sum (\#x)(\#z)z^{L_1+L}$ for slot-free towers, plus the same level factors with $E$ replaced by a single piece
+value $z$ in the slotted range. $G_{h+1}$ is obtained by composing these factors with $G_h$.
+
+\paragraph{Pairs.} The pair operator has the same shape with $P^2 = 9$ states (a phase for each of the two
+layouts), the weight $s^{a+b}$ for a pair of parts of lengths $a$ and $b$, and every count replaced by the
+corresponding intersection: shared $x$ values for the two $x$ pieces, shared contexts for the two context classes,
+context-against-combo overlaps, shared $u$ and $y$ values, and, for nested $y$, the pair generating functions of the
+lower levels (with equal signs). The $x \mid U$ pairs are subtracted when both layouts use the same kind of slot and
+$x$ and $U$ are known exactly.
+
+%======================================================================
+\section{Reproducing the numbers}\label{app:repro}
+%======================================================================
+
+The Python commands run from the folder \texttt{code/} of the repository \cite{Repo}, with Python 3.12, numpy,
+mpmath and numba.
+
+\paragraph{Bases 5 to 9} (minutes on a laptop):
+\begin{verbatim}
+python -m friedman.orderly_base --cert 5 234
+python -m friedman.orderly_base --cert 6 345
+python -m friedman.orderly_base --cert 7 3456
+python -m friedman.orderly_base --cert 8 357 --max-len 7
+python -m friedman.orderly_big --cert 9 357 --max-len 9 \
+    --save data/certificate_b9_357_9digits.json
+python -m friedman.orderly_big --recheck \
+    data/certificate_b9_357_9digits.json
+\end{verbatim}
+
+\paragraph{The upper bound $20.02^n$} (seconds):
+\begin{verbatim}
+python -c "from friedman.orderly_base import formal_counts, formal_growth;
+print(formal_counts(8)); print(formal_growth())"
+\end{verbatim}
+
+\paragraph{Base 10, the exact check} (5 to 15 minutes, from the tables in the repository):
+\begin{verbatim}
+python -m friedman.ctx_ops data/proof_b10_357/tables.npz          # floating-point rates
+python -m friedman.ctx_exact data/proof_b10_357/tables.npz 10     # the exact check
+\end{verbatim}
+Its output on the archived tables (progress lines left out):
+\begin{verbatim}
+floats: layouts mu 10.1403, pairs rho 10.2573, distinct >= 10.0246
+  layouts grow faster than 10.1353^n: True (level 64, radius 1.00022)
+  checking pairs at s = 1/3.2047 (pairs grow at most 10.2701^n)
+    floats: level sums settle by level 349; exact levels up to 349
+    tail check: OK (tail max 1.05e-12, total max 0.0762)
+  pairs bounded: True
+  mu/t = 3.16263 vs sqrt(10) = 3.16228:
+    distinct values grow at least 10.0023^n
+LEMMA PROVED
+\end{verbatim}
+The last figure is as the run printed it, rounded to nearest; the square of $\mu/t$ is between $10.00225$ and
+$10.00226$, and the script now prints it rounded down ($10.0022$).
+
+\paragraph{Base 10, rebuilding the tables} (about 15 hours on 8 virtual CPUs and 128 GB; every step resumes):
+\begin{verbatim}
+bash cloud/gcp_b10.sh
+\end{verbatim}
+which runs the context engine (8-digit contexts), the piece builders (10-digit pieces in memory, 11-digit pieces
+out of core), the table builder, the floating-point rates and the exact check.
+
+\paragraph{Checks.}
+\begin{verbatim}
+python -m friedman.ctx_hash_audit below_8.npz CTX_DIR 8 tables.npz audit.json
+                                    # context hash audit (10 min)
+python -m friedman.ctx_bruteforce        # brute force vs operators (2.5 min)
+python -m unittest -v               # unit tests
+\end{verbatim}
+
+\paragraph{The Lean proof} (from the root of the repository, with Lean installed by \texttt{elan}; about 2 to 4 hours,
+mostly the certificates of bases 5 to 9):
+\begin{verbatim}
+lake exe cache get    # precompiled Mathlib
+lake build            # checks every proof, prints the axioms
+\end{verbatim}
+
+\end{document}
