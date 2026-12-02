@@ -1,4 +1,4 @@
-"""Export a slot certificate (PtpLean/Slots.lean) as Lean data: witnesses, count tables, growth vector.
+"""Export a slot certificate (OrderlyFriedman/Slots.lean) as Lean data: witnesses, count tables, growth vector.
 
 Base 6 (pattern 345) and base 7 (pattern 3456). For each phase h and length L = 1..6: the
 positive integers that the piece of phase h and length L makes and no shorter piece of the same
@@ -13,7 +13,7 @@ Lean checks every witness and every table entry, so nothing here has to be trust
 only proposes. Written from the rules alone; it imports nothing outside the standard library.
 
 Usage (from the repo root):  python scripts/export_slots.py 6 --write   (about 15 s; base 7 longer)
-Writes PtpLean/Cert<base>/W*.lean and PtpLean/Cert<base>/Tables.lean. Without --write it only
+Writes OrderlyFriedman/Cert<base>/W*.lean and OrderlyFriedman/Cert<base>/Tables.lean. Without --write it only
 prints the set sizes, the growth check and the first counts.
 """
 
@@ -237,9 +237,9 @@ def write_part(h: int, f: int, ws: list, path: str) -> None:
         f"{len(ws)} witnesses `⟨L, v, e, isX⟩`: the piece of `{star()}` from phase {h} of length `L` makes",
         "`v` by the expression `e`. Sorted by `v`. Each chunk is checked by the kernel.",
         "-/",
-        "import PtpLean.SlotCheck",
+        "import OrderlyFriedman.SlotCheck",
         "",
-        f"namespace PtpLean.Cert{BASE}",
+        f"namespace OrderlyFriedman.Cert{BASE}",
         "open Expr",
         "",
     ]
@@ -262,7 +262,7 @@ def write_part(h: int, f: int, ws: list, path: str) -> None:
     lines.append(f"  simp only [{whole}, List.all_append, " + ", ".join(f"{n}_ok" for n in names)
                  + ", Bool.and_self]")
     lines.append("")
-    lines.append(f"end PtpLean.Cert{BASE}")
+    lines.append(f"end OrderlyFriedman.Cert{BASE}")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
 
@@ -286,9 +286,9 @@ def write_tables(base, w, yc, v, path: str) -> None:
         f"(`Lu = 0`: no `u`); `ty{BASE}[g][Ly]`: choices for `y` (`Ly = 0`: none). `vt{BASE}[h][e]`: the growth",
         f"vector at `μ = {MU.numerator}/{MU.denominator}`. The kernel checks every entry (`Cert{BASE}.lean`).",
         "-/",
-        "import PtpLean.SlotCheck",
+        "import OrderlyFriedman.SlotCheck",
         "",
-        f"namespace PtpLean.Cert{BASE}",
+        f"namespace OrderlyFriedman.Cert{BASE}",
         "",
         f"def tb{BASE} : List (List (List ℕ)) := {lean_list(base)}",
         "",
@@ -298,7 +298,7 @@ def write_tables(base, w, yc, v, path: str) -> None:
         "",
         f"def vt{BASE} : List (List ℕ) := {lean_list(v)}",
         "",
-        f"end PtpLean.Cert{BASE}",
+        f"end OrderlyFriedman.Cert{BASE}",
     ]
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -322,7 +322,7 @@ def main() -> int:
     if "--write" not in sys.argv:
         return 0
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    outdir = os.path.join(root, "PtpLean", f"Cert{BASE}")
+    outdir = os.path.join(root, "OrderlyFriedman", f"Cert{BASE}")
     os.makedirs(outdir, exist_ok=True)
     for h in range(P):
         ws = W[h]
@@ -354,9 +354,9 @@ def write_lists(S, path: str) -> None:
         f"sorted; `zn{BASE}[h][L]`, `yn{BASE}[h][L]`: how many `z` values and positive values it has.",
         "The phase files `P*.lean` check each against the witnesses.",
         "-/",
-        "import PtpLean.SlotCheck",
+        "import OrderlyFriedman.SlotCheck",
         "",
-        f"namespace PtpLean.Cert{BASE}",
+        f"namespace OrderlyFriedman.Cert{BASE}",
         "",
     ]
     # long literals are cut into chunks of CHUNK (Lean's list syntax nests one level per entry)
@@ -381,7 +381,7 @@ def write_lists(S, path: str) -> None:
         "",
         f"def yn{BASE} : List (List ℕ) := {lean_list(yn)}",
         "",
-        f"end PtpLean.Cert{BASE}",
+        f"end OrderlyFriedman.Cert{BASE}",
     ]
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -400,11 +400,11 @@ def write_phase(h: int, path: str) -> None:
         f"The witnesses of phase {h}, checked, sorted, and the slot lists of `Lists.lean` checked",
         "against them, one length at a time (each check is a small kernel computation).",
         "-/",
-    ] + [f"import PtpLean.Cert{B}.{q}" for q in parts] + [
-        f"import PtpLean.Cert{B}.Lists",
+    ] + [f"import OrderlyFriedman.Cert{B}.{q}" for q in parts] + [
+        f"import OrderlyFriedman.Cert{B}.Lists",
         "import Mathlib.Tactic.IntervalCases",
         "",
-        f"namespace PtpLean.Cert{B}",
+        f"namespace OrderlyFriedman.Cert{B}",
         "",
         f"/-- All witnesses of phase {h}. -/",
         f"def {Wn} : List SWit := " + " ++ ".join(parts),
@@ -431,7 +431,7 @@ def write_phase(h: int, path: str) -> None:
         lines.append(f"  intro L hL; interval_cases L")
         lines.append("  exacts [" + ", ".join(f"{Wn}_{k}{L}" for L in range(M + 1)) + "]")
         lines.append("")
-    lines.append(f"end PtpLean.Cert{B}")
+    lines.append(f"end OrderlyFriedman.Cert{B}")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
 

@@ -1,7 +1,7 @@
-name = "ptp_lean"
+name = "orderly_friedman_density"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["PtpLean"]
+defaultTargets = ["OrderlyFriedman"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -22,4 +22,4 @@ git = "https://github.com/jcobosmeta/lean-matveev-theorem"
 rev = "de1cf1280facfc273e5b3ab91c95f4c01dc4d05b"
 
 [[lean_lib]]
-name = "PtpLean"
+name = "OrderlyFriedman"
