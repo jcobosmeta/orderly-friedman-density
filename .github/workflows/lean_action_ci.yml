@@ -26,6 +26,9 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build: false
+      # The Matveev dependency (lean-matveev-theorem), the part that MatveevProof.lean imports.
+      - name: Build the Matveev dependency
+        run: lake build Matveev.AdditiveForm
       # Each certificate module needs up to 6.5 GB, and `lake build` would check several at once
       # (the runner has about 7 GB): build them one at a time, dependencies first.
       - name: Build the certificates one module at a time

@@ -29,18 +29,22 @@ import PtpLean.Cert6
 import PtpLean.Main6
 import PtpLean.Cert7
 import PtpLean.Main7
+import PtpLean.MatveevProof
+import PtpLean.Proved
 
 /-! What the main theorems rest on. It should be Lean's three standard axioms only:
-`propext`, `Classical.choice` and `Quot.sound`. Bases 6 to 9 also take Matveev's theorem, as the
-hypothesis `MatveevRational` of the statement (not an axiom); bases 8 and 9 also take their
-counts (`Base8Counts`, `Base9Counts`), likewise hypotheses. Base 10 takes `MatveevRational`
-and its counts (`Base10Counts`: layouts and pairs with equal chains). -/
+`propext`, `Classical.choice` and `Quot.sound`. Matveev's theorem is proved
+(`matveevRational`, from the lean-matveev-theorem dependency), so bases 5, 6 and 7 have no
+hypotheses at all; bases 8, 9 and 10 take their counts (`Base8Counts`, `Base9Counts`,
+`Base10Counts`), stated as hypotheses (not axioms). The theorems with `MatveevRational` as a
+hypothesis are kept, under the names without `_proved`. -/
+#print axioms PtpLean.matveevRational
 #print axioms PtpLean.orderlyFriedman_density_one_base5
-#print axioms PtpLean.orderlyFriedman_density_one_base6
-#print axioms PtpLean.orderlyFriedman_density_one_base7
-#print axioms PtpLean.orderlyFriedman_density_one_base8
-#print axioms PtpLean.orderlyFriedman_density_one_base9
-#print axioms PtpLean.orderlyFriedman_density_one_base10
+#print axioms PtpLean.orderlyFriedman_density_one_base6_proved
+#print axioms PtpLean.orderlyFriedman_density_one_base7_proved
+#print axioms PtpLean.orderlyFriedman_density_one_base8_proved
+#print axioms PtpLean.orderlyFriedman_density_one_base9_proved
+#print axioms PtpLean.orderlyFriedman_density_one_base10_proved
 
 /-! The steps, one by one. -/
 #print axioms PtpLean.TowerCert.exists_values
