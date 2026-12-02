@@ -28,10 +28,7 @@ final version. After editing the `.tex`: `python make_figures.py` and `python te
 
 ## Still to change
 
-- The draft predates the Lean proof (`../OrderlyFriedman/`) and does not mention it.
-- It cites the working repository (`ParkerRepo` in `refs.bib`), which is private, and its commands
-  run "from the root of the repository". Here they run from `../code/`.
-- The figure still shows 10.0023 for the exact check; the proved figure is 10.0022 (the `.tex`,
-  the HTML and `make_figures.py` already say 10.0022). Rerun `make_figures.py`.
 - Placeholders: search the `.tex` for `[Author:` and `[to` (who the referee was, the author's role
-  in the AI section, the Zenodo DOI, the git tag, one sign convention in Appendix A).
+  in the AI section, which ideas were the author's, the Zenodo DOI, the git tag).
+- Where the large base-10 tables live (Zenodo or this repository) is still open; the appendix says
+  only that they are not in the repository.
