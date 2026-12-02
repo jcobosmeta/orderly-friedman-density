@@ -19,12 +19,17 @@ python -m friedman.orderly_base --cert 7 3456
 python -m friedman.orderly_base --cert 8 357 --max-len 7
 python -m friedman.orderly_check 8 357 7 --nested        # base 8 again, independently (4 min)
 python -m friedman.orderly_big --recheck data/certificate_b9_357.json   # base 9: the exact step
-python -m friedman.ctx_exact tables.pkl 10               # base 10: the exact check (5 min)
+python -m friedman.ctx_exact tables.npz 10               # base 10: the exact check (13 min)
 bash cloud/gcp_b10.sh                                    # base 10 from scratch (~15 h, 128 GB)
 ```
 
-The base-10 exact check needs the tables (`tables.pkl`, 750 MB; 36 MB gzipped), which are not in
-the repository.
+The base-10 exact check needs the tables of the 8 November run, `tables.npz` (36 MB, SHA-256
+`c10dd42a4cdfc9287245c2b8431b8b7aff9905a20091859f7e9a7ad5106888c2`), which are not in the
+repository. The run saved them as `tables.pkl` (750 MB, its SHA-256 is in
+`data/proof_b10_357/hash_audit_11_8.json`); `python -m friedman.tables_io tables.pkl tables.npz`
+made the `.npz` and checked that it reads back identical. The exact check run on it (2 December 2026,
+`data/proof_b10_357/exact_11_8_npz.txt`) prints the same lines as the original run. A pickle can run code when it is loaded,
+so only the `.npz` is for download; `friedman/tables_io.py` reads it with `allow_pickle=False`.
 
 ## Which file does what
 
@@ -37,6 +42,7 @@ the repository.
 | `friedman/orderly_check.py` | a second implementation, independent of the others (plain Python, exact fractions); the base-8 counts of `Base8Counts` |
 | `friedman/ctx_engine.py`, `ctx_pieces.py`, `ctx_pieces_big.py`, `ctx_tables.py`, `ctx_tables_big.py` | base 10: contexts, pieces with their value keys, the intersection tables |
 | `friedman/ctx_ops.py`, `ctx_exact.py` | base 10: the generating functions, the floating-point rates and the exact check (the counts of `Base10Counts`) |
+| `friedman/tables_io.py` | the tables in a format safe to download (`.npz`, no pickle) |
 | `friedman/ctx_bruteforce.py`, `ctx_hash_audit.py` | checks: the operators against brute force on small tables; the context grouping |
 | `friedman/tower.py`, `friedman/orderly_fast.py` | helpers (integer roots; the search for the sequence's terms, used by the suffix search in `orderly_base`) |
 | `cloud/gcp_b10.sh` | the base-10 run on a cloud VM |

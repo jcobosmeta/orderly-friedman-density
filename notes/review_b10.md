@@ -118,7 +118,7 @@ Then μ/t = 3.16263 > √10 = 3.16228, so distinct values grow at least like 10.
 
 1. **Operator against definition, small sizes.** Take pieces up to 5 digits, contexts up to 4, a small cap. By brute force, list every layout of n-digit runs for n up to about 15. Represent each layout's value by its chain (allowed, by Step 4), and count layouts and colliding pairs exactly. Compare those numbers with the coefficients of z^n in the generating functions that `ctx_ops` builds from the same tables. This is the strongest single test of Steps 3 and 5, and it doesn't use our code beyond the tables. *Done 9 Nov 2026 (`friedman/ctx_bruteforce.py`, up to 14 digits, pairs for every pair of lengths): layouts match exactly, no pair is undercounted, and the 0.006–0.13% excess is exactly the x | U pairs across slot kinds; see density.md, "A brute-force check of the operators". An independent reimplementation is still welcome.*
 2. **The small certificate.** 6-digit pieces and 5-digit contexts give distinct ≥ 9.15^n in minutes (density.md). Rerun it and perturb it: drop a context class, double a count, and see that the result moves the way it should.
-3. **Rerun the exact step.** `python -m friedman.ctx_exact tables.pkl 10` takes 5 minutes, given the 750 MB tables file from the run.
+3. **Rerun the exact step.** `python -m friedman.ctx_exact tables.npz 10` takes 5 to 15 minutes, given the run's tables (`tables.npz`, 36 MB).
 
 ## What we'd like back
 

@@ -10,7 +10,7 @@ bounds the sum over all levels (induction: the y-factor at each level is at most
 So colliding pairs of length-n layouts are at most C t^(2n), and distinct values >= layouts^2 / pairs
 >= c (mu^2 / t^2)^n. The lemma holds in base b when mu / t > sqrt(b)."""
 import sys
-import pickle
+from .tables_io import load_tables
 import time
 from fractions import Fraction
 import numpy as np
@@ -214,7 +214,7 @@ def _levels_then_tail(terms, G1, S, verbose, t0, inflate, H=None):
 
 
 if __name__ == '__main__':
-    T = pickle.load(open(sys.argv[1], 'rb'))
+    T = load_tables(sys.argv[1])
     base = int(sys.argv[2])
     mu_f, rho_f, d = ctxop.summary(T)
     print(f'floats: layouts mu {mu_f:.4f}, pairs rho {rho_f:.4f}, distinct >= {d:.4f} (needs > {base})', flush=True)

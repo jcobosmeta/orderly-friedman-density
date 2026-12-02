@@ -1,6 +1,6 @@
 """Operators for ctxcert: layouts (single) and colliding pairs (pair), in floats or exact Fractions."""
 import sys
-import pickle
+from .tables_io import load_tables
 from fractions import Fraction
 import numpy as np
 OPTS = {"combos": True, "nested": True, "ctx": True, "minL_shift": 0, "u0": True}
@@ -502,7 +502,7 @@ def summary(T, classes=None):
 
 
 if __name__ == '__main__':
-    T = pickle.load(open(sys.argv[1], 'rb'))
+    T = load_tables(sys.argv[1])
     for cls in ((0,), None):
         mu, rho, d = summary(T, cls)
         print(f'classes {cls or "all"}: layouts mu {mu:.3f}, pairs rho {rho:.3f}, distinct >= mu^2/rho = {d:.3f}', flush=True)

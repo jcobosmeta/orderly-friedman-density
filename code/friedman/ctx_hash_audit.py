@@ -14,7 +14,7 @@ Usage: python -m friedman.ctx_hash_audit CTX_BELOW.npz CTX_LAST_DIR MC TABLES.pk
 (one pass over the contexts per hash bucket: ~10 min and ~3 GB for 8-digit contexts)."""
 import hashlib
 import json
-import pickle
+from .tables_io import load_tables
 import sys
 import time
 from pathlib import Path
@@ -36,7 +36,7 @@ def sha256(path):
 def main():
     below, lastdir, MC, tables, out = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5])
     t0 = time.time()
-    T = pickle.load(open(tables, 'rb'))
+    T = load_tables(tables)
     sets = Sets(below, lastdir, MC)
     cks = sets.keys
     rep = {'tables': str(tables), 'below': str(below), 'lastdir': str(lastdir), 'MC': MC}

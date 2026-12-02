@@ -1249,7 +1249,7 @@ commissioned the review, and wrote the final text]. The author takes full respon
 %======================================================================
 
 The Lean proof, the code, the working notes and the smaller certificates are in the repository \cite{Repo}. The tables of
-the base-10 run (\texttt{tables.pkl.gz}, 36 MB, enough to rerun the exact check), the 8-digit contexts (4.2 GB), the
+the base-10 run (\texttt{tables.npz}, 36 MB, enough to rerun the exact check), the 8-digit contexts (4.2 GB), the
 piece keys up to 10 digits (about 7 GB) and the checksums are archived on Zenodo at
 \texttt{doi:10.5281/zenodo.XXXXXXX} [to be reserved]. The version of the code used for this paper is tagged
 \texttt{[tag]} in the repository.
@@ -1408,8 +1408,8 @@ print(formal_counts(8)); print(formal_growth())"
 
 \paragraph{Base 10, the exact check} (5 minutes, from the archived tables):
 \begin{verbatim}
-python -m friedman.ctx_ops tables.pkl          # floating-point rates
-python -m friedman.ctx_exact tables.pkl 10     # the exact check
+python -m friedman.ctx_ops tables.npz          # floating-point rates
+python -m friedman.ctx_exact tables.npz 10     # the exact check
 \end{verbatim}
 Its output on the archived tables (progress lines left out):
 \begin{verbatim}
@@ -1435,7 +1435,7 @@ out of core), the table builder, the floating-point rates and the exact check.
 
 \paragraph{Checks.}
 \begin{verbatim}
-python -m friedman.ctx_hash_audit below_8.npz CTX_DIR 8 tables.pkl audit.json
+python -m friedman.ctx_hash_audit below_8.npz CTX_DIR 8 tables.npz audit.json
                                     # context hash audit (10 min)
 python -m friedman.ctx_bruteforce        # brute force vs operators (2.5 min)
 python -m unittest -v               # unit tests
