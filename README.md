@@ -163,6 +163,10 @@ Citation data is in [CITATION.cff](CITATION.cff). Every release is archived on Z
 [doi:10.5281/zenodo.25089648](https://doi.org/10.5281/zenodo.25089648) always resolves to the latest one, and each release has its own DOI
 as well (v0.1.0: [doi:10.5281/zenodo.25089649](https://doi.org/10.5281/zenodo.25089649)). Once the paper is published, cite it too.
 
+The base-10 tables are in this repository (`code/data/proof_b10_357/tables.npz`). The larger inputs
+they were built from, the 8-digit contexts and the piece keys up to 10 digits (7.3 GB zipped), are
+a separate Zenodo dataset: [doi:10.5281/zenodo.25091118](https://doi.org/10.5281/zenodo.25091118).
+
 ## License
 
 Released under the [Apache License 2.0](LICENSE), the same license as Mathlib and

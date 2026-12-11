@@ -129,19 +129,19 @@ since $n$ digits never make more than about $20.02^n$ values.
 <div class="math">\[ 25 = 5^2 . \]</div>
 <p>So $25$ can be written using its own digits and one operation. Numbers like this are called
 <em>Friedman numbers</em>, after Erich Friedman, who collected them on his web page
-[<a href="#bib-FriedmanPOTM">7</a>]. The digits may be used in any order, each exactly once, and the allowed tools are
+[<a href="#bib-FriedmanPOTM">8</a>]. The digits may be used in any order, each exactly once, and the allowed tools are
 addition, subtraction, multiplication, division, powers, brackets and joining digits into longer
 numbers. Other examples are $126 = 6 \times 21$ and $736 = 7 + 3^6$. They form the sequence A036057
-of the OEIS [<a href="#bib-OEIS_A036057">9</a>].</p>
+of the OEIS [<a href="#bib-OEIS_A036057">10</a>].</p>
 <p>In $25 = 5^2$ the digits come out in the wrong order: $5$ before $2$. In $736 = 7 + 3^6$ they
 stay in order: $7$, $3$, $6$. Friedman numbers that can be written with their digits <em>in
 their original order</em> are called <em>nice</em> or <em>orderly</em> Friedman numbers. They are the
-sequence A080035 [<a href="#bib-OEIS_A080035">8</a>], and they are the subject of this paper. Table <a href="#tab:first">1</a>
+sequence A080035 [<a href="#bib-OEIS_A080035">9</a>], and they are the subject of this paper. Table <a href="#tab:first">1</a>
 lists the first few.</p>
 <figure class="table">
 <table><tr><th>$N$</th><th>expression</th><th>$N$</th><th>expression</th></tr><tr><td>127</td><td>$-1 + 2^7$</td><td>3125</td><td>$(3 + 1\times 2)^5$</td></tr><tr><td>343</td><td>$(3+4)^3$</td><td>3685</td><td>$(3^6 + 8)\times 5$</td></tr><tr><td>736</td><td>$7 + 3^6$</td><td>3864</td><td>$3\times(-8 + 6^4)$</td></tr><tr><td>1285</td><td>$(1+2^8)\times 5$</td><td>3972</td><td>$3 + (9\times 7)^2$</td></tr><tr><td>2187</td><td>$(2 + 1^8)^7$</td><td>4096</td><td>$4^{(0^9 + 6)}$</td></tr><tr><td>2502</td><td>$2 + 50^2$</td><td>6455</td><td>$(6^4 - 5)\times 5$</td></tr><tr><td>2592</td><td>$2^5\times 9^2$</td><td>11264</td><td>$11\times 2^{(6+4)}$</td></tr><tr><td>2737</td><td>$(2\times 7)^3 - 7$</td><td>14641</td><td>$(1+4+6)^{(4\times 1)}$</td></tr></table>
 <figcaption><b>Table 1.</b> The first sixteen orderly Friedman numbers, with one expression each (from the
-expression table of A080035 in the OEIS [<a href="#bib-OEIS_A080035">8</a>], in which every expression was checked
+expression table of A080035 in the OEIS [<a href="#bib-OEIS_A080035">9</a>], in which every expression was checked
 by a separate evaluator). The digits of each expression, read left to right, are the digits of
 $N$ in order.</figcaption>
 <a id="tab:first"></a>
@@ -156,7 +156,7 @@ another digit. Section <a href="#sec:rules">2</a> gives the exact rules.</p>
 the 9,000 four-digit numbers, 11 are (0.12%). The share keeps falling: 93 of the five-digit
 numbers (0.10%), 541 of the six-digit numbers (0.060%) and 3,706 of the seven-digit numbers
 (0.041%). These counts come from a complete search (the terms below $10^6$ are in the b-file of
-A080035 [<a href="#bib-OEIS_A080035">8</a>], and the search code is in [<a href="#bib-Repo">1</a>]). So you might guess that
+A080035 [<a href="#bib-OEIS_A080035">9</a>], and the search code is in [<a href="#bib-Repo">1</a>]). So you might guess that
 orderly Friedman numbers become rarer and rarer, and that “almost no” large number is one.</p>
 <p>The main result of this paper says the opposite, at least in base 10 and the bases below it:
 <em>almost every</em> large number is an orderly Friedman number. To make “almost every” precise
@@ -175,13 +175,13 @@ of terms, however long, shows the falling share; the limit is invisible to compu
 be reached by proof.</p>
 <h3 id="sec-3-y">1.3 What was known</h3>
 <p>Michael Brand proved in 2013 that ordinary Friedman numbers (digits in any order) have density 1,
-in every base [<a href="#bib-Brand2013DAM">2</a>]; an expository version is in [<a href="#bib-Brand2017Parabola">5</a>]. In a
-second paper [<a href="#bib-Brand2013nice">3</a>] (an arXiv preprint; the same results are in Appendix B of his
-thesis [<a href="#bib-BrandThesis">4</a>]) he turned to orderly Friedman numbers. He proved density 1 in bases 2,
+in every base [<a href="#bib-Brand2013DAM">3</a>]; an expository version is in [<a href="#bib-Brand2017Parabola">6</a>]. In a
+second paper [<a href="#bib-Brand2013nice">4</a>] (an arXiv preprint; the same results are in Appendix B of his
+thesis [<a href="#bib-BrandThesis">5</a>]) he turned to orderly Friedman numbers. He proved density 1 in bases 2,
 3 and 4, showed that his method cannot work in any base $b \ge 28$, and wrote that the bases from 5
 to 27 still needed to be addressed and that “the interesting case of decimal nice Friedman
-numbers remains open”. His 2017 article [<a href="#bib-Brand2017Parabola">5</a>] and the Wikipedia page
-[<a href="#bib-WikipediaFriedman">12</a>] still describe the decimal case as open. A literature search (arXiv, OEIS,
+numbers remains open”. His 2017 article [<a href="#bib-Brand2017Parabola">6</a>] and the Wikipedia page
+[<a href="#bib-WikipediaFriedman">13</a>] still describe the decimal case as open. A literature search (arXiv, OEIS,
 OpenAlex, Semantic Scholar and the open web, November 2026) found no later result on the density
 of orderly Friedman numbers in any base from 5 to 27.</p>
 <h3 id="sec-4-y">1.4 Our results</h3>
@@ -198,7 +198,7 @@ $n$ digits to make more than $b^n$ different values, cannot work in a base $b \g
 <em>method</em> fails in base 21 and above, not that the density is smaller than 1 there.
 Table <a href="#tab:status">2</a> summarizes the situation.</p>
 <figure class="table">
-<table><tr><th>Base</th><th>Density of orderly Friedman numbers</th><th>Source</th></tr><tr><td>2, 3, 4</td><td>1</td><td>Brand [<a href="#bib-Brand2013nice">3</a>]</td></tr><tr><td>5, 6, 7, 8</td><td>1</td><td>this paper, Section <a href="#sec:b5to9">6</a> (seconds to minutes of computing)</td></tr><tr><td>9</td><td>1</td><td>this paper, Section <a href="#sec:b5to9">6</a> (fingerprints, about 5 minutes)</td></tr><tr><td>10</td><td>1</td><td>this paper, Sections <a href="#sec:b10">7</a> and <a href="#sec:computation">8</a></td></tr><tr><td>11 to 20</td><td>open</td><td></td></tr><tr><td>21 and up</td><td>open; Brand-type counting cannot work</td><td>Theorem <a href="#thm:upper">B</a></td></tr></table>
+<table><tr><th>Base</th><th>Density of orderly Friedman numbers</th><th>Source</th></tr><tr><td>2, 3, 4</td><td>1</td><td>Brand [<a href="#bib-Brand2013nice">4</a>]</td></tr><tr><td>5, 6, 7, 8</td><td>1</td><td>this paper, Section <a href="#sec:b5to9">6</a> (seconds to minutes of computing)</td></tr><tr><td>9</td><td>1</td><td>this paper, Section <a href="#sec:b5to9">6</a> (fingerprints, about 5 minutes)</td></tr><tr><td>10</td><td>1</td><td>this paper, Sections <a href="#sec:b10">7</a> and <a href="#sec:computation">8</a></td></tr><tr><td>11 to 20</td><td>open</td><td></td></tr><tr><td>21 and up</td><td>open; Brand-type counting cannot work</td><td>Theorem <a href="#thm:upper">B</a></td></tr></table>
 <figcaption><b>Table 2.</b> What is known about the density of orderly Friedman numbers, by base.</figcaption>
 <a id="tab:status"></a>
 </figure>
@@ -2024,8 +2024,8 @@ in which the expression needs them:</p>
 (2 copies), $S$ is one copy, and each $R$ costs $q$ copies by hypothesis. That is
 $4(b+1) + 3(\ell+1) + 2q + 2\cdot 2 + 1 = 4b + 3\ell + 2q + 12$ copies; the remaining $c$ copies make $k$.
  <span class="qed">∎</span></div></p>
-<p>This is Brand's construction [<a href="#bib-Brand2013DAM">2</a>], written out with the digits in order; Brand gives
-the same formula as Theorem 19 of his thesis [<a href="#bib-BrandThesis">4</a>]. An earlier version of our notes wrote
+<p>This is Brand's construction [<a href="#bib-Brand2013DAM">3</a>], written out with the digits in order; Brand gives
+the same formula as Theorem 19 of his thesis [<a href="#bib-BrandThesis">5</a>]. An earlier version of our notes wrote
 the value as $x\cdot b^{\ell R + k} + w\cdot b^k + y$, which needs $k$ twice; one block of digits cannot
 make $k$ twice, and the factored form above repairs this. The outside reviewer caught it
 (Section <a href="#sec:referee">8.3</a>).</p>
@@ -2132,7 +2132,7 @@ $2A_n$ values. This proves Theorem <a href="#thm:upper">B</a>: in base $b \ge 2
 $n$-digit block is eventually smaller than $b^n$, and no argument that needs more than $b^n$ values
 from $n$ digits can succeed.</p>
 <div class="def"><span class="head">Remark 4.2.</span> 
-Brand's bound [<a href="#bib-Brand2013nice">3</a>] counts expression trees: about $4^n$ shapes (a Catalan number) times
+Brand's bound [<a href="#bib-Brand2013nice">4</a>] counts expression trees: about $4^n$ shapes (a Catalan number) times
 7 choices of operation per node (six binary operations and a leading unary minus), giving $28^n$.
 Theorem <a href="#thm:upper">B</a> is sharper because it counts values, not trees. The same count without
 division and with positive exponents only (so that every value is an integer) gives
@@ -2231,7 +2231,7 @@ at least $\exp(-C\,(1+\log \max|b_j|))$, where $C$ depends only on the numbers $
 decays only like a power of the coefficients, while our $\Lambda$ decays exponentially in $E$. For $E$
 large enough the two are incompatible, and the products cannot differ. We use the explicit version of
 Matveev.</p>
-<div class="thm"><span class="head">Theorem 5.4 (Matveev [<a href="#bib-Matveev2000">10</a>], Corollary 2.3, rational case).</span> <a id="thm:matveev"></a>
+<div class="thm"><span class="head">Theorem 5.4 (Matveev [<a href="#bib-Matveev2000">11</a>], Corollary 2.3, rational case).</span> <a id="thm:matveev"></a>
 Let $\alpha_1, \dots, \alpha_n$ be positive rational numbers, $b_1, \dots, b_n$ integers, and suppose
 $\Lambda = b_1\log\alpha_1 + \dots + b_n\log\alpha_n \neq 0$. Let $B \ge \max_j |b_j|$ and
 $A_j \ge \max\{h(\alpha_j), |\log\alpha_j|, 0.16\}$, where $h(r/s) = \log\max(|r|, |s|)$ for $r/s$ in lowest
@@ -2597,7 +2597,7 @@ of up to 2 digits; and found the rational inequalities and the tail argument of 
 <h2 id="sec-42-x">9 A formal proof in Lean</h2>
 <p><a id="sec:lean"></a></p>
 <p>The argument of Sections <a href="#sec:infix">3</a> to <a href="#sec:b10">7</a> has been checked in the Lean 4 proof assistant
-[<a href="#bib-Lean4">11</a>], with its mathematical library Mathlib [<a href="#bib-Mathlib">6</a>]. The proof is in the folder
+[<a href="#bib-Lean4">12</a>], with its mathematical library Mathlib [<a href="#bib-Mathlib">7</a>]. The proof is in the folder
 <code>OrderlyFriedman/</code> of the repository [<a href="#bib-Repo">1</a>]. Lean's kernel checks every step down to the
 axioms; the main theorems use only Lean's three standard axioms (propositional extensionality, the axiom of
 choice and the soundness of quotients), and every build prints this.</p>
@@ -2617,8 +2617,8 @@ certificate values are checked one by one by the kernel. Bases 6 and 7 use a slo
 Section <a href="#sec:b5to9">6</a> (a single piece as $y$, and $u &lt; x$ in place of $x \nmid u$), chosen so that the kernel
 can check its 25,250 and 40,159 values and certify growth at the rates $13/2 &gt; 6$ and $351/50 &gt; 7$.</p>
 <p><b>Matveev's theorem: proved.</b>  The decoding lemma (Theorem <a href="#thm:decoding">5.5</a>) rests on Matveev's lower
-bound for linear forms in logarithms [<a href="#bib-Matveev2000">10</a>]. In the Lean proof it is not assumed: the rational case
-we need is derived from a complete formal proof of Matveev's theorem [<a href="#bib-MatveevLean">13</a>].</p>
+bound for linear forms in logarithms [<a href="#bib-Matveev2000">11</a>]. In the Lean proof it is not assumed: the rational case
+we need is derived from a complete formal proof of Matveev's theorem [<a href="#bib-MatveevLean">14</a>].</p>
 <p><b>Bases 8 to 10: the counts as hypotheses.</b>  For these bases the value sets are too large for the
 kernel, so each theorem takes the computed counts as an explicit hypothesis: that there are sets of piece values
 (and, in base 10, of contexts) with the properties the proof uses (made by the right digits, below the cap, $x$ not
@@ -2681,7 +2681,7 @@ pipeline for 11-digit pieces. [Author: confirm this list, and say which ideas we
 </li><li> <strong>Notes and this draft.</strong> Claude drafted the project's working notes, the review brief, and this reading
 draft of the paper, from those notes.
 </li><li> <strong>Formal proof.</strong> Claude wrote the Lean proof of Section <a href="#sec:lean">9</a>, and the formal proof of
-Matveev's theorem [<a href="#bib-MatveevLean">13</a>] that it uses. Lean's kernel checks both, so their correctness does not rest
+Matveev's theorem [<a href="#bib-MatveevLean">14</a>] that it uses. Lean's kernel checks both, so their correctness does not rest
 on the model; the definitions and the hypotheses of the main theorems still need a human reader.
 </li><li> <strong>Literature.</strong> Claude helped search for prior work; every reference was checked by the author.
 </li><li> <strong>Review.</strong> [Author: if the outside review of Section <a href="#sec:referee">8.3</a> was done by an AI model, say so
@@ -2694,11 +2694,12 @@ commissioned the review, and wrote the final text]. The author takes full respon
 <p>The Lean proof, the code, the working notes, the certificates and the tables of the base-10 run
 (<code>code/data/proof_b10_357/tables.npz</code>, 36 MB, enough to rerun the exact check) are in the repository
 [<a href="#bib-Repo">1</a>]. The version used for this paper is tagged <code>v0.1.0</code> and archived on Zenodo at
-<code>doi:10.5281/zenodo.25089649</code>. The 8-digit contexts (4.2 GB), the piece keys up to 10 digits (about 7 GB) and their
-checksums are to be archived on Zenodo separately [to be reserved: their DOI, or say they are available on request].</p>
+<code>doi:10.5281/zenodo.25089649</code>. The inputs the base-10 tables were built from, the 8-digit contexts and the piece keys up to 10 digits
+(7.3 GB compressed), are archived with their checksums on Zenodo at <code>doi:10.5281/zenodo.25091118</code> [<a href="#bib-Data">2</a>].</p>
 <h2 id="references">References</h2>
 <ol class="bib">
 <li id="bib-Repo">Javier Cobos del Álamo, <i>orderly-friedman-density: the Lean proof, code and data for this paper</i>, 2026. <a href="https://doi.org/10.5281/zenodo.25089649">doi:10.5281/zenodo.25089649</a>. <a href="https://github.com/jcobosmeta/orderly-friedman-density">https://github.com/jcobosmeta/orderly-friedman-density</a> Version 0.1.0.</li>
+<li id="bib-Data">Javier Cobos del Álamo, <i>Orderly Friedman numbers, base 10: contexts and piece keys</i>, Zenodo, 2026. <a href="https://doi.org/10.5281/zenodo.25091118">doi:10.5281/zenodo.25091118</a>.</li>
 <li id="bib-Brand2013DAM">Michael Brand, <i>Friedman numbers have density 1</i>, Discrete Applied Mathematics 161 (16–17), 2389–2395, 2013. <a href="https://doi.org/10.1016/j.dam.2013.05.027">doi:10.1016/j.dam.2013.05.027</a>.</li>
 <li id="bib-Brand2013nice">Michael Brand, <i>On the density of nice Friedmans</i>, arXiv:1310.2390, 2013. <a href="https://arxiv.org/abs/1310.2390">https://arxiv.org/abs/1310.2390</a></li>
 <li id="bib-BrandThesis">Michael Brand, <i>Computing with arbitrary and random numbers</i>, PhD thesis, Monash University, 2013. <a href="https://doi.org/10.4225/03/58b503991f38d">doi:10.4225/03/58b503991f38d</a>. Appendix B treats Friedman numbers.</li>
