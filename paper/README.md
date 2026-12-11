@@ -29,4 +29,4 @@ final version. After editing the `.tex`: `python make_figures.py` and `python te
 ## Still to change
 
 - Placeholders: search the `.tex` for `[Author:` and `[to` (who the referee was, the author's role
-  in the AI section, which ideas were the author's, the Zenodo DOI).
+  in the AI section, which ideas were the author's, the DOI of the large base-10 files).

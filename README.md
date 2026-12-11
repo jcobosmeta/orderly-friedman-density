@@ -1,5 +1,7 @@
 # orderly-friedman-density
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25089648.svg)](https://doi.org/10.5281/zenodo.25089648)
+
 The orderly Friedman numbers (OEIS [A080035](https://oeis.org/A080035)'s rules) have natural
 density 1 in bases 5 to 10. This repository holds the proof in Lean 4 (with Mathlib), the
 computations it relies on, and the paper, *Orderly Friedman numbers have density 1 in bases 5 to
@@ -157,8 +159,9 @@ The towers argument only needs the sets of one phase to be disjoint across lengt
 
 ## Citing
 
-Citation data is in [CITATION.cff](CITATION.cff). This repository formalizes the paper's proof, so
-cite the paper too.
+Citation data is in [CITATION.cff](CITATION.cff). Every release is archived on Zenodo:
+[doi:10.5281/zenodo.25089648](https://doi.org/10.5281/zenodo.25089648) always resolves to the latest one, and each release has its own DOI
+as well (v0.1.0: [doi:10.5281/zenodo.25089649](https://doi.org/10.5281/zenodo.25089649)). Once the paper is published, cite it too.
 
 ## License
 

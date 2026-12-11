@@ -4,6 +4,7 @@ message: >-
 title: "Orderly Friedman numbers have density 1 in bases 5 to 10: a Lean 4 proof, its computations, and a paper draft"
 type: software
 version: "0.1.0"
+doi: "10.5281/zenodo.25089648"
 date-released: "2026-12-11"
 abstract: >-
   Orderly Friedman numbers (OEIS A080035) are numbers that equal a nontrivial
