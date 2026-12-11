@@ -1,9 +1,17 @@
 cff-version: 1.2.0
 message: >-
-  If you use this formalization, please cite it as below, and also cite the paper
-  it formalizes.
-title: "Orderly Friedman numbers have density 1 in bases 5 to 10: a Lean 4 formalization"
+  If you use this work, please cite it as below.
+title: "Orderly Friedman numbers have density 1 in bases 5 to 10: a Lean 4 proof, its computations, and a paper draft"
 type: software
+version: "0.1.0"
+date-released: "2026-12-11"
+abstract: >-
+  Orderly Friedman numbers (OEIS A080035) are numbers that equal a nontrivial
+  expression in their own digits, used in order. This repository proves that they
+  have natural density 1 in every base from 5 to 10. It contains a Lean 4 proof
+  (bases 5 to 7 unconditional; bases 8 to 10 from computed counts taken as
+  hypotheses), the Python code and data that produce those counts, the working
+  notes, and a reading draft of the paper.
 authors:
   - family-names: "Cobos del Álamo"
     given-names: Javier
