@@ -31,18 +31,24 @@ import OrderlyFriedman.Cert7
 import OrderlyFriedman.Main7
 import OrderlyFriedman.MatveevProof
 import OrderlyFriedman.Proved
+import OrderlyFriedman.PackCheck
+import OrderlyFriedman.PackCount
+import OrderlyFriedman.Cert8Counts
+import OrderlyFriedman.Proved8
 
 /-! What the main theorems rest on. It should be Lean's three standard axioms only:
 `propext`, `Classical.choice` and `Quot.sound`. Matveev's theorem is proved
-(`matveevRational`, from the lean-matveev-theorem dependency), so bases 5, 6 and 7 have no
-hypotheses at all; bases 8, 9 and 10 take their counts (`Base8Counts`, `Base9Counts`,
-`Base10Counts`), stated as hypotheses (not axioms). The theorems with `MatveevRational` as a
+(`matveevRational`, from the lean-matveev-theorem dependency), so bases 5, 6, 7 and 8 have no
+hypotheses at all (base 8: `…_base8_unconditional`, with `Base8Counts` proved in
+`Cert8Counts.lean`; the version that takes it as a hypothesis is kept); bases 9 and 10 take their
+counts (`Base9Counts`, `Base10Counts`), stated as hypotheses (not axioms). The theorems with `MatveevRational` as a
 hypothesis are kept, under the names without `_proved`. -/
 #print axioms OrderlyFriedman.matveevRational
 #print axioms OrderlyFriedman.orderlyFriedman_density_one_base5
 #print axioms OrderlyFriedman.orderlyFriedman_density_one_base6_proved
 #print axioms OrderlyFriedman.orderlyFriedman_density_one_base7_proved
 #print axioms OrderlyFriedman.orderlyFriedman_density_one_base8_proved
+#print axioms OrderlyFriedman.orderlyFriedman_density_one_base8_unconditional
 #print axioms OrderlyFriedman.orderlyFriedman_density_one_base9_proved
 #print axioms OrderlyFriedman.orderlyFriedman_density_one_base10_proved
 
@@ -96,6 +102,7 @@ never appears among the axioms. -/
 #print axioms OrderlyFriedman.NestCert.nest_growth
 #print axioms OrderlyFriedman.nest_growth_of_checks
 #print axioms OrderlyFriedman.growth8
+#print axioms OrderlyFriedman.base8Counts
 #print axioms OrderlyFriedman.base8_windows
 #print axioms OrderlyFriedman.growth9
 #print axioms OrderlyFriedman.base9_windows

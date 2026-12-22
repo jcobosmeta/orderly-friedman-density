@@ -41,6 +41,8 @@ jobs:
                    OrderlyFriedman/Cert7/P*.lean OrderlyFriedman/Cert7.lean \
                    OrderlyFriedman/Cert8/Tables.lean OrderlyFriedman/Cert8/Defs.lean OrderlyFriedman/Cert8/Chk*.lean \
                    OrderlyFriedman/Cert8/All.lean OrderlyFriedman/Cert8.lean \
+                   OrderlyFriedman/PackCheck.lean OrderlyFriedman/PackCount.lean OrderlyFriedman/Pack8/W*.lean \
+                   OrderlyFriedman/Pack8/All.lean OrderlyFriedman/Cert8Counts.lean \
                    OrderlyFriedman/Cert9/Tables.lean OrderlyFriedman/Cert9/Defs.lean OrderlyFriedman/Cert9/Chk*.lean \
                    OrderlyFriedman/Cert9/All.lean OrderlyFriedman/Cert9.lean; do
             m="${f%.lean}"; m="${m//\//.}"
