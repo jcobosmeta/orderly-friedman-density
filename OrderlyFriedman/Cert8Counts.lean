@@ -49,13 +49,14 @@ theorem ty8_le : ∀ g < 3, ∀ L < 8, get2 ty8 g L ≤
   decide +kernel
 
 theorem getD_oob {α : Type*} {l : List α} {n i : ℕ} (hl : l.length ≤ n) (hi : ¬ i < n) (d : α) :
-    l.getD i d = d := List.getD_eq_default _ _ (by omega)
+    l.getD i d = d := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
 
 theorem getD_all {α : Type*} {P : α → Prop} {l : List α} {d : α} (h : ∀ a ∈ l, P a) (hd : P d)
     (i : ℕ) : P (l.getD i d) := by
   by_cases hi : i < l.length
-  · rw [List.getD_eq_getElem _ _ hi]; exact h _ (List.getElem_mem hi)
-  · rw [List.getD_eq_default _ _ (by omega)]; exact hd
+  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact h _ (List.getElem_mem hi)
+  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact hd
 
 theorem tb8_dim : tb8.length ≤ 3 ∧ ∀ r ∈ tb8, r.length ≤ 8 ∧ ∀ s ∈ r, s.length ≤ 8 := by
   decide +kernel

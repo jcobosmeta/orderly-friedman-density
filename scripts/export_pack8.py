@@ -294,6 +294,7 @@ def main() -> int:
                   f"  simp only [g{gi}, List.all_cons, List.all_nil, {', '.join(x + '_ok' for x in names)}, Bool.and_self]"]
     G = [f"g{gi}" for gi in range(len(groups))]
     lines += ["", f"def gs8 : List (ℕ × List Ch) := [{', '.join(G)}]", "",
+              "set_option maxRecDepth 20000 in",
               "theorem gs8_ok : gs8.all (fun g => g.2.all Ch.ok) = true := by",
               f"  simp only [gs8, List.all_cons, List.all_nil, {', '.join(x + '_ok' for x in G)}, Bool.and_self]", "",
               "/-- The pairs that the tags can't exclude, counted by phases and lengths, packed. -/",
