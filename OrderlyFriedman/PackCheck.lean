@@ -381,7 +381,7 @@ def TS : List ℕ := [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 19,
   25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 41, 47, 59]
 
 /-- The radix of the packed counts. -/
-def B : ℕ := 2 ^ 32
+def B : ℕ := 2 ^ 40
 
 /-- `Σ B^(m (7 - L))` over the entries that pass `q`: their numbers by length, packed. -/
 def wsum (m : ℕ) (q : Ent → Bool) : List Ent → ℕ

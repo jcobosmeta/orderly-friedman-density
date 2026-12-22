@@ -31,7 +31,7 @@ TAGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 2
 PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61]
 CHUNK = 300      # witnesses per chunk, at most
 PER_FILE = 5000  # witnesses per file, about
-RADIX = 1 << 32
+RADIX = 1 << 40
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "OrderlyFriedman", "Pack8")
 
@@ -212,7 +212,7 @@ def bad_total(groups, S):
 
 
 def field(n, i):
-    return n >> (32 * i) & (RADIX - 1)
+    return n >> (40 * i) & (RADIX - 1)
 
 
 def table(name):
@@ -288,7 +288,7 @@ def main() -> int:
     lines += [f"import OrderlyFriedman.Pack8.W{k:02d}" for k in range(len(files))]
     lines += ["", "namespace OrderlyFriedman.Pack8", "open Pack", ""]
     for gi, (lo, g) in enumerate(groups):
-        names = [f"c{gi}_{ci}" for ci in range(len(g))]
+        names = [f"c{gi}_{ci}" for ci in reversed(range(len(g)))]  # each phase downwards (`ordOk`)
         lines += [f"def g{gi} : ℕ × List Ch := ({num(lo)}, [{', '.join(names)}])",
                   f"theorem g{gi}_ok : g{gi}.2.all Ch.ok = true := by",
                   f"  simp only [g{gi}, List.all_cons, List.all_nil, {', '.join(x + '_ok' for x in names)}, Bool.and_self]"]
@@ -297,7 +297,14 @@ def main() -> int:
               "theorem gs8_ok : gs8.all (fun g => g.2.all Ch.ok) = true := by",
               f"  simp only [gs8, List.all_cons, List.all_nil, {', '.join(x + '_ok' for x in G)}, Bool.and_self]", "",
               "/-- The pairs that the tags can't exclude, counted by phases and lengths, packed. -/",
-              f"def bad8 : ℕ := {hex(T)}", "", "end OrderlyFriedman.Pack8"]
+              f"def bad8 : ℕ := {hex(T)}", "",
+              "/-! Per phase, packed by length: all values, `x`, `u` (7 digits per length), `z ≥ 73`. -/"]
+    for name, f in (("a", lambda s: s[2]), ("x", lambda s: sum(s[1])), ("u", lambda s: s[0][0]),
+                    ("z", lambda s: s[3])):
+        tot = [sum(f(S[gi][ci]) for gi, (_, g) in enumerate(groups) for ci, c in enumerate(g) if c[0] == h)
+               for h in range(P)]
+        lines.append(f"def t{name}8 : List ℕ := {nums(tot)}")
+    lines += ["", "end OrderlyFriedman.Pack8"]
     with open(os.path.join(OUT, "All.lean"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
     print(f"wrote {len(files)} files and All.lean in {OUT}")
