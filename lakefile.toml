@@ -2,6 +2,9 @@ name = "orderly_friedman_density"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["OrderlyFriedman"]
+# The files here are not modules, and Mathlib and Matveev are: this silences Lake's warning for
+# each such import (since Lean v4.37 its logs, replayed by every dependent, exhaust memory).
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
