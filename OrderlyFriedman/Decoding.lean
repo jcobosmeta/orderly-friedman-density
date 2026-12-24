@@ -129,7 +129,7 @@ theorem decode_products {B x x' u u' E E' : ℕ}
     have := congrArg (fun n => n.factorization p) h
     simp only [Nat.factorization_mul (pow_ne_zero E hx0) hu0,
       Nat.factorization_mul (pow_ne_zero E' hx'0) hu'0, Nat.factorization_pow,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at this
+      add_apply, smul_apply, smul_eq_mul] at this
     exact this
   -- the exponent vectors are proportional
   have hprop : ∀ p q, x.factorization p * x'.factorization q =
@@ -181,7 +181,7 @@ theorem decode_products {B x x' u u' E E' : ℕ}
   have hpow : x ^ x'.factorization p₀ = x' ^ x.factorization p₀ := by
     apply Nat.eq_of_factorization_eq (pow_ne_zero _ hx0) (pow_ne_zero _ hx'0)
     intro q
-    simp only [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    simp only [Nat.factorization_pow, smul_apply, smul_eq_mul]
     rw [mul_comm, hprop q p₀, mul_comm]
   obtain ⟨rfl, -⟩ := pow_inj_of_not_pow hxp hxp' hb₀ ha₀ hpow
   -- then E = E' and u = u'
