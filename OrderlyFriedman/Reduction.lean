@@ -35,7 +35,7 @@ theorem makes_horner : ∀ R : ℕ, 1 ≤ R →
   · refine ⟨R + 1, ?_, makes_nat hS hS0 hSb hb hR⟩
     rw [Nat.log_of_lt hRb]
     omega
-  · push_neg at hRb
+  · push Not at hRb
     have hb1 : 1 < b := by omega
     set R' := R / b with hR'
     have hR'1 : 1 ≤ R' := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
@@ -297,7 +297,7 @@ theorem hasDensityOne_of_runs {b : ℕ} (hb : 2 ≤ b) {S : List ℕ} (hS : S �
   refine ⟨c, ?_, K.image fun k => p * k * q, ?_, ?_⟩
   · -- `ℓ c ≥ n ≥ ℓ N`
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have : ℓ * c < ℓ * N := Nat.mul_lt_mul_of_pos_left hlt (by omega)
     omega
   · intro k' hk'

@@ -2,6 +2,9 @@ name = "orderly_friedman_density"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["OrderlyFriedman"]
+# The files here are not modules, and Mathlib and Matveev are: this silences Lake's warning for
+# each such import (since Lean v4.37 its logs, replayed by every dependent, exhaust memory).
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -12,14 +15,14 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.36.0"
+rev = "v4.37.1"
 
 # Matveev's theorem, proved (no sorry, standard axioms): it proves `MatveevRational`
-# (`MatveevProof.lean`). Pinned to its release v0.1.0; same Lean and Mathlib as here.
+# (`MatveevProof.lean`). Pinned to its release v0.2.0; same Lean and Mathlib as here.
 [[require]]
 name = "Matveev"
 git = "https://github.com/jcobosmeta/lean-matveev-theorem"
-rev = "v0.1.0"
+rev = "v0.2.0"
 
 [[lean_lib]]
 name = "OrderlyFriedman"
